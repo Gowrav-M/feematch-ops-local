@@ -57,17 +57,19 @@ export function App({ initialSession }: { initialSession: SessionInfo }) {
         onNavigate={setView}
         onOpenOnboarding={() => setOnboardingOpen(true)}
       >
-        {view === 'overview' && <OverviewView onNavigate={setView} onOpenOnboarding={() => setOnboardingOpen(true)} />}
-        {view === 'reconciliation' && <ReconciliationView />}
-        {view === 'payments' && <PaymentsView />}
-        {view === 'students' && <StudentsView />}
-        {view === 'fee-ledger' && <FeeLedgerView />}
-        {view === 'imports' && <ImportsView />}
-        {view === 'messages' && <MessagesView />}
-        {view === 'reports' && <ReportsView />}
-        {view === 'analytics' && <AnalyticsView />}
-        {view === 'audit' && <AuditView />}
-        {view === 'settings' && <SettingsView onOpenOnboarding={() => setOnboardingOpen(true)} />}
+        <div key={view} className="animate-in fade-in slide-in-from-bottom-2 duration-300">
+          {view === 'overview' && <OverviewView onNavigate={setView} onOpenOnboarding={() => setOnboardingOpen(true)} />}
+          {view === 'reconciliation' && <ReconciliationView />}
+          {view === 'payments' && <PaymentsView />}
+          {view === 'students' && <StudentsView />}
+          {view === 'fee-ledger' && <FeeLedgerView />}
+          {view === 'imports' && <ImportsView />}
+          {view === 'messages' && <MessagesView />}
+          {view === 'reports' && <ReportsView />}
+          {view === 'analytics' && <AnalyticsView />}
+          {view === 'audit' && <AuditView />}
+          {view === 'settings' && <SettingsView onOpenOnboarding={() => setOnboardingOpen(true)} />}
+        </div>
       </AppShell>
       {onboardingOpen && (
         <OnboardingWizard

@@ -136,19 +136,51 @@ export async function GET(req: Request) {
     })
   }
 
-  return NextResponse.json(serialize({
-    range,
-    weeks,
-    batchPerf,
-    sourceBreakdown,
-    velocity: { avgMatchTime, medianMatchTime, totalMatched: matchTimes.length },
-    aging: agingBuckets,
-    dailyRate,
-    summary: {
-      totalPayments: payments.length,
-      totalCollected: feeInstances.reduce((s, f) => s + f.paidAmount, 0),
-      totalOutstanding: feeInstances.reduce((s, f) => s + Math.max(0, f.amount - f.paidAmount - f.discount - f.scholarship - f.waiver), 0),
-      openExceptions: exceptions.filter(e => e.status !== 'resolved' && e.status !== 'closed').length,
-    },
-  }))
+  const summary = {
+    totalPayments: payments.length,
+    totalCollected: feeInstances.reduce((s, f) => s + f.paidAmount, 0),
+    totalOutstanding: feeInstances.reduce((s, f) => s + Math.max(0, f.amount - f.paidAmount - f.discount - f.scholarship - f.waiver), 0),
+    openExceptions: exceptions.filter(e => e.status !== 'resolved' && e.status !== 'closed').length,
+  }
+  const velocity = { avgMatchTime, medianMatchTime, totalMatched: matchTimes.length }
+
+  // CSV export
+  const format = url.searchParams.get('format')
+  if (format === 'csv') {
+    const inr0 = (n: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n)
+    const sections: string[] = []
+    // Summary
+    sections.push('# Analytics Summary')
+    sections.push('Metric,Value')
+    sections.push(`Total Payments,${summary.totalPayments}`)
+    sections.push(`Total Collected,${inr0(summary.totalCollected)}`)
+    sections.push(`Total Outstanding,${inr0(summary.totalOutstanding)}`)
+    sections.push(`Open Exceptions,${summary.openExceptions}`)
+    sections.push(`Avg Match Time (hours),${velocity.avgMatchTime}`)
+    sections.push(`Median Match Time (hours),${velocity.medianMatchTime}`)
+    sections.push('')
+    // Collection trend
+    sections.push('# Collection Trend')
+    sections.push('Period,Collected,Unmatched,Count')
+    for (const w of weeks) sections.push(`${w.label || 'N/A'},${w.collected},${w.unmatched},${w.count}`)
+    sections.push('')
+    // Batch performance
+    sections.push('# Batch Performance')
+    sections.push('Batch,Code,Students,Total Due,Collected,Outstanding,Collection Rate,Overdue')
+    for (const b of batchPerf) sections.push(`"${b.name}",${b.code},${b.students},${b.totalDue},${b.collected},${b.outstanding},${b.collectionRate}%,${b.overdue}`)
+    sections.push('')
+    // Source breakdown
+    sections.push('# Payment Source Breakdown')
+    sections.push('Source,Count,Amount,Matched,Match Rate')
+    for (const s of sourceBreakdown) sections.push(`"${s.source}",${s.count},${s.amount},${s.matched},${s.matchRate}%`)
+    sections.push('')
+    // Exception aging
+    sections.push('# Exception Aging')
+    sections.push('Bucket,Count')
+    for (const [k, v] of Object.entries(agingBuckets)) sections.push(`${k},${v}`)
+    const csv = sections.join('\n')
+    return new Response(csv, { headers: { 'content-type': 'text/csv', 'content-disposition': `attachment; filename="analytics-${range}-${new Date().toISOString().slice(0, 10)}.csv"` } })
+  }
+
+  return NextResponse.json(serialize({ range, weeks, batchPerf, sourceBreakdown, velocity, aging: agingBuckets, dailyRate, summary }))
 }

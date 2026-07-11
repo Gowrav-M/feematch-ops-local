@@ -19,7 +19,7 @@ import { toast } from 'sonner'
 import {
   Search, Filter, GitCompareArrows, CheckCircle2, XCircle, Split, Copy, RotateCcw,
   HelpCircle, StickyNote, AlertTriangle, Inbox, Clock, Image as ImageIcon,
-  ShieldCheck, FileWarning, ChevronRight, RefreshCw, Keyboard,
+  ShieldCheck, FileWarning, ChevronRight, RefreshCw, Keyboard, Zap,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -57,6 +57,7 @@ export function ReconciliationView() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [filters, setFilters] = useState({ status: 'all', source: 'all', search: '' })
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const [batchOpen, setBatchOpen] = useState(false)
   const matchActionsRef = useRef<{ confirmTop: () => void; rejectAll: () => void; openSplit: () => void } | null>(null)
 
   const load = useCallback(() => {
@@ -139,6 +140,9 @@ export function ReconciliationView() {
           <p className="text-sm text-muted-foreground">Match incoming payments to students. Every change is audit-logged.</p>
         </div>
         <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => setBatchOpen(true)} className="gap-2 text-emerald-700 border-emerald-200 hover:bg-emerald-50">
+            <Zap className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Batch Confirm</span>
+          </Button>
           <Button variant="ghost" size="sm" onClick={() => setShortcutsOpen(true)} className="gap-1.5 text-xs">
             <Keyboard className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Shortcuts</span>
             <kbd className="rounded bg-muted px-1 text-[10px] font-mono">?</kbd>
@@ -230,7 +234,126 @@ export function ReconciliationView() {
           <p className="text-[11px] text-muted-foreground pt-2 border-t">Shortcuts are disabled when typing in input fields.</p>
         </DialogContent>
       </Dialog>
+
+      {/* Batch confirm dialog */}
+      <BatchConfirmDialog open={batchOpen} onOpenChange={setBatchOpen} onDone={load} />
     </div>
+  )
+}
+
+// ───────────────────────── Batch Confirm Dialog ─────────────────────────
+
+function BatchConfirmDialog({ open, onOpenChange, onDone }: { open: boolean; onOpenChange: (o: boolean) => void; onDone: () => void }) {
+  const [threshold, setThreshold] = useState(95)
+  const [preview, setPreview] = useState<{ threshold: number; eligible: number; total: number; candidates: { paymentId: string; payerName: string | null; amount: number; studentName: string; score: number }[] } | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [processing, setProcessing] = useState(false)
+
+  const loadPreview = useCallback(async () => {
+    setLoading(true)
+    try {
+      const res = await api<{ threshold: number; eligible: number; total: number; candidates: { paymentId: string; payerName: string | null; amount: number; studentName: string; score: number }[] }>(`/api/payments/batch-confirm?threshold=${threshold}`)
+      setPreview(res)
+    } catch { /* noop */ } finally { setLoading(false) }
+  }, [threshold])
+
+  useEffect(() => {
+    if (open) loadPreview()
+  }, [open, loadPreview])
+
+  const runBatch = async () => {
+    setProcessing(true)
+    try {
+      const res = await api<{ ok: boolean; confirmed: number; skipped: number; total: number; threshold: number }>('/api/payments/batch-confirm', {
+        method: 'POST',
+        body: JSON.stringify({ threshold }),
+      })
+      toast.success(`Batch confirm complete: ${res.confirmed} payment${res.confirmed !== 1 ? 's' : ''} matched${res.skipped > 0 ? ` · ${res.skipped} skipped` : ''}`)
+      onOpenChange(false)
+      onDone()
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setProcessing(false)
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 text-base"><Zap className="h-4 w-4 text-emerald-600" /> Batch Auto-Confirm</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4">
+          <div className="rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 p-3 text-xs text-emerald-800 dark:text-emerald-300">
+            <p className="font-medium flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5" /> Safety guarantees</p>
+            <ul className="mt-1.5 space-y-0.5 list-disc list-inside text-emerald-700 dark:text-emerald-400">
+              <li>Only matches with confidence ≥ threshold are confirmed</li>
+              <li>Skips payments with conflicting evidence or review flags</li>
+              <li>Checks for duplicate UTRs before confirming</li>
+              <li>Every confirmation is audit-logged as <code className="font-mono">payment.batch_confirm</code></li>
+            </ul>
+          </div>
+
+          {/* Threshold slider */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label className="text-xs font-medium">Confidence threshold</Label>
+              <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 font-mono">{threshold}%</Badge>
+            </div>
+            <input
+              type="range"
+              min={80}
+              max={99}
+              value={threshold}
+              onChange={(e) => setThreshold(Number(e.target.value))}
+              className="w-full h-2 bg-muted rounded-lg appearance-none cursor-pointer accent-emerald-600"
+            />
+            <div className="flex justify-between text-[10px] text-muted-foreground">
+              <span>80% (more matches)</span>
+              <span>99% (safer)</span>
+            </div>
+          </div>
+
+          {/* Preview */}
+          {loading ? (
+            <div className="rounded-lg border p-4 text-center text-sm text-muted-foreground">Analyzing unmatched payments…</div>
+          ) : preview ? (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between rounded-lg border p-3">
+                <div>
+                  <p className="text-sm font-medium">Eligible for auto-confirm</p>
+                  <p className="text-xs text-muted-foreground">{preview.total} unmatched payments total</p>
+                </div>
+                <p className="text-2xl font-bold text-emerald-600 tabular-nums">{preview.eligible}</p>
+              </div>
+              {preview.candidates.length > 0 && (
+                <div className="max-h-40 overflow-y-auto rounded-lg border divide-y">
+                  {preview.candidates.map(c => (
+                    <div key={c.paymentId} className="flex items-center justify-between p-2 text-xs">
+                      <div className="min-w-0">
+                        <p className="font-medium truncate">{c.payerName || 'Unknown'}</p>
+                        <p className="text-muted-foreground">→ {c.studentName}</p>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-muted-foreground">{inr(c.amount)}</span>
+                        <ConfidencePill score={c.score} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : null}
+        </div>
+        <DialogFooter>
+          <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
+          <Button onClick={runBatch} disabled={processing || !preview?.eligible} className="gap-2 bg-emerald-600 hover:bg-emerald-700">
+            <Zap className="h-3.5 w-3.5" /> {processing ? 'Processing…' : `Confirm ${preview?.eligible || 0} matches`}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 

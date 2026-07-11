@@ -13,8 +13,9 @@ import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
   BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, Legend, RadialBarChart, RadialBar,
 } from 'recharts'
-import { TrendingUp, Clock, AlertCircle, Wallet, Activity, Zap, Trophy, X, Users } from 'lucide-react'
+import { TrendingUp, Clock, AlertCircle, Wallet, Activity, Zap, Trophy, X, Users, Download } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { toast } from 'sonner'
 
 interface AnalyticsData {
   weeks: { label: string; collected: number; unmatched: number; count: number }[]
@@ -45,6 +46,24 @@ export function AnalyticsView() {
   }
   useEffect(load, [range])
 
+  const exportCSV = async () => {
+    try {
+      const res = await fetch(`/api/analytics?range=${range}&format=csv`, { credentials: 'same-origin' })
+      if (!res.ok) throw new Error('Export failed')
+      const text = await res.text()
+      const blob = new Blob([text], { type: 'text/csv' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `analytics-${range}-${new Date().toISOString().slice(0, 10)}.csv`
+      a.click()
+      URL.revokeObjectURL(url)
+      toast.success('Analytics exported as CSV')
+    } catch (e) {
+      toast.error((e as Error).message)
+    }
+  }
+
   if (loading) return <LoadingState rows={8} />
   if (error) return <ErrorState message={error} onRetry={load} />
   if (!data) return null
@@ -64,25 +83,30 @@ export function AnalyticsView() {
           </h1>
           <p className="text-sm text-muted-foreground">Collection trends, batch performance, and reconciliation velocity.</p>
         </div>
-        {/* Date range selector */}
-        <div className="flex items-center gap-1 rounded-lg border bg-muted/30 p-0.5">
-          {([
-            { key: '7d', label: '7D' },
-            { key: '30d', label: '30D' },
-            { key: '90d', label: '90D' },
-            { key: 'all', label: 'All' },
-          ] as const).map(r => (
-            <button
-              key={r.key}
-              onClick={() => setRange(r.key)}
-              className={cn(
-                'px-3 py-1 text-xs font-medium rounded-md transition-colors',
-                range === r.key ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              {r.label}
-            </button>
-          ))}
+        {/* Date range selector + export */}
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 rounded-lg border bg-muted/30 p-0.5">
+            {([
+              { key: '7d', label: '7D' },
+              { key: '30d', label: '30D' },
+              { key: '90d', label: '90D' },
+              { key: 'all', label: 'All' },
+            ] as const).map(r => (
+              <button
+                key={r.key}
+                onClick={() => setRange(r.key)}
+                className={cn(
+                  'px-3 py-1 text-xs font-medium rounded-md transition-colors',
+                  range === r.key ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                )}
+              >
+                {r.label}
+              </button>
+            ))}
+          </div>
+          <Button variant="outline" size="sm" onClick={exportCSV} className="gap-1.5 h-8">
+            <Download className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Export</span>
+          </Button>
         </div>
       </div>
 
