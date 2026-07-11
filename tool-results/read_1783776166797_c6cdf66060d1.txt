@@ -1,0 +1,693 @@
+     1→'use client'
+     2→import { useEffect, useState, useCallback } from 'react'
+     3→import { api, fmtDate } from '@/lib/api'
+     4→import { EmptyState, LoadingState, ErrorState, CardSkeleton } from '@/components/shared/states'
+     5→import {
+     6→  Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle,
+     7→} from '@/components/ui/card'
+     8→import { Button } from '@/components/ui/button'
+     9→import { Input } from '@/components/ui/input'
+    10→import { Label } from '@/components/ui/label'
+    11→import { Badge } from '@/components/ui/badge'
+    12→import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+    13→import {
+    14→  Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
+    15→} from '@/components/ui/table'
+    16→import {
+    17→  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+    18→} from '@/components/ui/select'
+    19→import {
+    20→  Tooltip, TooltipContent, TooltipTrigger,
+    21→} from '@/components/ui/tooltip'
+    22→import {
+    23→  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+    24→  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+    25→} from '@/components/ui/alert-dialog'
+    26→import { toast } from 'sonner'
+    27→import {
+    28→  Building2, Users, GitBranch, CreditCard, MessageSquare, Database, Download,
+    29→  Trash2, ShieldCheck, Save, Lock, AlertTriangle, Crown, Plus, ArrowRight,
+    30→  Webhook, CheckCircle2, XCircle, Sparkles, ChevronRight,
+    31→} from 'lucide-react'
+    32→import { cn } from '@/lib/utils'
+    33→
+    34→interface OrgSettings {
+    35→  id: string
+    36→  name: string
+    37→  city: string | null
+    38→  currency: string
+    39→  contactPerson: string | null
+    40→  retentionDays: number
+    41→}
+    42→interface Member {
+    43→  id: string
+    44→  role: string
+    45→  active: boolean
+    46→  user: { id: string; name: string | null; email: string }
+    47→}
+    48→interface Branch {
+    49→  id: string
+    50→  name: string
+    51→  city: string | null
+    52→  active: boolean
+    53→}
+    54→interface Source {
+    55→  id: string
+    56→  label: string
+    57→  type: string
+    58→  provider: string | null
+    59→  active: boolean
+    60→  webhookSecret: string | null
+    61→}
+    62→interface Subscription {
+    63→  id: string
+    64→  plan: string
+    65→  status: string
+    66→  studentSeats: number
+    67→  messageQuota: number
+    68→  currentPeriodEnd: string | null
+    69→}
+    70→interface SettingsData {
+    71→  org: OrgSettings
+    72→  members: Member[]
+    73→  branches: Branch[]
+    74→  sources: Source[]
+    75→  templatesCount: number
+    76→  subscription: Subscription | null
+    77→}
+    78→
+    79→const PERMISSIONS: { action: string; min: string }[] = [
+    80→  { action: 'View dashboards, reports & audit log', min: 'read_only' },
+    81→  { action: 'Confirm / reject match suggestions', min: 'reviewer' },
+    82→  { action: 'Manual entry, split, waive & refund', min: 'accountant' },
+    83→  { action: 'Manage members, branches & payment sources', min: 'admin' },
+    84→  { action: 'Billing, subscription & delete organization', min: 'owner' },
+    85→]
+    86→
+    87→function roleBadgeClass(role: string): string {
+    88→  switch (role) {
+    89→    case 'owner': return 'bg-emerald-100 text-emerald-800 border-emerald-200'
+    90→    case 'admin': return 'bg-emerald-50 text-emerald-700 border-emerald-200'
+    91→    case 'accountant': return 'bg-amber-100 text-amber-800 border-amber-200'
+    92→    case 'reviewer': return 'bg-slate-100 text-slate-700 border-slate-200'
+    93→    case 'read_only': return 'bg-slate-50 text-slate-600 border-slate-200'
+    94→    default: return 'bg-slate-100 text-slate-600 border-slate-200'
+    95→  }
+    96→}
+    97→
+    98→function planBadgeClass(plan: string): string {
+    99→  switch (plan) {
+   100→    case 'enterprise': return 'bg-emerald-100 text-emerald-800 border-emerald-200'
+   101→    case 'growth': return 'bg-amber-100 text-amber-800 border-amber-200'
+   102→    case 'free':
+   103→    default: return 'bg-slate-100 text-slate-700 border-slate-200'
+   104→  }
+   105→}
+   106→
+   107→/** Export the full audit log as CSV (stand-in for full data export). */
+   108→async function exportAuditCsv() {
+   109→  try {
+   110→    const rows = await api<{ id: string; createdAt: string; actorName: string | null; actorRole: string | null; action: string; entityType: string; entityId: string | null; before: string | null; after: string | null; ipAddress: string | null }[]>('/api/audit')
+   111→    const headers = ['id', 'createdAt', 'actorName', 'actorRole', 'action', 'entityType', 'entityId', 'before', 'after', 'ipAddress']
+   112→    const esc = (v: unknown) => {
+   113→      if (v == null) return ''
+   114→      return `"${String(v).replace(/"/g, '""')}"`
+   115→    }
+   116→    const lines = [headers.join(',')]
+   117→    for (const r of rows) {
+   118→      lines.push([
+   119→        esc(r.id), esc(r.createdAt), esc(r.actorName), esc(r.actorRole),
+   120→        esc(r.action), esc(r.entityType), esc(r.entityId), esc(r.before), esc(r.after), esc(r.ipAddress),
+   121→      ].join(','))
+   122→    }
+   123→    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' })
+   124→    const url = URL.createObjectURL(blob)
+   125→    const a = document.createElement('a')
+   126→    a.href = url
+   127→    a.download = `audit-log-${new Date().toISOString().slice(0, 10)}.csv`
+   128→    document.body.appendChild(a); a.click(); a.remove()
+   129→    URL.revokeObjectURL(url)
+   130→    toast.success(`Exported ${rows.length} audit ${rows.length === 1 ? 'entry' : 'entries'}`)
+   131→  } catch (e) {
+   132→    toast.error((e as Error).message)
+   133→  }
+   134→}
+   135→
+   136→export function SettingsView({ onOpenOnboarding }: { onOpenOnboarding?: () => void }) {
+   137→  const [data, setData] = useState<SettingsData | null>(null)
+   138→  const [loading, setLoading] = useState(true)
+   139→  const [error, setError] = useState<string | null>(null)
+   140→  const [saving, setSaving] = useState(false)
+   141→  const [form, setForm] = useState({ name: '', city: '', contactPerson: '', currency: 'INR', retentionDays: 365 })
+   142→  const [deleteOpen, setDeleteOpen] = useState(false)
+   143→  const [confirmText, setConfirmText] = useState('')
+   144→
+   145→  const load = useCallback(() => {
+   146→    setLoading(true); setError(null)
+   147→    api<SettingsData>('/api/settings')
+   148→      .then(setData)
+   149→      .catch((e) => setError(e.message))
+   150→      .finally(() => setLoading(false))
+   151→  }, [])
+   152→
+   153→  useEffect(() => { load() }, [load])
+   154→
+   155→  // Sync the org form when data arrives.
+   156→  useEffect(() => {
+   157→    if (data?.org) {
+   158→      setForm({
+   159→        name: data.org.name || '',
+   160→        city: data.org.city || '',
+   161→        contactPerson: data.org.contactPerson || '',
+   162→        currency: data.org.currency || 'INR',
+   163→        retentionDays: data.org.retentionDays ?? 365,
+   164→      })
+   165→    }
+   166→  }, [data])
+   167→
+   168→  const save = async () => {
+   169→    setSaving(true)
+   170→    try {
+   171→      await api('/api/settings', {
+   172→        method: 'PATCH',
+   173→        body: JSON.stringify({
+   174→          name: form.name,
+   175→          city: form.city || null,
+   176→          contactPerson: form.contactPerson || null,
+   177→          currency: form.currency,
+   178→          retentionDays: Number(form.retentionDays) || 365,
+   179→        }),
+   180→      })
+   181→      toast.success('Organization settings saved')
+   182→      load()
+   183→    } catch (e) {
+   184→      toast.error((e as Error).message)
+   185→    } finally {
+   186→      setSaving(false)
+   187→    }
+   188→  }
+   189→
+   190→  const handleDeleteConfirm = () => {
+   191→    setDeleteOpen(false)
+   192→    setConfirmText('')
+   193→    toast.info('In production, this triggers a soft-delete + retention timer. (Disabled in demo.)')
+   194→  }
+   195→
+   196→  if (loading) return (
+   197→    <div className="space-y-6">
+   198→      <div>
+   199→        <div className="h-7 w-40 rounded-md bg-muted/60 animate-pulse mb-2" />
+   200→        <div className="h-4 w-72 rounded-md bg-muted/40 animate-pulse" />
+   201→      </div>
+   202→      <CardSkeleton count={3} />
+   203→      {Array.from({ length: 3 }).map((_, i) => (
+   204→        <div key={i} className="rounded-lg border p-4 space-y-3">
+   205→          <div className="h-5 w-32 rounded bg-muted/60 animate-pulse" />
+   206→          <div className="h-4 w-full rounded bg-muted/30 animate-pulse" />
+   207→          <div className="h-4 w-3/4 rounded bg-muted/30 animate-pulse" />
+   208→        </div>
+   209→      ))}
+   210→    </div>
+   211→  )
+   212→  if (error) return <ErrorState message={error} onRetry={load} />
+   213→  if (!data) return null
+   214→
+   215→  const { org, members, branches, sources, templatesCount, subscription } = data
+   216→  const canDelete = confirmText.trim() === org.name
+   217→
+   218→  return (
+   219→    <div className="space-y-4">
+   220→      {/* Header */}
+   221→      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+   222→        <div>
+   223→          <h1 className="text-xl font-semibold tracking-tight">Settings</h1>
+   224→          <p className="text-sm text-muted-foreground">Manage your organization, members, sources, retention and billing.</p>
+   225→        </div>
+   226→      </div>
+   227→
+   228→      {/* 0. Onboarding wizard launcher */}
+   229→      {onOpenOnboarding && (
+   230→        <Card className="border-emerald-200 bg-gradient-to-r from-emerald-50 to-amber-50 dark:from-emerald-950/20 dark:to-amber-950/20">
+   231→          <CardContent className="p-4 flex items-center justify-between gap-3">
+   232→            <div className="flex items-center gap-3">
+   233→              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600 text-white">
+   234→                <Sparkles className="h-4 w-4" />
+   235→              </div>
+   236→              <div>
+   237→                <p className="text-sm font-semibold">Run onboarding wizard</p>
+   238→                <p className="text-xs text-muted-foreground">Set up institute details, payment sources, and WhatsApp in ~3 minutes.</p>
+   239→              </div>
+   240→            </div>
+   241→            <Button size="sm" onClick={onOpenOnboarding} className="gap-1.5 shrink-0">
+   242→              Start wizard <ChevronRight className="h-3.5 w-3.5" />
+   243→            </Button>
+   244→          </CardContent>
+   245→        </Card>
+   246→      )}
+   247→
+   248→      {/* 1. Organization */}
+   249→      <Card>
+   250→        <CardHeader>
+   251→          <CardTitle className="text-base flex items-center gap-2"><Building2 className="h-4 w-4 text-muted-foreground" /> Organization</CardTitle>
+   252→          <CardDescription className="text-xs">Basic details for {org.name}. Changes are audit-logged.</CardDescription>
+   253→        </CardHeader>
+   254→        <CardContent className="space-y-4">
+   255→          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+   256→            <div className="space-y-1.5">
+   257→              <Label htmlFor="org-name" className="text-xs">Organization name</Label>
+   258→              <Input id="org-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="h-9" />
+   259→            </div>
+   260→            <div className="space-y-1.5">
+   261→              <Label htmlFor="org-city" className="text-xs">City</Label>
+   262→              <Input id="org-city" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} placeholder="e.g. Pune" className="h-9" />
+   263→            </div>
+   264→            <div className="space-y-1.5">
+   265→              <Label htmlFor="org-contact" className="text-xs">Contact person</Label>
+   266→              <Input id="org-contact" value={form.contactPerson} onChange={(e) => setForm({ ...form, contactPerson: e.target.value })} placeholder="e.g. Accounts head" className="h-9" />
+   267→            </div>
+   268→            <div className="space-y-1.5">
+   269→              <Label htmlFor="org-currency" className="text-xs">Currency</Label>
+   270→              <Select value={form.currency} onValueChange={(v) => setForm({ ...form, currency: v })}>
+   271→                <SelectTrigger id="org-currency" className="w-full h-9 text-xs"><SelectValue placeholder="Currency" /></SelectTrigger>
+   272→                <SelectContent>
+   273→                  <SelectItem value="INR" className="text-xs">INR — Indian Rupee</SelectItem>
+   274→                  <SelectItem value="USD" className="text-xs">USD — US Dollar</SelectItem>
+   275→                  <SelectItem value="EUR" className="text-xs">EUR — Euro</SelectItem>
+   276→                </SelectContent>
+   277→              </Select>
+   278→            </div>
+   279→            <div className="space-y-1.5 md:col-span-2">
+   280→              <Label htmlFor="org-retention" className="text-xs">Data retention (days)</Label>
+   281→              <Input
+   282→                id="org-retention"
+   283→                type="number"
+   284→                min={30}
+   285→                value={form.retentionDays}
+   286→                onChange={(e) => setForm({ ...form, retentionDays: Number(e.target.value) })}
+   287→                className="h-9 max-w-[200px]"
+   288→              />
+   289→              <p className="text-[11px] text-muted-foreground">Audit logs and deleted records are purged after this many days. Minimum 30.</p>
+   290→            </div>
+   291→          </div>
+   292→        </CardContent>
+   293→        <CardFooter className="border-t pt-4 justify-end">
+   294→          <Button size="sm" className="gap-1.5" onClick={save} disabled={saving || !form.name.trim()}>
+   295→            <Save className="h-3.5 w-3.5" /> {saving ? 'Saving…' : 'Save changes'}
+   296→          </Button>
+   297→        </CardFooter>
+   298→      </Card>
+   299→
+   300→      {/* 2. Members & Roles */}
+   301→      <Card>
+   302→        <CardHeader>
+   303→          <CardTitle className="text-base flex items-center gap-2"><Users className="h-4 w-4 text-muted-foreground" /> Members &amp; Roles</CardTitle>
+   304→          <CardDescription className="text-xs">People with access to this organization.</CardDescription>
+   305→        </CardHeader>
+   306→        <CardContent className="space-y-4">
+   307→          <Alert>
+   308→            <ShieldCheck className="h-4 w-4" />
+   309→            <AlertDescription>
+   310→              Roles enforced on all financial actions: <b>owner &gt; admin &gt; accountant &gt; reviewer &gt; read_only</b>.
+   311→            </AlertDescription>
+   312→          </Alert>
+   313→
+   314→          {members.length === 0 ? (
+   315→            <EmptyState icon={Users} title="No members" description="Invite team members to collaborate." />
+   316→          ) : (
+   317→            <div className="rounded-md border">
+   318→              <Table>
+   319→                <TableHeader>
+   320→                  <TableRow>
+   321→                    <TableHead className="text-xs">Name</TableHead>
+   322→                    <TableHead className="text-xs">Email</TableHead>
+   323→                    <TableHead className="text-xs">Role</TableHead>
+   324→                    <TableHead className="text-xs text-right">Status</TableHead>
+   325→                  </TableRow>
+   326→                </TableHeader>
+   327→                <TableBody>
+   328→                  {members.map((m) => (
+   329→                    <TableRow key={m.id}>
+   330→                      <TableCell className="text-sm font-medium">
+   331→                        <span className="flex items-center gap-1.5">
+   332→                          {m.role === 'owner' && <Crown className="h-3.5 w-3.5 text-amber-500" />}
+   333→                          {m.user.name || m.user.email}
+   334→                        </span>
+   335→                      </TableCell>
+   336→                      <TableCell className="text-sm text-muted-foreground">{m.user.email}</TableCell>
+   337→                      <TableCell>
+   338→                        <Badge variant="outline" className={cn('text-[10px] capitalize', roleBadgeClass(m.role))}>
+   339→                          {m.role.replace(/_/g, ' ')}
+   340→                        </Badge>
+   341→                      </TableCell>
+   342→                      <TableCell className="text-right">
+   343→                        {m.active ? (
+   344→                          <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px]">active</Badge>
+   345→                        ) : (
+   346→                          <Badge variant="outline" className="bg-slate-100 text-slate-600 border-slate-200 text-[10px]">inactive</Badge>
+   347→                        )}
+   348→                      </TableCell>
+   349→                    </TableRow>
+   350→                  ))}
+   351→                </TableBody>
+   352→              </Table>
+   353→            </div>
+   354→          )}
+   355→
+   356→          {/* Role-permission matrix */}
+   357→          <div>
+   358→            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Role permission matrix</p>
+   359→            <div className="rounded-md border overflow-x-auto">
+   360→              <Table>
+   361→                <TableHeader>
+   362→                  <TableRow className="bg-muted/40">
+   363→                    <TableHead className="text-xs min-w-[200px]">Action</TableHead>
+   364→                    <TableHead className="text-xs text-center w-[80px]">Owner</TableHead>
+   365→                    <TableHead className="text-xs text-center w-[80px]">Admin</TableHead>
+   366→                    <TableHead className="text-xs text-center w-[80px]">Accountant</TableHead>
+   367→                    <TableHead className="text-xs text-center w-[80px]">Reviewer</TableHead>
+   368→                    <TableHead className="text-xs text-center w-[80px]">Read-only</TableHead>
+   369→                  </TableRow>
+   370→                </TableHeader>
+   371→                <TableBody>
+   372→                  {PERMISSIONS.map((p) => {
+   373→                    const roleRank: Record<string, number> = { owner: 4, admin: 3, accountant: 2, reviewer: 1, read_only: 0 }
+   374→                    const minRank = roleRank[p.min] ?? 0
+   375→                    return (
+   376→                      <TableRow key={p.action} className="hover:bg-muted/20">
+   377→                        <TableCell className="text-xs font-medium">{p.action}</TableCell>
+   378→                        {(['owner', 'admin', 'accountant', 'reviewer', 'read_only'] as const).map(role => {
+   379→                          const allowed = roleRank[role] >= minRank
+   380→                          return (
+   381→                            <TableCell key={role} className="text-center">
+   382→                              {allowed ? (
+   383→                                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 mx-auto" />
+   384→                              ) : (
+   385→                                <XCircle className="h-3.5 w-3.5 text-muted-foreground/30 mx-auto" />
+   386→                              )}
+   387→                            </TableCell>
+   388→                          )
+   389→                        })}
+   390→                      </TableRow>
+   391→                    )
+   392→                  })}
+   393→                </TableBody>
+   394→              </Table>
+   395→            </div>
+   396→            <div className="flex items-center gap-4 mt-2 text-[11px] text-muted-foreground">
+   397→              <span className="flex items-center gap-1"><CheckCircle2 className="h-3 w-3 text-emerald-600" /> Allowed</span>
+   398→              <span className="flex items-center gap-1"><XCircle className="h-3 w-3 text-muted-foreground/30" /> Not allowed</span>
+   399→              <span className="ml-auto">Roles cascade: owner {'>'} admin {'>'} accountant {'>'} reviewer {'>'} read-only</span>
+   400→            </div>
+   401→          </div>
+   402→        </CardContent>
+   403→      </Card>
+   404→
+   405→      {/* 3. Branches */}
+   406→      <Card>
+   407→        <CardHeader>
+   408→          <CardTitle className="text-base flex items-center gap-2"><GitBranch className="h-4 w-4 text-muted-foreground" /> Branches</CardTitle>
+   409→          <CardDescription className="text-xs">Campuses and centres for this organization.</CardDescription>
+   410→        </CardHeader>
+   411→        <CardContent className="space-y-3">
+   412→          {branches.length === 0 ? (
+   413→            <EmptyState icon={GitBranch} title="No branches" description="Branches are created during onboarding or import." />
+   414→          ) : (
+   415→            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+   416→              {branches.map((b) => (
+   417→                <div key={b.id} className="rounded-md border p-3 flex items-center justify-between gap-2">
+   418→                  <div className="min-w-0">
+   419→                    <p className="text-sm font-medium truncate">{b.name}</p>
+   420→                    <p className="text-xs text-muted-foreground truncate">{b.city || 'No city'}</p>
+   421→                  </div>
+   422→                  {b.active ? (
+   423→                    <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] shrink-0">active</Badge>
+   424→                  ) : (
+   425→                    <Badge variant="outline" className="bg-slate-100 text-slate-600 border-slate-200 text-[10px] shrink-0">inactive</Badge>
+   426→                  )}
+   427→                </div>
+   428→              ))}
+   429→            </div>
+   430→          )}
+   431→          <Alert>
+   432→            <Lock className="h-4 w-4" />
+   433→            <AlertDescription>
+   434→              Manage branches via import or contact admin. Branches affect fee-instance generation and batch assignment.
+   435→            </AlertDescription>
+   436→          </Alert>
+   437→        </CardContent>
+   438→      </Card>
+   439→
+   440→      {/* 4. Payment Sources */}
+   441→      <Card>
+   442→        <CardHeader>
+   443→          <CardTitle className="text-base flex items-center gap-2"><CreditCard className="h-4 w-4 text-muted-foreground" /> Payment Sources</CardTitle>
+   444→          <CardDescription className="text-xs">Bank accounts, UPI handles and gateways used to receive fees.</CardDescription>
+   445→          <CardAction>
+   446→            <Tooltip>
+   447→              <TooltipTrigger asChild>
+   448→                <span className="inline-block">
+   449→                  <Button variant="outline" size="sm" className="gap-1.5" disabled>
+   450→                    <Plus className="h-3.5 w-3.5" /> Add source
+   451→                  </Button>
+   452→                </span>
+   453→              </TooltipTrigger>
+   454→              <TooltipContent>Configure via your account manager</TooltipContent>
+   455→            </Tooltip>
+   456→          </CardAction>
+   457→        </CardHeader>
+   458→        <CardContent className="space-y-3">
+   459→          <Alert className="border-amber-200 bg-amber-50/50 text-amber-900 [&>svg]:text-amber-600">
+   460→            <AlertTriangle className="h-4 w-4" />
+   461→            <AlertDescription>
+   462→              We never store bank passwords, UPI PINs, or card numbers. Only account labels.
+   463→            </AlertDescription>
+   464→          </Alert>
+   465→
+   466→          {sources.length === 0 ? (
+   467→            <EmptyState icon={CreditCard} title="No payment sources" description="Add a bank, UPI or gateway source to start reconciling." />
+   468→          ) : (
+   469→            <div className="rounded-md border">
+   470→              <Table>
+   471→                <TableHeader>
+   472→                  <TableRow>
+   473→                    <TableHead className="text-xs">Label</TableHead>
+   474→                    <TableHead className="text-xs">Type</TableHead>
+   475→                    <TableHead className="text-xs">Provider</TableHead>
+   476→                    <TableHead className="text-xs">Webhook</TableHead>
+   477→                    <TableHead className="text-xs text-right">Active</TableHead>
+   478→                  </TableRow>
+   479→                </TableHeader>
+   480→                <TableBody>
+   481→                  {sources.map((s) => {
+   482→                    const isGateway = s.type === 'gateway'
+   483→                    const webhookConfigured = !!s.webhookSecret
+   484→                    return (
+   485→                      <TableRow key={s.id}>
+   486→                        <TableCell className="text-sm font-medium">{s.label}</TableCell>
+   487→                        <TableCell>
+   488→                          <Badge variant="outline" className="text-[10px] capitalize bg-slate-50 text-slate-700 border-slate-200">{s.type}</Badge>
+   489→                        </TableCell>
+   490→                        <TableCell className="text-sm text-muted-foreground">{s.provider || '—'}</TableCell>
+   491→                        <TableCell>
+   492→                          {isGateway ? (
+   493→                            <span className="inline-flex items-center gap-1 text-xs">
+   494→                              {webhookConfigured ? (
+   495→                                <><CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> <span className="text-emerald-700">configured</span></>
+   496→                              ) : (
+   497→                                <><XCircle className="h-3.5 w-3.5 text-red-500" /> <span className="text-red-600">not configured</span></>
+   498→                              )}
+   499→                            </span>
+   500→                          ) : (
+   501→                            <span className="text-xs text-muted-foreground">—</span>
+   502→                          )}
+   503→                        </TableCell>
+   504→                        <TableCell className="text-right">
+   505→                          {s.active ? (
+   506→                            <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px]">active</Badge>
+   507→                          ) : (
+   508→                            <Badge variant="outline" className="bg-slate-100 text-slate-600 border-slate-200 text-[10px]">inactive</Badge>
+   509→                          )}
+   510→                        </TableCell>
+   511→                      </TableRow>
+   512→                    )
+   513→                  })}
+   514→                </TableBody>
+   515→              </Table>
+   516→            </div>
+   517→          )}
+   518→        </CardContent>
+   519→      </Card>
+   520→
+   521→      {/* 5. WhatsApp & Consent */}
+   522→      <Card>
+   523→        <CardHeader>
+   524→          <CardTitle className="text-base flex items-center gap-2"><MessageSquare className="h-4 w-4 text-muted-foreground" /> WhatsApp &amp; Consent</CardTitle>
+   525→          <CardDescription className="text-xs">Messaging templates and consent status for fee reminders.</CardDescription>
+   526→        </CardHeader>
+   527→        <CardContent className="space-y-3">
+   528→          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+   529→            <div className="rounded-lg border p-3">
+   530→              <p className="text-xs text-muted-foreground">Message templates</p>
+   531→              <p className="text-xl font-semibold mt-0.5">{templatesCount}</p>
+   532→            </div>
+   533→            <div className="rounded-lg border p-3">
+   534→              <p className="text-xs text-muted-foreground">Consent policy</p>
+   535→              <p className="text-sm font-medium mt-0.5">Opt-in required</p>
+   536→            </div>
+   537→            <div className="rounded-lg border p-3">
+   538→              <p className="text-xs text-muted-foreground">Send without consent</p>
+   539→              <p className="text-sm font-medium mt-0.5 text-red-600">Blocked</p>
+   540→            </div>
+   541→          </div>
+   542→          <Alert>
+   543→            <ShieldCheck className="h-4 w-4" />
+   544→            <AlertDescription>
+   545→              Every message requires prior consent. Students can opt out at any time. Reminders, receipts and
+   546→              promise-to-pay replies are all logged in the Messages view.
+   547→            </AlertDescription>
+   548→          </Alert>
+   549→          <a href="?view=messages" className="inline-flex items-center gap-1 text-sm text-emerald-700 hover:text-emerald-800 hover:underline font-medium">
+   550→            Manage templates in Messages view <ArrowRight className="h-3.5 w-3.5" />
+   551→          </a>
+   552→        </CardContent>
+   553→      </Card>
+   554→
+   555→      {/* 6. Data Retention */}
+   556→      <Card>
+   557→        <CardHeader>
+   558→          <CardTitle className="text-base flex items-center gap-2"><Database className="h-4 w-4 text-muted-foreground" /> Data Retention</CardTitle>
+   559→          <CardDescription className="text-xs">How long records are kept before automatic purge.</CardDescription>
+   560→        </CardHeader>
+   561→        <CardContent className="space-y-2">
+   562→          <div className="flex items-center justify-between rounded-md border p-3">
+   563→            <div>
+   564→              <p className="text-sm font-medium">Current retention period</p>
+   565→              <p className="text-xs text-muted-foreground">Audit logs and soft-deleted records are purged after this period.</p>
+   566→            </div>
+   567→            <p className="text-lg font-semibold tabular-nums">{org.retentionDays} <span className="text-sm font-normal text-muted-foreground">days</span></p>
+   568→          </div>
+   569→          <p className="text-[11px] text-muted-foreground">
+   570→            Adjust this value in the Organization form above. Changes apply to newly created records going forward.
+   571→          </p>
+   572→        </CardContent>
+   573→      </Card>
+   574→
+   575→      {/* 7. Data Export */}
+   576→      <Card>
+   577→        <CardHeader>
+   578→          <CardTitle className="text-base flex items-center gap-2"><Download className="h-4 w-4 text-muted-foreground" /> Data Export</CardTitle>
+   579→          <CardDescription className="text-xs">Download a CSV of your audit log, or request a full export.</CardDescription>
+   580→        </CardHeader>
+   581→        <CardContent className="space-y-3">
+   582→          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-md border p-3">
+   583→            <div className="min-w-0">
+   584→              <p className="text-sm font-medium">Export audit log</p>
+   585→              <p className="text-xs text-muted-foreground">Download every recorded action as a CSV file.</p>
+   586→            </div>
+   587→            <Button variant="outline" size="sm" className="gap-1.5 shrink-0" onClick={exportAuditCsv}>
+   588→              <Download className="h-3.5 w-3.5" /> Export audit log
+   589→            </Button>
+   590→          </div>
+   591→          <Alert>
+   592→            <Database className="h-4 w-4" />
+   593→            <AlertDescription>
+   594→              A full data export (students, payments, fee ledger, messages) is available on request —
+   595→              contact your account manager or email <b>support@feematch.in</b>.
+   596→            </AlertDescription>
+   597→          </Alert>
+   598→        </CardContent>
+   599→      </Card>
+   600→
+   601→      {/* 8. Account Deletion (danger zone) */}
+   602→      <Card className="border-red-300">
+   603→        <CardHeader>
+   604→          <CardTitle className="text-base flex items-center gap-2 text-red-700"><Trash2 className="h-4 w-4" /> Account Deletion</CardTitle>
+   605→          <CardDescription className="text-xs">Permanently remove this organization. This action cannot be undone.</CardDescription>
+   606→        </CardHeader>
+   607→        <CardContent className="space-y-3">
+   608→          <Alert variant="destructive">
+   609→            <AlertTriangle className="h-4 w-4" />
+   610→            <AlertTitle>Danger zone</AlertTitle>
+   611→            <AlertDescription>
+   612→              Deleting the organization soft-deletes all associated data and starts a {org.retentionDays}-day
+   613→              retention timer. After the timer expires, data is permanently purged. This is disabled in the demo.
+   614→            </AlertDescription>
+   615→          </Alert>
+   616→          <div className="flex justify-end">
+   617→            <AlertDialog open={deleteOpen} onOpenChange={(o) => { setDeleteOpen(o); if (!o) setConfirmText('') }}>
+   618→              <Button variant="destructive" size="sm" className="gap-1.5" onClick={() => setDeleteOpen(true)}>
+   619→                <Trash2 className="h-3.5 w-3.5" /> Delete organization
+   620→              </Button>
+   621→              <AlertDialogContent>
+   622→                <AlertDialogHeader>
+   623→                  <AlertDialogTitle>Delete “{org.name}”?</AlertDialogTitle>
+   624→                  <AlertDialogDescription>
+   625→                    This will soft-delete the organization and all its data, then start a {org.retentionDays}-day
+   626→                    retention timer. To confirm, type the organization name <b>{org.name}</b> below.
+   627→                  </AlertDialogDescription>
+   628→                </AlertDialogHeader>
+   629→                <div className="space-y-1.5">
+   630→                  <Label htmlFor="confirm-delete" className="text-xs">Type the organization name to confirm</Label>
+   631→                  <Input
+   632→                    id="confirm-delete"
+   633→                    value={confirmText}
+   634→                    onChange={(e) => setConfirmText(e.target.value)}
+   635→                    placeholder={org.name}
+   636→                    className="h-9"
+   637→                    autoComplete="off"
+   638→                  />
+   639→                </div>
+   640→                <AlertDialogFooter>
+   641→                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+   642→                  <AlertDialogAction
+   643→                    onClick={handleDeleteConfirm}
+   644→                    disabled={!canDelete}
+   645→                    className={cn(!canDelete && 'opacity-50 pointer-events-none')}
+   646→                  >
+   647→                    Delete organization
+   648→                  </AlertDialogAction>
+   649→                </AlertDialogFooter>
+   650→              </AlertDialogContent>
+   651→            </AlertDialog>
+   652→          </div>
+   653→        </CardContent>
+   654→      </Card>
+   655→
+   656→      {/* 9. Subscription */}
+   657→      <Card>
+   658→        <CardHeader>
+   659→          <CardTitle className="text-base flex items-center gap-2"><Crown className="h-4 w-4 text-amber-500" /> Subscription</CardTitle>
+   660→          <CardDescription className="text-xs">Current plan and usage limits.</CardDescription>
+   661→        </CardHeader>
+   662→        <CardContent>
+   663→          {subscription ? (
+   664→            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+   665→              <div className="rounded-lg border p-3">
+   666→                <p className="text-xs text-muted-foreground">Plan</p>
+   667→                <div className="mt-1 flex items-center gap-1.5">
+   668→                  <Badge variant="outline" className={cn('text-[10px] capitalize', planBadgeClass(subscription.plan))}>{subscription.plan}</Badge>
+   669→                  <Badge variant="outline" className={cn('text-[10px] capitalize', subscription.status === 'active' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-slate-100 text-slate-600 border-slate-200')}>{subscription.status}</Badge>
+   670→                </div>
+   671→              </div>
+   672→              <div className="rounded-lg border p-3">
+   673→                <p className="text-xs text-muted-foreground">Student seats</p>
+   674→                <p className="text-xl font-semibold mt-0.5 tabular-nums">{subscription.studentSeats}</p>
+   675→              </div>
+   676→              <div className="rounded-lg border p-3">
+   677→                <p className="text-xs text-muted-foreground">Message quota</p>
+   678→                <p className="text-xl font-semibold mt-0.5 tabular-nums">{subscription.messageQuota}</p>
+   679→              </div>
+   680→              <div className="rounded-lg border p-3">
+   681→                <p className="text-xs text-muted-foreground">Period ends</p>
+   682→                <p className="text-sm font-medium mt-1">{subscription.currentPeriodEnd ? fmtDate(subscription.currentPeriodEnd) : '—'}</p>
+   683→              </div>
+   684→            </div>
+   685→          ) : (
+   686→            <EmptyState icon={Crown} title="No subscription" description="Contact support to set up a plan." />
+   687→          )}
+   688→        </CardContent>
+   689→      </Card>
+   690→    </div>
+   691→  )
+   692→}
+   693→

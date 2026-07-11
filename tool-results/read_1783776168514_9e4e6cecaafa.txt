@@ -1,0 +1,956 @@
+     1→     1→'use client'
+     2→     2→import { useEffect, useState, useCallback, useMemo } from 'react'
+     3→     3→import { api, inr, fmtDate } from '@/lib/api'
+     4→     4→import { StatusBadge } from '@/components/shared/status-badge'
+     5→     5→import { EmptyState, LoadingState, ErrorState, TableSkeleton } from '@/components/shared/states'
+     6→     6→import { Card, CardContent } from '@/components/ui/card'
+     7→     7→import { Button } from '@/components/ui/button'
+     8→     8→import { Input } from '@/components/ui/input'
+     9→     9→import { Label } from '@/components/ui/label'
+    10→    10→import { Badge } from '@/components/ui/badge'
+    11→    11→import { Checkbox } from '@/components/ui/checkbox'
+    12→    12→import { Switch } from '@/components/ui/switch'
+    13→    13→import { ScrollArea } from '@/components/ui/scroll-area'
+    14→    14→import {
+    15→    15→  Table, TableHeader, TableBody, TableRow, TableHead, TableCell,
+    16→    16→} from '@/components/ui/table'
+    17→    17→import {
+    18→    18→  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+    19→    19→} from '@/components/ui/select'
+    20→    20→import {
+    21→    21→  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
+    22→    22→  DialogFooter, DialogClose,
+    23→    23→} from '@/components/ui/dialog'
+    24→    24→import {
+    25→    25→  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+    26→    26→  DropdownMenuSeparator, DropdownMenuLabel,
+    27→    27→} from '@/components/ui/dropdown-menu'
+    28→    28→import {
+    29→    29→  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+    30→    30→  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+    31→    31→} from '@/components/ui/alert-dialog'
+    32→    32→import { toast } from 'sonner'
+    33→    33→import {
+    34→    34→  Search, RefreshCw, UserPlus, Users, Phone, MessageCircle, Plus,
+    35→    35→  IdCard, GraduationCap, AlertTriangle, Send, History, CreditCard, Receipt,
+    36→    36→  ChevronDown, Download, CheckSquare, MessageSquare,
+    37→    37→} from 'lucide-react'
+    38→    38→import { cn } from '@/lib/utils'
+    39→    39→
+    40→    40→// ───────────────────────────── Types ─────────────────────────────
+    41→    41→
+    42→    42→interface Batch { id: string; name: string; code: string }
+    43→    43→interface Branch { id: string; name: string }
+    44→    44→
+    45→    45→interface StudentContact {
+    46→    46→  id: string
+    47→    47→  relation: string
+    48→    48→  name: string
+    49→    49→  phone: string
+    50→    50→  isPrimary: boolean
+    51→    51→}
+    52→    52→
+    53→    53→interface PayerAlias {
+    54→    54→  id: string
+    55→    55→  aliasName: string
+    56→    56→  aliasPhone: string | null
+    57→    57→  source: string
+    58→    58→  createdAt: string
+    59→    59→}
+    60→    60→
+    61→    61→interface FeeInstance {
+    62→    62→  id: string
+    63→    63→  description: string
+    64→    64→  amount: number
+    65→    65→  paidAmount: number
+    66→    66→  discount: number
+    67→    67→  waiver: number
+    68→    68→  dueDate: string
+    69→    69→  status: string
+    70→    70→}
+    71→    71→
+    72→    72→interface Consent {
+    73→    73→  id: string
+    74→    74→  channel: string
+    75→    75→  status: string
+    76→    76→  method: string | null
+    77→    77→  updatedAt: string
+    78→    78→}
+    79→    79→
+    80→    80→interface Student {
+    81→    81→  id: string
+    82→    82→  studentCode: string
+    83→    83→  name: string
+    84→    84→  branchId: string | null
+    85→    85→  batchId: string | null
+    86→    86→  active: boolean
+    87→    87→  createdAt?: string
+    88→    88→  batch?: Batch | null
+    89→    89→  branch?: Branch | null
+    90→    90→  contacts: StudentContact[]
+    91→    91→  aliases: PayerAlias[]
+    92→    92→  feeInstances: FeeInstance[]
+    93→    93→  consents: Consent[]
+    94→    94→  openBalance: number
+    95→    95→}
+    96→    96→
+    97→    97→// ───────────────────────────── View ─────────────────────────────
+    98→    98→
+    99→    99→export function StudentsView() {
+   100→   100→  const [students, setStudents] = useState<Student[]>([])
+   101→   101→  const [loading, setLoading] = useState(true)
+   102→   102→  const [error, setError] = useState<string | null>(null)
+   103→   103→  const [search, setSearch] = useState('')
+   104→   104→  const [batchId, setBatchId] = useState('all')
+   105→   105→  const [activeOnly, setActiveOnly] = useState(true)
+   106→   106→  const [selectedId, setSelectedId] = useState<string | null>(null)
+   107→   107→  const [addOpen, setAddOpen] = useState(false)
+   108→   108→  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+   109→   109→  const [bulkAction, setBulkAction] = useState<string | null>(null)
+   110→   110→  const [bulkProcessing, setBulkProcessing] = useState(false)
+   111→   111→
+   112→   112→  const allSelected = students.length > 0 && selectedIds.size === students.length
+   113→   113→  const someSelected = selectedIds.size > 0 && !allSelected
+   114→   114→
+   115→   115→  const toggleAll = () => {
+   116→   116→    if (allSelected) setSelectedIds(new Set())
+   117→   117→    else setSelectedIds(new Set(students.map(s => s.id)))
+   118→   118→  }
+   119→   119→  const toggleOne = (id: string) => {
+   120→   120→    setSelectedIds(prev => {
+   121→   121→      const next = new Set(prev)
+   122→   122→      if (next.has(id)) next.delete(id)
+   123→   123→      else next.add(id)
+   124→   124→      return next
+   125→   125→    })
+   126→   126→  }
+   127→   127→
+   128→   128→  const exportSelectedCSV = () => {
+   129→   129→    const selected = students.filter(s => selectedIds.has(s.id))
+   130→   130→    if (selected.length === 0) { toast.error('No students selected'); return }
+   131→   131→    const headers = ['Student Code', 'Name', 'Batch', 'Branch', 'Active', 'Open Balance', 'Parent Contact', 'Consent']
+   132→   132→    const rows = selected.map(s => {
+   133→   133→      const c = s.contacts.find(cc => cc.isPrimary) || s.contacts[0]
+   134→   134→      const consent = s.consents.find(cc => cc.channel === 'whatsapp')
+   135→   135→      return [
+   136→   136→        s.studentCode,
+   137→   137→        s.name,
+   138→   138→        s.batch?.name || '',
+   139→   139→        s.branch?.name || '',
+   140→   140→        s.active ? 'Yes' : 'No',
+   141→   141→        String(s.openBalance),
+   142→   142→        c ? `${c.name} (${c.phone})` : '',
+   143→   143→        consent?.status || 'pending',
+   144→   144→      ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')
+   145→   145→    })
+   146→   146→    const csv = [headers.map(h => `"${h}"`).join(','), ...rows].join('\n')
+   147→   147→    const blob = new Blob([csv], { type: 'text/csv' })
+   148→   148→    const url = URL.createObjectURL(blob)
+   149→   149→    const a = document.createElement('a')
+   150→   150→    a.href = url
+   151→   151→    a.download = `students-export-${new Date().toISOString().slice(0, 10)}.csv`
+   152→   152→    a.click()
+   153→   153→    URL.revokeObjectURL(url)
+   154→   154→    toast.success(`Exported ${selected.length} student${selected.length !== 1 ? 's' : ''} to CSV`)
+   155→   155→  }
+   156→   156→
+   157→   157→  const bulkSendReminder = async () => {
+   158→   158→    setBulkProcessing(true)
+   159→   159→    let sent = 0
+   160→   160→    let skipped = 0
+   161→   161→    try {
+   162→   162→      for (const s of students.filter(st => selectedIds.has(st.id))) {
+   163→   163→        const consent = s.consents.find(c => c.channel === 'whatsapp')
+   164→   164→        if (!consent || consent.status !== 'granted') { skipped++; continue }
+   165→   165→        if (s.openBalance <= 0) { skipped++; continue }
+   166→   166→        try {
+   167→   167→          await api('/api/messages/send', {
+   168→   168→            method: 'POST',
+   169→   169→            body: JSON.stringify({ studentId: s.id, templateKey: 'remaining' }),
+   170→   170→          })
+   171→   171→          sent++
+   172→   172→        } catch { skipped++ }
+   173→   173→      }
+   174→   174→      toast.success(`Sent ${sent} reminder${sent !== 1 ? 's' : ''}${skipped > 0 ? ` · ${skipped} skipped (no consent/balance)` : ''}`)
+   175→   175→      setSelectedIds(new Set())
+   176→   176→      setBulkAction(null)
+   177→   177→    } catch (e) {
+   178→   178→      toast.error((e as Error).message)
+   179→   179→    } finally {
+   180→   180→      setBulkProcessing(false)
+   181→   181→    }
+   182→   182→  }
+   183→   183→
+   184→   184→  const load = useCallback(() => {
+   185→   185→    setLoading(true); setError(null)
+   186→   186→    const params = new URLSearchParams()
+   187→   187→    if (search) params.set('search', search)
+   188→   188→    if (batchId !== 'all') params.set('batchId', batchId)
+   189→   189→    // The API treats anything other than 'true'/'false' as "no filter"
+   190→   190→    params.set('active', activeOnly ? 'true' : 'all')
+   191→   191→    api<Student[]>(`/api/students?${params.toString()}`)
+   192→   192→      .then(setStudents)
+   193→   193→      .catch((e) => setError(e.message))
+   194→   194→      .finally(() => setLoading(false))
+   195→   195→  }, [search, batchId, activeOnly])
+   196→   196→
+   197→   197→   
+   198→   198→  useEffect(() => { load() }, [load])
+   199→   199→
+   200→   200→  // Derive batches & branches from the existing students list (no extra API call).
+   201→   201→  const batches = useMemo(() => {
+   202→   202→    const map = new Map<string, Batch>()
+   203→   203→    students.forEach((s) => { if (s.batch) map.set(s.batch.id, s.batch) })
+   204→   204→    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name))
+   205→   205→  }, [students])
+   206→   206→
+   207→   207→  const branches = useMemo(() => {
+   208→   208→    const map = new Map<string, Branch>()
+   209→   209→    students.forEach((s) => { if (s.branch) map.set(s.branch.id, s.branch) })
+   210→   210→    return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name))
+   211→   211→  }, [students])
+   212→   212→
+   213→   213→  const selectedStudent = students.find((s) => s.id === selectedId) || null
+   214→   214→
+   215→   215→  return (
+   216→   216→    <div className="space-y-4">
+   217→   217→      {/* Header */}
+   218→   218→      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+   219→   219→        <div>
+   220→   220→          <h1 className="text-xl font-semibold tracking-tight">Students</h1>
+   221→   221→          <p className="text-sm text-muted-foreground">
+   222→   222→            Manage student records, parent contacts, fee instances and payer aliases.
+   223→   223→          </p>
+   224→   224→        </div>
+   225→   225→        <div className="flex gap-2 self-start sm:self-auto">
+   226→   226→          <Button variant="outline" size="sm" onClick={load} className="gap-2">
+   227→   227→            <RefreshCw className="h-3.5 w-3.5" /> Refresh
+   228→   228→          </Button>
+   229→   229→          <Button size="sm" onClick={() => setAddOpen(true)} className="gap-2">
+   230→   230→            <UserPlus className="h-3.5 w-3.5" /> Add student
+   231→   231→          </Button>
+   232→   232→        </div>
+   233→   233→      </div>
+   234→   234→
+   235→   235→      {/* Filter bar */}
+   236→   236→      <Card>
+   237→   237→        <CardContent className="p-3">
+   238→   238→          <div className="flex flex-col md:flex-row gap-2">
+   239→   239→            <div className="relative flex-1">
+   240→   240→              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+   241→   241→              <Input
+   242→   242→                placeholder="Search by name or student code…"
+   243→   243→                className="h-9 pl-8 text-sm"
+   244→   244→                value={search}
+   245→   245→                onChange={(e) => setSearch(e.target.value)}
+   246→   246→              />
+   247→   247→            </div>
+   248→   248→            <Select value={batchId} onValueChange={setBatchId}>
+   249→   249→              <SelectTrigger className="h-9 md:w-[220px] text-sm w-full">
+   250→   250→                <SelectValue placeholder="Batch" />
+   251→   251→              </SelectTrigger>
+   252→   252→              <SelectContent>
+   253→   253→                <SelectItem value="all">All batches</SelectItem>
+   254→   254→                {batches.map((b) => (
+   255→   255→                  <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
+   256→   256→                ))}
+   257→   257→              </SelectContent>
+   258→   258→            </Select>
+   259→   259→            <div className="flex items-center gap-2 h-9 px-3 border rounded-md bg-background">
+   260→   260→              <Switch
+   261→   261→                id="active-only"
+   262→   262→                checked={activeOnly}
+   263→   263→                onCheckedChange={setActiveOnly}
+   264→   264→              />
+   265→   265→              <Label htmlFor="active-only" className="text-sm cursor-pointer">Active only</Label>
+   266→   266→            </div>
+   267→   267→          </div>
+   268→   268→        </CardContent>
+   269→   269→      </Card>
+   270→   270→
+   271→   271→      {/* Table / states */}
+   272→   272→      {loading && students.length === 0 ? (
+   273→   273→        <Card><CardContent className="p-4"><TableSkeleton rows={10} cols={7} /></CardContent></Card>
+   274→   274→      ) : error ? (
+   275→   275→        <Card><CardContent className="p-4"><ErrorState message={error} onRetry={load} /></CardContent></Card>
+   276→   276→      ) : students.length === 0 ? (
+   277→   277→        <Card>
+   278→   278→          <CardContent className="p-4">
+   279→   279→            <EmptyState
+   280→   280→              icon={Users}
+   281→   281→              title="No students found"
+   282→   282→              description="No students match your filters. Add a student manually or import via CSV."
+   283→   283→              action={
+   284→   284→                <Button size="sm" onClick={() => setAddOpen(true)} className="gap-2">
+   285→   285→                  <UserPlus className="h-3.5 w-3.5" /> Add student
+   286→   286→                </Button>
+   287→   287→              }
+   288→   288→            />
+   289→   289→          </CardContent>
+   290→   290→        </Card>
+   291→   291→      ) : (
+   292→   292→        <Card>
+   293→   293→          <CardContent className="p-0">
+   294→   294→            {selectedIds.size > 0 && (
+   295→   295→              <div className="flex items-center gap-2 border-b bg-primary/5 px-3 py-2 animate-in fade-in slide-in-from-top-2 duration-200">
+   296→   296→                <Badge variant="outline" className="bg-primary/10 text-primary border-primary/30 gap-1">
+   297→   297→                  <CheckSquare className="h-3 w-3" /> {selectedIds.size} selected
+   298→   298→                </Badge>
+   299→   299→                <DropdownMenu>
+   300→   300→                  <DropdownMenuTrigger asChild>
+   301→   301→                    <Button size="sm" className="h-7 gap-1.5 text-xs">
+   302→   302→                      Bulk action <ChevronDown className="h-3 w-3" />
+   303→   303→                    </Button>
+   304→   304→                  </DropdownMenuTrigger>
+   305→   305→                  <DropdownMenuContent align="start" className="w-52">
+   306→   306→                    <DropdownMenuLabel className="text-xs text-muted-foreground">Apply to {selectedIds.size} student{selectedIds.size !== 1 ? 's' : ''}</DropdownMenuLabel>
+   307→   307→                    <DropdownMenuSeparator />
+   308→   308→                    <DropdownMenuItem onClick={() => setBulkAction('send_reminder')} className="gap-2 text-emerald-700">
+   309→   309→                      <MessageSquare className="h-3.5 w-3.5" /> Send WhatsApp reminder
+   310→   310→                    </DropdownMenuItem>
+   311→   311→                    <DropdownMenuItem onClick={exportSelectedCSV} className="gap-2">
+   312→   312→                      <Download className="h-3.5 w-3.5" /> Export as CSV
+   313→   313→                    </DropdownMenuItem>
+   314→   314→                  </DropdownMenuContent>
+   315→   315→                </DropdownMenu>
+   316→   316→                <Button variant="outline" size="sm" className="h-7 gap-1.5 text-xs" onClick={exportSelectedCSV}>
+   317→   317→                  <Download className="h-3 w-3" /> Export
+   318→   318→                </Button>
+   319→   319→                <Button variant="ghost" size="sm" className="h-7 text-xs ml-auto" onClick={() => setSelectedIds(new Set())}>
+   320→   320→                  Clear
+   321→   321→                </Button>
+   322→   322→              </div>
+   323→   323→            )}
+   324→   324→            <div className="max-h-[calc(100vh-260px)] overflow-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-muted-foreground/30 [&::-webkit-scrollbar-track]:bg-transparent">
+   325→   325→              <Table>
+   326→   326→                <TableHeader>
+   327→   327→                  <TableRow className="bg-muted/40 sticky top-0 z-10">
+   328→   328→                    <TableHead className="w-[40px]">
+   329→   329→                      <Checkbox
+   330→   330→                        checked={allSelected ? true : someSelected ? 'indeterminate' : false}
+   331→   331→                        onCheckedChange={toggleAll}
+   332→   332→                        aria-label="Select all students"
+   333→   333→                      />
+   334→   334→                    </TableHead>
+   335→   335→                    <TableHead className="min-w-[120px]">Student Code</TableHead>
+   336→   336→                    <TableHead className="min-w-[160px]">Name</TableHead>
+   337→   337→                    <TableHead className="min-w-[140px]">Batch</TableHead>
+   338→   338→                    <TableHead className="min-w-[120px]">Branch</TableHead>
+   339→   339→                    <TableHead className="min-w-[80px]">Active</TableHead>
+   340→   340→                    <TableHead className="min-w-[130px] text-right">Open Balance</TableHead>
+   341→   341→                    <TableHead className="min-w-[150px]">Contact</TableHead>
+   342→   342→                    <TableHead className="min-w-[110px]">Consent</TableHead>
+   343→   343→                  </TableRow>
+   344→   344→                </TableHeader>
+   345→   345→                <TableBody>
+   346→   346→                  {students.map((s) => {
+   347→   347→                    const primaryContact = s.contacts.find((c) => c.isPrimary) || s.contacts[0]
+   348→   348→                    const consent = s.consents.find((c) => c.channel === 'whatsapp')
+   349→   349→                    const isSelected = selectedIds.has(s.id)
+   350→   350→                    return (
+   351→   351→                      <TableRow
+   352→   352→                        key={s.id}
+   353→   353→                        className={cn('cursor-pointer transition-colors hover:bg-muted/40 even:bg-muted/20', isSelected && 'bg-primary/5')}
+   354→   354→                        onClick={() => setSelectedId(s.id)}
+   355→   355→                      >
+   356→   356→                        <TableCell onClick={(e) => e.stopPropagation()}>
+   357→   357→                          <Checkbox
+   358→   358→                            checked={isSelected}
+   359→   359→                            onCheckedChange={() => toggleOne(s.id)}
+   360→   360→                            aria-label={`Select ${s.name}`}
+   361→   361→                          />
+   362→   362→                        </TableCell>
+   363→   363→                        <TableCell className="font-mono text-xs">{s.studentCode}</TableCell>
+   364→   364→                        <TableCell><span className="font-medium">{s.name}</span></TableCell>
+   365→   365→                        <TableCell className="text-sm text-muted-foreground">
+   366→   366→                          {s.batch?.name || '—'}
+   367→   367→                        </TableCell>
+   368→   368→                        <TableCell className="text-sm text-muted-foreground">
+   369→   369→                          {s.branch?.name || '—'}
+   370→   370→                        </TableCell>
+   371→   371→                        <TableCell>
+   372→   372→                          {s.active ? (
+   373→   373→                            <Badge variant="outline" className="bg-emerald-100 text-emerald-800 border-emerald-200 text-[10px] capitalize">active</Badge>
+   374→   374→                          ) : (
+   375→   375→                            <Badge variant="outline" className="bg-slate-100 text-slate-700 border-slate-200 text-[10px] capitalize">inactive</Badge>
+   376→   376→                          )}
+   377→   377→                        </TableCell>
+   378→   378→                        <TableCell className={cn('text-right font-semibold tabular-nums', s.openBalance > 0 ? 'text-amber-700' : 'text-emerald-700')}>
+   379→   379→                          {inr(s.openBalance)}
+   380→   380→                        </TableCell>
+   381→   381→                        <TableCell className="text-sm">
+   382→   382→                          {primaryContact ? (
+   383→   383→                            <div>
+   384→   384→                              <div className="font-mono text-xs">{primaryContact.phone}</div>
+   385→   385→                              <div className="text-xs text-muted-foreground truncate max-w-[150px]">{primaryContact.name}</div>
+   386→   386→                            </div>
+   387→   387→                          ) : (
+   388→   388→                            <span className="text-xs text-muted-foreground">—</span>
+   389→   389→                          )}
+   390→   390→                        </TableCell>
+   391→   391→                        <TableCell>
+   392→   392→                          <StatusBadge status={consent?.status || 'pending'} />
+   393→   393→                        </TableCell>
+   394→   394→                      </TableRow>
+   395→   395→                    )
+   396→   396→                  })}
+   397→   397→                </TableBody>
+   398→   398→              </Table>
+   399→   399→            </div>
+   400→   400→          </CardContent>
+   401→   401→        </Card>
+   402→   402→      )}
+   403→   403→
+   404→   404→      {/* Add student dialog */}
+   405→   405→      <AddStudentDialog
+   406→   406→        open={addOpen}
+   407→   407→        onOpenChange={setAddOpen}
+   408→   408→        batches={batches}
+   409→   409→        branches={branches}
+   410→   410→        onCreated={load}
+   411→   411→      />
+   412→   412→
+   413→   413→      {/* Detail dialog */}
+   414→   414→      <StudentDetailDialog
+   415→   415→        student={selectedStudent}
+   416→   416→        onClose={() => setSelectedId(null)}
+   417→   417→        onChanged={load}
+   418→   418→      />
+   419→   419→
+   420→   420→      {/* Bulk action confirmation dialog */}
+   421→   421→      <AlertDialog open={!!bulkAction} onOpenChange={(o) => !o && setBulkAction(null)}>
+   422→   422→        <AlertDialogContent>
+   423→   423→          <AlertDialogHeader>
+   424→   424→            <AlertDialogTitle>
+   425→   425→              {bulkAction === 'send_reminder' && `Send WhatsApp reminder to ${selectedIds.size} student(s)?`}
+   426→   426→            </AlertDialogTitle>
+   427→   427→            <AlertDialogDescription>
+   428→   428→              {bulkAction === 'send_reminder' && 'A "remaining amount" reminder will be sent to each selected student with granted WhatsApp consent and an outstanding balance. Students without consent or balance will be skipped.'}
+   429→   429→            </AlertDialogDescription>
+   430→   430→          </AlertDialogHeader>
+   431→   431→          <AlertDialogFooter>
+   432→   432→            <AlertDialogCancel disabled={bulkProcessing}>Cancel</AlertDialogCancel>
+   433→   433→            <AlertDialogAction
+   434→   434→              onClick={(e) => { e.preventDefault(); bulkSendReminder() }}
+   435→   435→              disabled={bulkProcessing}
+   436→   436→              className="bg-emerald-600 hover:bg-emerald-700"
+   437→   437→            >
+   438→   438→              {bulkProcessing ? 'Sending…' : 'Confirm & Send'}
+   439→   439→            </AlertDialogAction>
+   440→   440→          </AlertDialogFooter>
+   441→   441→        </AlertDialogContent>
+   442→   442→      </AlertDialog>
+   443→   443→    </div>
+   444→   444→  )
+   445→   445→}
+   446→   446→
+   447→   447→// ───────────────────────────── Add Student Dialog ─────────────────────────────
+   448→   448→
+   449→   449→interface AddStudentForm {
+   450→   450→  studentCode: string
+   451→   451→  name: string
+   452→   452→  batchId: string
+   453→   453→  branchName: string
+   454→   454→  parentName: string
+   455→   455→  parentPhone: string
+   456→   456→}
+   457→   457→
+   458→   458→const EMPTY_FORM: AddStudentForm = {
+   459→   459→  studentCode: '', name: '', batchId: '', branchName: '', parentName: '', parentPhone: '',
+   460→   460→}
+   461→   461→
+   462→   462→function AddStudentDialog({
+   463→   463→  open, onOpenChange, batches, branches, onCreated,
+   464→   464→}: {
+   465→   465→  open: boolean
+   466→   466→  onOpenChange: (o: boolean) => void
+   467→   467→  batches: Batch[]
+   468→   468→  branches: Branch[]
+   469→   469→  onCreated: () => void
+   470→   470→}) {
+   471→   471→  const [form, setForm] = useState<AddStudentForm>(EMPTY_FORM)
+   472→   472→  const [saving, setSaving] = useState(false)
+   473→   473→
+   474→   474→  useEffect(() => {
+   475→   475→    if (!open) setForm(EMPTY_FORM)
+   476→   476→  }, [open])
+   477→   477→
+   478→   478→  const submit = async () => {
+   479→   479→    if (!form.studentCode.trim()) { toast.error('Student code is required'); return }
+   480→   480→    if (!form.name.trim()) { toast.error('Student name is required'); return }
+   481→   481→    if (!form.parentPhone.trim()) { toast.error('Parent phone is required'); return }
+   482→   482→
+   483→   483→    setSaving(true)
+   484→   484→    // Match branch by typed name (case-insensitive). If no match, branch left null.
+   485→   485→    const matchedBranch = branches.find(
+   486→   486→      (b) => b.name.toLowerCase() === form.branchName.trim().toLowerCase()
+   487→   487→    )
+   488→   488→    if (form.branchName.trim() && !matchedBranch) {
+   489→   489→      toast.warning(`Branch "${form.branchName.trim()}" not found — student created without branch.`)
+   490→   490→    }
+   491→   491→    const body = {
+   492→   492→      studentCode: form.studentCode.trim(),
+   493→   493→      name: form.name.trim(),
+   494→   494→      batchId: form.batchId || undefined,
+   495→   495→      branchId: matchedBranch?.id,
+   496→   496→      active: true,
+   497→   497→      contacts: form.parentName.trim()
+   498→   498→        ? [{
+   499→   499→            relation: 'parent',
+   500→   500→            name: form.parentName.trim(),
+   501→   501→            phone: form.parentPhone.trim(),
+   502→   502→            isPrimary: true,
+   503→   503→          }]
+   504→   504→        : [{
+   505→   505→            relation: 'parent',
+   506→   506→            name: 'Primary contact',
+   507→   507→            phone: form.parentPhone.trim(),
+   508→   508→            isPrimary: true,
+   509→   509→          }],
+   510→   510→    }
+   511→   511→    try {
+   512→   512→      await api('/api/students', { method: 'POST', body: JSON.stringify(body) })
+   513→   513→      toast.success('Student added')
+   514→   514→      onOpenChange(false)
+   515→   515→      onCreated()
+   516→   516→    } catch (e) {
+   517→   517→      toast.error((e as Error).message)
+   518→   518→    } finally {
+   519→   519→      setSaving(false)
+   520→   520→    }
+   521→   521→  }
+   522→   522→
+   523→   523→  return (
+   524→   524→    <Dialog open={open} onOpenChange={onOpenChange}>
+   525→   525→      <DialogContent className="sm:max-w-lg">
+   526→   526→        <DialogHeader>
+   527→   527→          <DialogTitle className="flex items-center gap-2 text-base">
+   528→   528→            <UserPlus className="h-4 w-4" /> Add Student
+   529→   529→          </DialogTitle>
+   530→   530→          <DialogDescription>
+   531→   531→            Create a new student record with the primary parent contact.
+   532→   532→          </DialogDescription>
+   533→   533→        </DialogHeader>
+   534→   534→
+   535→   535→        <div className="grid grid-cols-2 gap-3">
+   536→   536→          <div className="space-y-1.5">
+   537→   537→            <Label htmlFor="sc" className="text-xs">Student Code *</Label>
+   538→   538→            <Input
+   539→   539→              id="sc"
+   540→   540→              className="h-9"
+   541→   541→              value={form.studentCode}
+   542→   542→              onChange={(e) => setForm((f) => ({ ...f, studentCode: e.target.value }))}
+   543→   543→              placeholder="e.g. STU-2024-001"
+   544→   544→            />
+   545→   545→          </div>
+   546→   546→          <div className="space-y-1.5">
+   547→   547→            <Label htmlFor="name" className="text-xs">Name *</Label>
+   548→   548→            <Input
+   549→   549→              id="name"
+   550→   550→              className="h-9"
+   551→   551→              value={form.name}
+   552→   552→              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+   553→   553→              placeholder="Full name"
+   554→   554→            />
+   555→   555→          </div>
+   556→   556→          <div className="space-y-1.5">
+   557→   557→            <Label htmlFor="batch" className="text-xs">Batch</Label>
+   558→   558→            <Select
+   559→   559→              value={form.batchId}
+   560→   560→              onValueChange={(v) => setForm((f) => ({ ...f, batchId: v }))}
+   561→   561→            >
+   562→   562→              <SelectTrigger id="batch" className="h-9 w-full">
+   563→   563→                <SelectValue placeholder="Select batch" />
+   564→   564→              </SelectTrigger>
+   565→   565→              <SelectContent>
+   566→   566→                {batches.length === 0 ? (
+   567→   567→                  <SelectItem value="_none" disabled>No batches available</SelectItem>
+   568→   568→                ) : (
+   569→   569→                  batches.map((b) => <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>)
+   570→   570→                )}
+   571→   571→              </SelectContent>
+   572→   572→            </Select>
+   573→   573→          </div>
+   574→   574→          <div className="space-y-1.5">
+   575→   575→            <Label htmlFor="branch" className="text-xs">Branch (type existing name)</Label>
+   576→   576→            <Input
+   577→   577→              id="branch"
+   578→   578→              className="h-9"
+   579→   579→              list="branches-list"
+   580→   580→              value={form.branchName}
+   581→   581→              onChange={(e) => setForm((f) => ({ ...f, branchName: e.target.value }))}
+   582→   582→              placeholder="Branch name"
+   583→   583→            />
+   584→   584→            <datalist id="branches-list">
+   585→   585→              {branches.map((b) => <option key={b.id} value={b.name} />)}
+   586→   586→            </datalist>
+   587→   587→          </div>
+   588→   588→          <div className="space-y-1.5">
+   589→   589→            <Label htmlFor="pname" className="text-xs">Parent Name</Label>
+   590→   590→            <Input
+   591→   591→              id="pname"
+   592→   592→              className="h-9"
+   593→   593→              value={form.parentName}
+   594→   594→              onChange={(e) => setForm((f) => ({ ...f, parentName: e.target.value }))}
+   595→   595→              placeholder="Parent / guardian name"
+   596→   596→            />
+   597→   597→          </div>
+   598→   598→          <div className="space-y-1.5">
+   599→   599→            <Label htmlFor="pphone" className="text-xs">Parent Phone *</Label>
+   600→   600→            <Input
+   601→   601→              id="pphone"
+   602→   602→              className="h-9"
+   603→   603→              value={form.parentPhone}
+   604→   604→              onChange={(e) => setForm((f) => ({ ...f, parentPhone: e.target.value }))}
+   605→   605→              placeholder="+91…"
+   606→   606→            />
+   607→   607→          </div>
+   608→   608→        </div>
+   609→   609→
+   610→   610→        <DialogFooter>
+   611→   611→          <DialogClose asChild>
+   612→   612→            <Button variant="outline">Cancel</Button>
+   613→   613→          </DialogClose>
+   614→   614→          <Button onClick={submit} disabled={saving} className="gap-2">
+   615→   615→            {saving ? 'Saving…' : <><UserPlus className="h-3.5 w-3.5" /> Add student</>}
+   616→   616→          </Button>
+   617→   617→        </DialogFooter>
+   618→   618→      </DialogContent>
+   619→   619→    </Dialog>
+   620→   620→  )
+   621→   621→}
+   622→   622→
+   623→   623→// ───────────────────────────── Student Detail Dialog ─────────────────────────────
+   624→   624→
+   625→   625→function StudentDetailDialog({
+   626→   626→  student, onClose, onChanged,
+   627→   627→}: {
+   628→   628→  student: Student | null
+   629→   629→  onClose: () => void
+   630→   630→  onChanged: () => void
+   631→   631→}) {
+   632→   632→  const [aliasName, setAliasName] = useState('')
+   633→   633→  const [aliasPhone, setAliasPhone] = useState('')
+   634→   634→  const [aliasSource, setAliasSource] = useState('manual')
+   635→   635→  const [savingAlias, setSavingAlias] = useState(false)
+   636→   636→
+   637→   637→  useEffect(() => {
+   638→   638→    if (!student) {
+   639→   639→      setAliasName(''); setAliasPhone(''); setAliasSource('manual')
+   640→   640→    }
+   641→   641→  }, [student])
+   642→   642→
+   643→   643→  if (!student) return null
+   644→   644→
+   645→   645→  const primaryContact = student.contacts.find((c) => c.isPrimary) || student.contacts[0]
+   646→   646→  const consent = student.consents.find((c) => c.channel === 'whatsapp')
+   647→   647→  const totalDue = student.feeInstances.reduce(
+   648→   648→    (s, f) => s + (f.amount - f.discount - f.waiver), 0
+   649→   649→  )
+   650→   650→  const totalPaid = student.feeInstances.reduce((s, f) => s + f.paidAmount, 0)
+   651→   651→
+   652→   652→  const addAlias = async () => {
+   653→   653→    if (!aliasName.trim()) { toast.error('Alias name is required'); return }
+   654→   654→    setSavingAlias(true)
+   655→   655→    try {
+   656→   656→      await api(`/api/students/${student.id}/aliases`, {
+   657→   657→        method: 'POST',
+   658→   658→        body: JSON.stringify({
+   659→   659→          aliasName: aliasName.trim(),
+   660→   660→          aliasPhone: aliasPhone.trim() || undefined,
+   661→   661→          source: aliasSource,
+   662→   662→        }),
+   663→   663→      })
+   664→   664→      toast.success('Payer alias added')
+   665→   665→      setAliasName(''); setAliasPhone('')
+   666→   666→      onChanged()
+   667→   667→    } catch (e) {
+   668→   668→      toast.error((e as Error).message)
+   669→   669→    } finally {
+   670→   670→      setSavingAlias(false)
+   671→   671→    }
+   672→   672→  }
+   673→   673→
+   674→   674→  return (
+   675→   675→    <Dialog open={!!student} onOpenChange={(o) => { if (!o) onClose() }}>
+   676→   676→      <DialogContent className="sm:max-w-2xl max-h-[90vh] flex flex-col gap-4 overflow-hidden p-6">
+   677→   677→        <DialogHeader className="shrink-0">
+   678→   678→          <DialogTitle className="flex items-center gap-2 text-base">
+   679→   679→            {student.name}
+   680→   680→            {student.active ? (
+   681→   681→              <Badge variant="outline" className="bg-emerald-100 text-emerald-800 border-emerald-200 text-[10px] capitalize">active</Badge>
+   682→   682→            ) : (
+   683→   683→              <Badge variant="outline" className="bg-slate-100 text-slate-700 border-slate-200 text-[10px] capitalize">inactive</Badge>
+   684→   684→            )}
+   685→   685→          </DialogTitle>
+   686→   686→          <DialogDescription className="flex flex-wrap items-center gap-x-2 gap-y-1">
+   687→   687→            <span className="font-mono">{student.studentCode}</span>
+   688→   688→            {student.batch && <span>· {student.batch.name}</span>}
+   689→   689→            {student.branch && <span>· {student.branch.name}</span>}
+   690→   690→          </DialogDescription>
+   691→   691→        </DialogHeader>
+   692→   692→
+   693→   693→        <ScrollArea className="flex-1 min-h-0 -mx-6 px-6">
+   694→   694→          <div className="space-y-4 pr-1">
+   695→   695→            {/* Summary */}
+   696→   696→            <div className="grid grid-cols-3 gap-2">
+   697→   697→              <SummaryTile label="Total Due" value={inr(totalDue)} />
+   698→   698→              <SummaryTile label="Total Paid" value={inr(totalPaid)} accent="emerald" />
+   699→   699→              <SummaryTile label="Open Balance" value={inr(student.openBalance)} accent="amber" />
+   700→   700→            </div>
+   701→   701→
+   702→   702→            {/* Contacts */}
+   703→   703→            <DetailSection icon={Phone} title="Contacts">
+   704→   704→              {student.contacts.length === 0 ? (
+   705→   705→                <p className="text-sm text-muted-foreground">No contacts on file.</p>
+   706→   706→              ) : (
+   707→   707→                <div className="space-y-1.5">
+   708→   708→                  {student.contacts.map((c) => (
+   709→   709→                    <div key={c.id} className="flex items-center justify-between rounded border p-2 text-sm">
+   710→   710→                      <div>
+   711→   711→                        <span className="font-medium">{c.name}</span>
+   712→   712→                        <span className="text-xs text-muted-foreground ml-2 capitalize">({c.relation})</span>
+   713→   713→                      </div>
+   714→   714→                      <div className="flex items-center gap-2">
+   715→   715→                        <span className="font-mono text-xs">{c.phone}</span>
+   716→   716→                        {c.isPrimary && (
+   717→   717→                          <Badge variant="outline" className="bg-emerald-100 text-emerald-800 border-emerald-200 text-[10px] capitalize">primary</Badge>
+   718→   718→                        )}
+   719→   719→                      </div>
+   720→   720→                    </div>
+   721→   721→                  ))}
+   722→   722→                </div>
+   723→   723→              )}
+   724→   724→            </DetailSection>
+   725→   725→
+   726→   726→            {/* Fee instances */}
+   727→   727→            <DetailSection icon={GraduationCap} title="Fee Instances">
+   728→   728→              {student.feeInstances.length === 0 ? (
+   729→   729→                <p className="text-sm text-muted-foreground">No fee instances.</p>
+   730→   730→              ) : (
+   731→   731→                <div className="space-y-1.5">
+   732→   732→                  {student.feeInstances.map((f) => (
+   733→   733→                    <div key={f.id} className="rounded border p-2 text-xs space-y-1">
+   734→   734→                      <div className="flex items-center justify-between gap-2">
+   735→   735→                        <p className="font-medium truncate">{f.description}</p>
+   736→   736→                        <StatusBadge status={f.status} />
+   737→   737→                      </div>
+   738→   738→                      <div className="flex items-center justify-between gap-2 text-muted-foreground">
+   739→   739→                        <span>Due {fmtDate(f.dueDate)}</span>
+   740→   740→                        <span className="tabular-nums">
+   741→   741→                          {inr(f.paidAmount)} / {inr(f.amount)}
+   742→   742→                        </span>
+   743→   743→                      </div>
+   744→   744→                    </div>
+   745→   745→                  ))}
+   746→   746→                </div>
+   747→   747→              )}
+   748→   748→            </DetailSection>
+   749→   749→
+   750→   750→            {/* Payer aliases + add form */}
+   751→   751→            <DetailSection icon={IdCard} title="Payer Aliases">
+   752→   752→              {student.aliases.length > 0 && (
+   753→   753→                <div className="space-y-1.5 mb-2">
+   754→   754→                  {student.aliases.map((a) => (
+   755→   755→                    <div key={a.id} className="flex items-center justify-between rounded border p-2 text-xs">
+   756→   756→                      <div className="min-w-0">
+   757→   757→                        <span className="font-medium">{a.aliasName}</span>
+   758→   758→                        {a.aliasPhone && (
+   759→   759→                          <span className="text-muted-foreground ml-2 font-mono">{a.aliasPhone}</span>
+   760→   760→                        )}
+   761→   761→                      </div>
+   762→   762→                      <Badge variant="outline" className="capitalize text-[10px]">{a.source}</Badge>
+   763→   763→                    </div>
+   764→   764→                  ))}
+   765→   765→                </div>
+   766→   766→              )}
+   767→   767→              <div className="rounded border border-dashed p-2.5 space-y-2">
+   768→   768→                <p className="text-[11px] text-muted-foreground">Add a historical payer name variant</p>
+   769→   769→                <div className="grid grid-cols-2 gap-2">
+   770→   770→                  <Input
+   771→   771→                    placeholder="Alias name"
+   772→   772→                    className="h-8 text-xs"
+   773→   773→                    value={aliasName}
+   774→   774→                    onChange={(e) => setAliasName(e.target.value)}
+   775→   775→                  />
+   776→   776→                  <Input
+   777→   777→                    placeholder="Alias phone (optional)"
+   778→   778→                    className="h-8 text-xs"
+   779→   779→                    value={aliasPhone}
+   780→   780→                    onChange={(e) => setAliasPhone(e.target.value)}
+   781→   781→                  />
+   782→   782→                </div>
+   783→   783→                <div className="flex gap-2">
+   784→   784→                  <Select value={aliasSource} onValueChange={setAliasSource}>
+   785→   785→                    <SelectTrigger className="h-8 text-xs flex-1">
+   786→   786→                      <SelectValue />
+   787→   787→                    </SelectTrigger>
+   788→   788→                    <SelectContent>
+   789→   789→                      <SelectItem value="manual">manual</SelectItem>
+   790→   790→                      <SelectItem value="bank">bank</SelectItem>
+   791→   791→                      <SelectItem value="upi">upi</SelectItem>
+   792→   792→                      <SelectItem value="gateway">gateway</SelectItem>
+   793→   793→                    </SelectContent>
+   794→   794→                  </Select>
+   795→   795→                  <Button
+   796→   796→                    size="sm"
+   797→   797→                    className="h-8 gap-1.5 shrink-0"
+   798→   798→                    onClick={addAlias}
+   799→   799→                    disabled={savingAlias}
+   800→   800→                  >
+   801→   801→                    <Plus className="h-3 w-3" /> {savingAlias ? 'Adding…' : 'Add'}
+   802→   802→                  </Button>
+   803→   803→                </div>
+   804→   804→              </div>
+   805→   805→            </DetailSection>
+   806→   806→
+   807→   807→            {/* Payment timeline */}
+   808→   808→            <DetailSection icon={History} title="Payment Timeline">
+   809→   809→              <PaymentTimeline studentId={student.id} />
+   810→   810→            </DetailSection>
+   811→   811→
+   812→   812→            {/* Consent + WhatsApp hint */}
+   813→   813→            <DetailSection icon={MessageCircle} title="WhatsApp Consent">
+   814→   814→              <div className="flex items-center justify-between rounded border p-2.5 text-sm">
+   815→   815→                <div>
+   816→   816→                  <p className="font-medium capitalize">{consent?.status || 'pending'}</p>
+   817→   817→                  {consent?.updatedAt && (
+   818→   818→                    <p className="text-xs text-muted-foreground">
+   819→   819→                      Updated {fmtDate(consent.updatedAt)}
+   820→   820→                      {consent.method ? ` · via ${consent.method}` : ''}
+   821→   821→                    </p>
+   822→   822→                  )}
+   823→   823→                </div>
+   824→   824→                {consent ? <StatusBadge status={consent.status} /> : <StatusBadge status="pending" />}
+   825→   825→              </div>
+   826→   826→              {consent?.status !== 'granted' ? (
+   827→   827→                <p className="text-[11px] text-amber-700 mt-1.5 flex items-start gap-1">
+   828→   828→                  <AlertTriangle className="h-3 w-3 mt-0.5 shrink-0" />
+   829→   829→                  WhatsApp send is blocked until consent is granted. Manage consent in the Messages view.
+   830→   830→                </p>
+   831→   831→              ) : (
+   832→   832→                <p className="text-[11px] text-emerald-700 mt-1.5 flex items-center gap-1">
+   833→   833→                  <Send className="h-3 w-3" /> Use the Messages view to send WhatsApp reminders to this parent.
+   834→   834→                </p>
+   835→   835→              )}
+   836→   836→            </DetailSection>
+   837→   837→          </div>
+   838→   838→        </ScrollArea>
+   839→   839→      </DialogContent>
+   840→   840→    </Dialog>
+   841→   841→  )
+   842→   842→}
+   843→   843→
+   844→   844→function SummaryTile({
+   845→   845→  label, value, accent = 'default',
+   846→   846→}: {
+   847→   847→  label: string
+   848→   848→  value: string
+   849→   849→  accent?: 'default' | 'emerald' | 'amber'
+   850→   850→}) {
+   851→   851→  const accentMap = {
+   852→   852→    default: 'text-foreground',
+   853→   853→    emerald: 'text-emerald-700',
+   854→   854→    amber: 'text-amber-700',
+   855→   855→  }
+   856→   856→  return (
+   857→   857→    <div className="rounded-lg border p-2.5">
+   858→   858→      <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{label}</p>
+   859→   859→      <p className={cn('text-sm font-semibold tabular-nums mt-0.5', accentMap[accent])}>{value}</p>
+   860→   860→    </div>
+   861→   861→  )
+   862→   862→}
+   863→   863→
+   864→   864→function DetailSection({
+   865→   865→  icon: Icon, title, children,
+   866→   866→}: {
+   867→   867→  icon: React.ComponentType<{ className?: string }>
+   868→   868→  title: string
+   869→   869→  children: React.ReactNode
+   870→   870→}) {
+   871→   871→  return (
+   872→   872→    <div>
+   873→   873→      <h4 className="text-xs font-semibold uppercase text-muted-foreground mb-2 flex items-center gap-1.5">
+   874→   874→        <Icon className="h-3.5 w-3.5" /> {title}
+   875→   875→      </h4>
+   876→   876→      {children}
+   877→   877→    </div>
+   878→   878→  )
+   879→   879→}
+   880→   880→
+   881→   881→// ───────────────────────────── Payment Timeline ─────────────────────────────
+   882→   882→
+   883→   883→interface TimelinePayment {
+   884→   884→  id: string
+   885→   885→  amount: number
+   886→   886→  payerName: string | null
+   887→   887→  utr: string | null
+   888→   888→  paidAt: string
+   889→   889→  status: string
+   890→   890→  type: string
+   891→   891→  source?: { label: string; type: string } | null
+   892→   892→}
+   893→   893→
+   894→   894→interface PaymentWithMatches extends TimelinePayment {
+   895→   895→  matches?: { studentId: string; status: string }[]
+   896→   896→}
+   897→   897→
+   898→   898→function PaymentTimeline({ studentId }: { studentId: string }) {
+   899→   899→  const [matched, setMatched] = useState<PaymentWithMatches[]>([])
+   900→   900→  const [loading, setLoading] = useState(true)
+   901→   901→  const [error, setError] = useState<string | null>(null)
+   902→   902→
+   903→   903→  useEffect(() => {
+   904→   904→    setLoading(true); setError(null)
+   905→   905→    api<PaymentWithMatches[]>('/api/payments?status=all')
+   906→   906→      .then(all => {
+   907→   907→        setMatched(all.filter(p => p.matches?.some(m => m.studentId === studentId && m.status === 'confirmed')))
+   908→   908→      })
+   909→   909→      .catch(e => setError(e.message))
+   910→   910→      .finally(() => setLoading(false))
+   911→   911→  }, [studentId])
+   912→   912→
+   913→   913→  if (loading) return <div className="space-y-1.5">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-8 rounded bg-muted animate-pulse" />)}</div>
+   914→   914→  if (error) return <p className="text-xs text-red-600">{error}</p>
+   915→   915→  if (matched.length === 0) {
+   916→   916→    return (
+   917→   917→      <div className="rounded border border-dashed p-3 text-center">
+   918→   918→        <Receipt className="h-5 w-5 text-muted-foreground mx-auto mb-1.5" />
+   919→   919→        <p className="text-xs text-muted-foreground">No payments matched yet.</p>
+   920→   920→      </div>
+   921→   921→    )
+   922→   922→  }
+   923→   923→
+   924→   924→  const sorted = [...matched].sort((a, b) => new Date(b.paidAt).getTime() - new Date(a.paidAt).getTime())
+   925→   925→  const totalPaid = sorted.reduce((s, p) => s + p.amount, 0)
+   926→   926→
+   927→   927→  return (
+   928→   928→    <div className="space-y-1.5">
+   929→   929→      <div className="flex items-center justify-between rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 px-3 py-2 mb-2">
+   930→   930→        <span className="text-xs font-medium text-emerald-800 dark:text-emerald-300">Total received ({sorted.length} payment{sorted.length !== 1 ? 's' : ''})</span>
+   931→   931→        <span className="text-sm font-bold tabular-nums text-emerald-700 dark:text-emerald-400">{inr(totalPaid)}</span>
+   932→   932→      </div>
+   933→   933→      <div className="relative border-l-2 border-muted ml-2 pl-4 space-y-2.5 max-h-48 overflow-y-auto pr-1">
+   934→   934→        {sorted.map(p => (
+   935→   935→          <div key={p.id} className="relative">
+   936→   936→            <div className="absolute -left-[21px] top-1 flex h-3 w-3 items-center justify-center rounded-full bg-emerald-500 ring-2 ring-background" />
+   937→   937→            <div className="rounded-md border p-2 text-xs hover:bg-muted/40 transition-colors">
+   938→   938→              <div className="flex items-center justify-between gap-2">
+   939→   939→                <span className="font-medium">{inr(p.amount)}</span>
+   940→   940→                <StatusBadge status={p.status} />
+   941→   941→              </div>
+   942→   942→              <div className="text-[11px] text-muted-foreground mt-0.5 flex flex-wrap gap-x-2">
+   943→   943→                <span>{fmtDate(p.paidAt)}</span>
+   944→   944→                <span>·</span>
+   945→   945→                <span className="capitalize">{p.source?.label || p.type}</span>
+   946→   946→                {p.utr && <><span>·</span><span className="font-mono truncate max-w-[100px]">{p.utr}</span></>}
+   947→   947→              </div>
+   948→   948→              {p.payerName && <div className="text-[11px] text-muted-foreground mt-0.5">from {p.payerName}</div>}
+   949→   949→            </div>
+   950→   950→          </div>
+   951→   951→        ))}
+   952→   952→      </div>
+   953→   953→    </div>
+   954→   954→  )
+   955→   955→}
+   956→   956→

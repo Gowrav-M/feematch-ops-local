@@ -3,7 +3,6 @@ import { useEffect, useState, useMemo, useCallback } from 'react'
 import { api, fmtDateTime } from '@/lib/api'
 import { StatusBadge } from '@/components/shared/status-badge'
 import { EmptyState, LoadingState, ErrorState } from '@/components/shared/states'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -82,6 +81,8 @@ const REQUIRED_FIELDS: Record<ImportType, string[]> = {
   manual_payment: ['amount', 'date'],
 }
 
+const TH = 'text-[10px] uppercase tracking-wider text-muted-foreground font-medium'
+
 export function ImportsView() {
   const [history, setHistory] = useState<ImportRecord[]>([])
   const [loading, setLoading] = useState(true)
@@ -98,16 +99,18 @@ export function ImportsView() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
+      {/* Page header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Import Centre</h1>
-          <p className="text-sm text-muted-foreground">Bulk-import students, fees, bank &amp; UPI payments. Every import is audited and rollbackable.</p>
+          <h1 className="text-lg font-semibold tracking-tight">Import Centre</h1>
+          <p className="text-xs text-muted-foreground mt-0.5">Bulk-import students, fees, bank &amp; UPI payments. Every import is audited and rollbackable.</p>
         </div>
-        <Button variant="outline" size="sm" onClick={load} className="gap-2"><RefreshCw className="h-3.5 w-3.5" /> Refresh</Button>
+        <Button variant="outline" size="sm" onClick={load} className="h-8 text-xs gap-1.5">
+          <RefreshCw className="h-3.5 w-3.5" /> Refresh
+        </Button>
       </div>
 
-      {/* Import type cards */}
+      {/* Import type cards — flat bordered panels */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {IMPORT_CARDS.map(card => (
           <ImportCard key={card.type} card={card} onStart={() => setWizardType(card.type as ImportType)} />
@@ -131,37 +134,35 @@ function ImportCard({ card, onStart }: {
 }) {
   const isScreenshot = card.type === 'screenshots'
   return (
-    <Card className="flex flex-col">
-      <CardContent className="p-4 flex flex-col gap-3 flex-1">
-        <div className="flex items-start gap-3">
-          <div className="rounded-lg bg-muted p-2 text-emerald-600 shrink-0">
-            <card.icon className="h-5 w-5" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <h3 className="text-sm font-semibold">{card.title}</h3>
-            <p className="text-xs text-muted-foreground mt-0.5">{card.description}</p>
-          </div>
+    <div className="rounded-lg border bg-card px-4 py-3.5 flex flex-col gap-3 hover:bg-muted/30 transition-colors">
+      <div className="flex items-start gap-3">
+        <div className="rounded-md bg-muted p-2 text-emerald-600 shrink-0">
+          <card.icon className="h-4 w-4" />
         </div>
-        <div className="mt-auto">
-          {isScreenshot ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <div>
-                  <Button disabled variant="outline" size="sm" className="w-full gap-1.5 pointer-events-none">
-                    <Upload className="h-3.5 w-3.5" /> Start import
-                  </Button>
-                </div>
-              </TooltipTrigger>
-              <TooltipContent>Use Reconciliation → screenshot upload</TooltipContent>
-            </Tooltip>
-          ) : (
-            <Button variant="outline" size="sm" className="w-full gap-1.5" onClick={onStart}>
-              <Upload className="h-3.5 w-3.5" /> Start import
-            </Button>
-          )}
+        <div className="min-w-0 flex-1">
+          <h3 className="text-sm font-medium">{card.title}</h3>
+          <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{card.description}</p>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+      <div className="mt-auto">
+        {isScreenshot ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div>
+                <Button disabled variant="outline" size="sm" className="w-full h-8 text-xs gap-1.5 pointer-events-none">
+                  <Upload className="h-3.5 w-3.5" /> Start import
+                </Button>
+              </div>
+            </TooltipTrigger>
+            <TooltipContent>Use Reconciliation → screenshot upload</TooltipContent>
+          </Tooltip>
+        ) : (
+          <Button variant="outline" size="sm" className="w-full h-8 text-xs gap-1.5" onClick={onStart}>
+            <Upload className="h-3.5 w-3.5" /> Start import
+          </Button>
+        )}
+      </div>
+    </div>
   )
 }
 
@@ -175,41 +176,42 @@ function ImportHistory({ history, loading, error, onRetry, onChanged }: {
   onChanged: () => void
 }) {
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base flex items-center gap-2"><FileSpreadsheet className="h-4 w-4" /> Import History</CardTitle>
-        <CardDescription className="text-xs">Past 50 imports. Committed bank/UPI/manual imports can be rolled back (deletes only unmatched entries).</CardDescription>
-      </CardHeader>
-      <CardContent className="p-0">
-        {loading && history.length === 0 ? <LoadingState rows={4} /> :
-         error ? <ErrorState message={error} onRetry={onRetry} /> :
-         history.length === 0 ? (
-           <EmptyState icon={Upload} title="No imports yet" description="Run your first import from the cards above." />
-         ) : (
-           <div className="border-t max-h-[640px] overflow-auto">
-             <Table>
-               <TableHeader className="sticky top-0 bg-card z-10">
-                 <TableRow>
-                   <TableHead className="w-10"></TableHead>
-                   <TableHead>Type</TableHead>
-                   <TableHead>File</TableHead>
-                   <TableHead>Status</TableHead>
-                   <TableHead className="text-right">Rows</TableHead>
-                   <TableHead className="text-right">Committed</TableHead>
-                   <TableHead className="text-right">Errors</TableHead>
-                   <TableHead>Created</TableHead>
-                   <TableHead className="text-right">Actions</TableHead>
-                 </TableRow>
-               </TableHeader>
-               <TableBody>
-                 {history.map(imp => <HistoryRow key={imp.id} imp={imp} onChanged={onChanged} />)}
-               </TableBody>
-             </Table>
-           </div>
-         )
-        }
-      </CardContent>
-    </Card>
+    <div className="rounded-lg border bg-card">
+      <div className="px-4 py-3 border-b">
+        <h2 className="text-sm font-medium flex items-center gap-2">
+          <FileSpreadsheet className="h-4 w-4" /> Import History
+        </h2>
+        <p className="text-[11px] text-muted-foreground mt-0.5">Past 50 imports. Committed bank/UPI/manual imports can be rolled back (deletes only unmatched entries).</p>
+      </div>
+      {loading && history.length === 0 ? (
+        <LoadingState rows={4} />
+      ) : error ? (
+        <ErrorState message={error} onRetry={onRetry} />
+      ) : history.length === 0 ? (
+        <EmptyState icon={Upload} title="No imports yet" description="Run your first import from the cards above." />
+      ) : (
+        <div className="max-h-[640px] overflow-auto custom-scroll">
+          <Table>
+            <TableHeader className="sticky top-0 bg-card z-10 border-b">
+              <TableRow className="hover:bg-transparent">
+                <TableHead className={cn(TH, 'w-10')}></TableHead>
+                <TableHead className={TH}>Type</TableHead>
+                <TableHead className={TH}>File</TableHead>
+                <TableHead className={TH}>Status</TableHead>
+                <TableHead className={cn(TH, 'text-right')}>Rows</TableHead>
+                <TableHead className={cn(TH, 'text-right')}>Committed</TableHead>
+                <TableHead className={cn(TH, 'text-right')}>Errors</TableHead>
+                <TableHead className={TH}>Created</TableHead>
+                <TableHead className={cn(TH, 'text-right')}>Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {history.map(imp => <HistoryRow key={imp.id} imp={imp} onChanged={onChanged} />)}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -247,23 +249,23 @@ function HistoryRow({ imp, onChanged }: { imp: ImportRecord; onChanged: () => vo
 
   return (
     <>
-      <TableRow>
+      <TableRow className="hover:bg-muted/30 transition-colors">
         <TableCell>
           <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={toggleExpand} aria-label="Toggle rows">
             {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
           </Button>
         </TableCell>
-        <TableCell><span className="capitalize text-sm font-medium">{imp.type.replace(/_/g, ' ')}</span></TableCell>
-        <TableCell className="text-sm text-muted-foreground truncate max-w-[180px]">{imp.fileName || '—'}</TableCell>
-        <TableCell><StatusBadge status={imp.status} /></TableCell>
-        <TableCell className="text-right tabular-nums text-sm">{imp.totalRows}</TableCell>
-        <TableCell className="text-right tabular-nums text-sm">
+        <TableCell className="text-[13px] font-medium capitalize">{imp.type.replace(/_/g, ' ')}</TableCell>
+        <TableCell className="text-[13px] text-muted-foreground truncate max-w-[180px] font-mono">{imp.fileName || '—'}</TableCell>
+        <TableCell><StatusBadge status={imp.status} size="sm" /></TableCell>
+        <TableCell className="text-[13px] text-right tabular-nums">{imp.totalRows}</TableCell>
+        <TableCell className="text-[13px] text-right tabular-nums">
           <span className={imp.committedRows > 0 ? 'text-emerald-700 font-medium' : 'text-muted-foreground'}>{imp.committedRows}</span>
         </TableCell>
-        <TableCell className="text-right tabular-nums text-sm">
+        <TableCell className="text-[13px] text-right tabular-nums">
           <span className={imp.errorRows > 0 ? 'text-red-700 font-medium' : 'text-muted-foreground'}>{imp.errorRows}</span>
         </TableCell>
-        <TableCell className="text-xs text-muted-foreground whitespace-nowrap">{fmtDateTime(imp.createdAt)}</TableCell>
+        <TableCell className="text-xs text-muted-foreground whitespace-nowrap tabular-nums">{fmtDateTime(imp.createdAt)}</TableCell>
         <TableCell className="text-right">
           {canRollback ? (
             <Button variant="outline" size="sm" className="h-7 text-xs gap-1 text-red-700 hover:text-red-700" onClick={() => setRollbackOpen(true)}>
@@ -273,26 +275,28 @@ function HistoryRow({ imp, onChanged }: { imp: ImportRecord; onChanged: () => vo
         </TableCell>
       </TableRow>
       {expanded && (
-        <TableRow>
-          <TableCell colSpan={9} className="bg-muted/30 p-3">
+        <TableRow className="hover:bg-transparent">
+          <TableCell colSpan={9} className="bg-muted/20 p-3 border-t-0">
             {loadingDetail ? <LoadingState rows={2} /> :
              detail ? <RowDetail detail={detail} /> :
-             <p className="text-sm text-muted-foreground">No detail available.</p>}
+             <p className="text-xs text-muted-foreground">No detail available.</p>}
           </TableCell>
         </TableRow>
       )}
       <AlertDialog open={rollbackOpen} onOpenChange={setRollbackOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="flex items-center gap-2"><RefreshCw className="h-4 w-4 text-red-600" /> Rollback this import?</AlertDialogTitle>
-            <AlertDialogDescription>
+        <AlertDialogContent className="p-0 gap-0 max-w-md">
+          <AlertDialogHeader className="px-5 py-4 border-b">
+            <AlertDialogTitle className="flex items-center gap-2 text-sm font-semibold">
+              <RefreshCw className="h-4 w-4 text-red-600" /> Rollback this import?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-xs leading-relaxed">
               This will reverse unconfirmed entries created by this import (unmatched payments with matching UTR/reference). Confirmed/matched payments are preserved. The import will be marked as rolled_back. This action is audited.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={rollingBack}>Cancel</AlertDialogCancel>
+          <AlertDialogFooter className="px-5 py-3 border-t flex items-center justify-end gap-2 bg-muted/20">
+            <AlertDialogCancel disabled={rollingBack} className="h-8 text-xs">Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-red-600 hover:bg-red-700 text-white"
+              className="bg-red-600 hover:bg-red-700 text-white h-8 text-xs gap-1.5"
               onClick={(e) => { e.preventDefault(); rollback() }}
               disabled={rollingBack}
             >
@@ -307,16 +311,16 @@ function HistoryRow({ imp, onChanged }: { imp: ImportRecord; onChanged: () => vo
 
 function RowDetail({ detail }: { detail: ImportDetail }) {
   if (detail.rows.length === 0) {
-    return <p className="text-sm text-muted-foreground">No rows recorded.</p>
+    return <p className="text-xs text-muted-foreground">No rows recorded.</p>
   }
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-3 text-xs text-muted-foreground">
-        <span>Total rows: <b className="text-foreground">{detail.totalRows}</b></span>
+      <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+        <span>Total rows: <b className="text-foreground tabular-nums">{detail.totalRows}</b></span>
         <span>·</span>
-        <span>Committed: <b className="text-emerald-700">{detail.committedRows}</b></span>
+        <span>Committed: <b className="text-emerald-700 tabular-nums">{detail.committedRows}</b></span>
         <span>·</span>
-        <span>Errors: <b className="text-red-700">{detail.errorRows}</b></span>
+        <span>Errors: <b className="text-red-700 tabular-nums">{detail.errorRows}</b></span>
       </div>
       <ScrollArea className="max-h-72">
         <div className="space-y-1.5 pr-2">
@@ -330,14 +334,14 @@ function RowDetail({ detail }: { detail: ImportDetail }) {
             const isError = r.status === 'error' || errs.length > 0
             const displayObj = Object.keys(mapped).length > 0 ? mapped : raw
             return (
-              <div key={r.id} className={cn('rounded border p-2 text-xs', isError ? 'border-red-200 bg-red-50/50' : 'border-muted')}>
+              <div key={r.id} className={cn('rounded-md border p-2 text-xs', isError ? 'border-red-200 bg-red-50/50' : 'border-border bg-card')}>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-muted-foreground">#{r.rowIndex + 1}</span>
+                  <span className="font-mono text-muted-foreground tabular-nums">#{r.rowIndex + 1}</span>
                   <div className="flex items-center gap-1.5">
-                    {r.status === 'committed' && <Badge variant="outline" className="bg-emerald-100 text-emerald-800 border-emerald-200 text-[10px] px-1">committed</Badge>}
-                    {r.status === 'valid' && <Badge variant="outline" className="bg-amber-100 text-amber-800 border-amber-200 text-[10px] px-1">valid</Badge>}
-                    {isError && <Badge variant="outline" className="bg-red-100 text-red-800 border-red-200 text-[10px] px-1">error</Badge>}
-                    {r.status === 'pending' && <Badge variant="outline" className="bg-slate-100 text-slate-700 border-slate-200 text-[10px] px-1">pending</Badge>}
+                    {r.status === 'committed' && <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] px-1.5 py-0 h-5">committed</Badge>}
+                    {r.status === 'valid' && <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 text-[10px] px-1.5 py-0 h-5">valid</Badge>}
+                    {isError && <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200 text-[10px] px-1.5 py-0 h-5">error</Badge>}
+                    {r.status === 'pending' && <Badge variant="outline" className="bg-slate-100 text-slate-600 border-slate-200 text-[10px] px-1.5 py-0 h-5">pending</Badge>}
                   </div>
                 </div>
                 <div className="mt-1 grid grid-cols-2 md:grid-cols-3 gap-x-3 gap-y-0.5">
@@ -478,26 +482,50 @@ function ImportWizard({ type, onClose, onDone }: {
 
   const validCount = importRecord ? importRecord.totalRows - importRecord.errorRows : 0
 
+  const STEP_LABELS = ['Paste data', 'Map columns', 'Validate', 'Commit']
+
   return (
     <Dialog open={!!type} onOpenChange={(o) => !o && close()}>
-      <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
+      <DialogContent className="max-w-3xl max-h-[90vh] p-0 gap-0 flex flex-col">
+        {/* Header — flat with bottom border */}
+        <div className="px-5 py-4 border-b">
+          <DialogTitle className="flex items-center gap-2 text-sm font-semibold">
             <Wand2 className="h-4 w-4" /> Import wizard — <span className="capitalize">{type.replace(/_/g, ' ')}</span>
           </DialogTitle>
-          <DialogDescription className="text-xs">
-            Step {step} of 4 — {step === 1 ? 'paste data' : step === 2 ? 'map columns' : step === 3 ? 'validate' : 'commit'}
+          <DialogDescription className="text-xs mt-1">
+            Step {step} of 4 — {STEP_LABELS[step - 1]}
           </DialogDescription>
-        </DialogHeader>
 
-        {/* Stepper */}
-        <div className="flex items-center gap-1">
-          {[1, 2, 3, 4].map((n) => (
-            <div key={n} className={cn('h-1.5 flex-1 rounded-full transition-colors', n <= step ? 'bg-emerald-500' : 'bg-muted')} />
-          ))}
+          {/* Stepper — clean segmented indicator */}
+          <div className="flex items-center gap-1 mt-3">
+            {[1, 2, 3, 4].map((n) => (
+              <div key={n} className="flex-1 flex items-center gap-1">
+                <div
+                  className={cn(
+                    'h-1 flex-1 rounded-full transition-colors',
+                    n < step ? 'bg-emerald-500' : n === step ? 'bg-foreground' : 'bg-muted'
+                  )}
+                />
+              </div>
+            ))}
+          </div>
+          <div className="flex items-center justify-between mt-1.5">
+            {STEP_LABELS.map((label, i) => (
+              <span
+                key={label}
+                className={cn(
+                  'text-[10px] uppercase tracking-wide',
+                  i + 1 <= step ? 'text-foreground font-medium' : 'text-muted-foreground'
+                )}
+              >
+                {label}
+              </span>
+            ))}
+          </div>
         </div>
 
-        <div className="flex-1 min-h-0 overflow-auto -mx-1 px-1">
+        {/* Body — scrollable */}
+        <div className="flex-1 min-h-0 overflow-auto px-5 py-4">
           {step === 1 && (
             <Step1Paste
               type={type}
@@ -519,7 +547,7 @@ function ImportWizard({ type, onClose, onDone }: {
             />
           )}
           {step === 2 && isManual && (
-            <div className="text-sm text-muted-foreground text-center py-12">
+            <div className="text-xs text-muted-foreground text-center py-12">
               Column mapping is not required for manual entries — proceeding straight to validation.
             </div>
           )}
@@ -527,14 +555,16 @@ function ImportWizard({ type, onClose, onDone }: {
           {step === 4 && commitResult !== null && <Step4Commit committed={commitResult} type={type} />}
         </div>
 
-        <DialogFooter className="border-t pt-3">
-          <DialogClose asChild><Button variant="outline">Close</Button></DialogClose>
+        {/* Footer — flat with top border */}
+        <DialogFooter className="border-t px-5 py-3 bg-muted/20">
+          <DialogClose asChild><Button variant="outline" size="sm" className="h-8 text-xs">Close</Button></DialogClose>
           {step === 1 && (
             <Button
+              size="sm"
               onClick={() => isManual
                 ? (manualValid ? doValidate() : toast.error('Enter amount and date'))
                 : (parsed.rows.length > 0 ? setStep(2) : toast.error('Paste CSV with at least one data row'))}
-              className="gap-1.5"
+              className="h-8 text-xs gap-1.5"
               disabled={validating}
             >
               {isManual && validating
@@ -544,28 +574,28 @@ function ImportWizard({ type, onClose, onDone }: {
           )}
           {step === 2 && !isManual && (
             <>
-              <Button variant="outline" onClick={() => setStep(1)}>Back</Button>
-              <Button onClick={() => mappingValid ? doValidate() : toast.error(`Map required fields: ${REQUIRED_FIELDS[type].join(', ')}`)} disabled={validating} className="gap-1.5">
+              <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => setStep(1)}>Back</Button>
+              <Button size="sm" onClick={() => mappingValid ? doValidate() : toast.error(`Map required fields: ${REQUIRED_FIELDS[type].join(', ')}`)} disabled={validating} className="h-8 text-xs gap-1.5">
                 {validating ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Validating…</> : <>Validate <ArrowRight className="h-3.5 w-3.5" /></>}
               </Button>
             </>
           )}
           {step === 2 && isManual && (
-            <Button onClick={() => doValidate()} disabled={validating} className="gap-1.5">
+            <Button size="sm" onClick={() => doValidate()} disabled={validating} className="h-8 text-xs gap-1.5">
               {validating ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Validating…</> : <>Validate <ArrowRight className="h-3.5 w-3.5" /></>}
             </Button>
           )}
           {step === 3 && (
             <>
-              <Button variant="outline" onClick={() => setStep(isManual ? 1 : 2)}>Back</Button>
-              <Button onClick={() => doCommit()} disabled={committing} className="gap-1.5">
+              <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => setStep(isManual ? 1 : 2)}>Back</Button>
+              <Button size="sm" onClick={() => doCommit()} disabled={committing} className="h-8 text-xs gap-1.5">
                 {committing
                   ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Committing…</>
-                  : <>Commit ({validCount} valid row{validCount === 1 ? '' : 's'})</>}
+                  : <>Commit (<span className="tabular-nums">{validCount}</span> valid row{validCount === 1 ? '' : 's'})</>}
               </Button>
             </>
           )}
-          {step === 4 && <Button onClick={close}>Done</Button>}
+          {step === 4 && <Button size="sm" className="h-8 text-xs" onClick={close}>Done</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -597,29 +627,29 @@ function Step1Paste({ type, csvText, setCsvText, manual, setManual, parsed, onLo
 
       {isManual ? (
         <div className="grid grid-cols-2 gap-3">
-          <div>
+          <div className="space-y-1.5">
             <Label className="text-xs">Amount (₹) *</Label>
-            <Input type="number" className="h-9" value={manual.amount} onChange={(e) => setManual({ ...manual, amount: e.target.value })} placeholder="15000" />
+            <Input type="number" className="h-8 text-sm tabular-nums" value={manual.amount} onChange={(e) => setManual({ ...manual, amount: e.target.value })} placeholder="15000" />
           </div>
-          <div>
+          <div className="space-y-1.5">
             <Label className="text-xs">Date *</Label>
-            <Input type="date" className="h-9" value={manual.date} onChange={(e) => setManual({ ...manual, date: e.target.value })} />
+            <Input type="date" className="h-8 text-xs" value={manual.date} onChange={(e) => setManual({ ...manual, date: e.target.value })} />
           </div>
-          <div>
+          <div className="space-y-1.5">
             <Label className="text-xs">Payer name</Label>
-            <Input className="h-9" value={manual.payerName} onChange={(e) => setManual({ ...manual, payerName: e.target.value })} placeholder="Demo Student 1" />
+            <Input className="h-8 text-sm" value={manual.payerName} onChange={(e) => setManual({ ...manual, payerName: e.target.value })} placeholder="Demo Student 1" />
           </div>
-          <div>
+          <div className="space-y-1.5">
             <Label className="text-xs">Payer phone</Label>
-            <Input className="h-9" value={manual.payerPhone} onChange={(e) => setManual({ ...manual, payerPhone: e.target.value })} placeholder="9876543210" />
+            <Input className="h-8 text-sm tabular-nums" value={manual.payerPhone} onChange={(e) => setManual({ ...manual, payerPhone: e.target.value })} placeholder="9876543210" />
           </div>
-          <div>
+          <div className="space-y-1.5">
             <Label className="text-xs">UTR</Label>
-            <Input className="h-9 font-mono text-xs" value={manual.utr} onChange={(e) => setManual({ ...manual, utr: e.target.value })} placeholder="UTR…" />
+            <Input className="h-8 font-mono text-xs" value={manual.utr} onChange={(e) => setManual({ ...manual, utr: e.target.value })} placeholder="UTR…" />
           </div>
-          <div>
+          <div className="space-y-1.5">
             <Label className="text-xs">Reference</Label>
-            <Input className="h-9 font-mono text-xs" value={manual.reference} onChange={(e) => setManual({ ...manual, reference: e.target.value })} placeholder="REF…" />
+            <Input className="h-8 font-mono text-xs" value={manual.reference} onChange={(e) => setManual({ ...manual, reference: e.target.value })} placeholder="REF…" />
           </div>
         </div>
       ) : (
@@ -632,24 +662,24 @@ function Step1Paste({ type, csvText, setCsvText, manual, setManual, parsed, onLo
           />
           {parsed.headers.length > 0 && (
             <div>
-              <p className="text-xs font-semibold uppercase text-muted-foreground mb-1.5">Preview (first 5 rows)</p>
-              <div className="rounded border max-h-52 overflow-auto">
+              <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1.5">Preview (first 5 rows)</p>
+              <div className="rounded-md border max-h-52 overflow-auto">
                 <Table>
-                  <TableHeader className="sticky top-0 bg-card">
-                    <TableRow>
-                      {parsed.headers.map(h => <TableHead key={h} className="text-xs">{h}</TableHead>)}
+                  <TableHeader className="sticky top-0 bg-card border-b">
+                    <TableRow className="hover:bg-transparent">
+                      {parsed.headers.map(h => <TableHead key={h} className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">{h}</TableHead>)}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {parsed.rows.slice(0, 5).map((r, i) => (
-                      <TableRow key={i}>
-                        {parsed.headers.map(h => <TableCell key={h} className="text-xs">{r[h]}</TableCell>)}
+                      <TableRow key={i} className="hover:bg-muted/30">
+                        {parsed.headers.map(h => <TableCell key={h} className="text-xs font-mono">{r[h]}</TableCell>)}
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
               </div>
-              <p className="text-xs text-muted-foreground mt-1">{parsed.rows.length} row{parsed.rows.length === 1 ? '' : 's'} detected · showing first 5</p>
+              <p className="text-[11px] text-muted-foreground mt-1 tabular-nums">{parsed.rows.length} row{parsed.rows.length === 1 ? '' : 's'} detected · showing first 5</p>
             </div>
           )}
         </>
@@ -671,7 +701,7 @@ function Step2Map({ headers, mapping, setMapping, systemFields, requiredFields }
         For each source column, pick the system field it maps to. Required fields: <b className="text-foreground">{requiredFields.join(', ')}</b>.
       </p>
       {headers.length === 0 ? (
-        <p className="text-sm text-muted-foreground text-center py-6">No columns detected — go back and paste CSV data.</p>
+        <p className="text-xs text-muted-foreground text-center py-6">No columns detected — go back and paste CSV data.</p>
       ) : (
         <div className="space-y-2">
           {headers.map(h => {
@@ -679,7 +709,7 @@ function Step2Map({ headers, mapping, setMapping, systemFields, requiredFields }
             const isRequired = requiredFields.includes(mapped)
             return (
               <div key={h} className="grid grid-cols-2 gap-2 items-center">
-                <div className="rounded border bg-muted/30 px-2.5 py-1.5 text-xs font-mono truncate flex items-center gap-1.5">
+                <div className="rounded-md border bg-muted/30 px-2.5 py-1.5 text-xs font-mono truncate flex items-center gap-1.5">
                   {h}
                   {mapped && isRequired && <CheckCircle2 className="h-3 w-3 text-emerald-600 shrink-0" />}
                 </div>
@@ -708,22 +738,22 @@ function Step3Validate({ importRecord }: { importRecord: ImportDetail }) {
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-3 gap-2">
-        <div className="rounded border p-2.5 text-center">
-          <p className="text-xs text-muted-foreground">Total rows</p>
-          <p className="text-xl font-semibold tabular-nums">{importRecord.totalRows}</p>
+        <div className="rounded-md border bg-card p-3">
+          <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Total rows</p>
+          <p className="text-xl font-semibold tabular-nums mt-0.5">{importRecord.totalRows}</p>
         </div>
-        <div className="rounded border border-emerald-200 bg-emerald-50/50 p-2.5 text-center">
-          <p className="text-xs text-emerald-700">Valid</p>
-          <p className="text-xl font-semibold tabular-nums text-emerald-700">{validCount}</p>
+        <div className="rounded-md border border-emerald-200 bg-emerald-50/50 p-3">
+          <p className="text-[10px] uppercase tracking-wide text-emerald-700">Valid</p>
+          <p className="text-xl font-semibold tabular-nums text-emerald-700 mt-0.5">{validCount}</p>
         </div>
-        <div className="rounded border border-red-200 bg-red-50/50 p-2.5 text-center">
-          <p className="text-xs text-red-700">Errors</p>
-          <p className="text-xl font-semibold tabular-nums text-red-700">{importRecord.errorRows}</p>
+        <div className="rounded-md border border-red-200 bg-red-50/50 p-3">
+          <p className="text-[10px] uppercase tracking-wide text-red-700">Errors</p>
+          <p className="text-xl font-semibold tabular-nums text-red-700 mt-0.5">{importRecord.errorRows}</p>
         </div>
       </div>
 
       {importRecord.errorRows > 0 && (
-        <div className="rounded border border-amber-200 bg-amber-50/50 p-2.5 text-xs text-amber-800 flex items-start gap-1.5">
+        <div className="rounded-md border border-amber-200 bg-amber-50/50 p-2.5 text-xs text-amber-800 flex items-start gap-1.5">
           <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
           <span>Some rows failed validation. You can still commit — the error rows will be skipped, only valid rows will be written.</span>
         </div>
@@ -731,7 +761,7 @@ function Step3Validate({ importRecord }: { importRecord: ImportDetail }) {
 
       {errorRows.length > 0 && (
         <div>
-          <p className="text-xs font-semibold uppercase text-muted-foreground mb-1.5">Error rows</p>
+          <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1.5">Error rows</p>
           <ScrollArea className="max-h-60">
             <div className="space-y-1.5 pr-2">
               {errorRows.map(r => {
@@ -740,10 +770,10 @@ function Step3Validate({ importRecord }: { importRecord: ImportDetail }) {
                 try { errs = JSON.parse(r.errors || '[]') } catch { /* noop */ }
                 try { raw = JSON.parse(r.rawData) } catch { /* noop */ }
                 return (
-                  <div key={r.id} className="rounded border border-red-200 bg-red-50/50 p-2 text-xs">
+                  <div key={r.id} className="rounded-md border border-red-200 bg-red-50/50 p-2 text-xs">
                     <div className="flex items-center justify-between gap-2 mb-1">
-                      <span className="font-mono text-red-700">Row #{r.rowIndex + 1}</span>
-                      <span className="text-muted-foreground truncate max-w-[260px]">{Object.values(raw).join(' · ')}</span>
+                      <span className="font-mono text-red-700 tabular-nums">Row #{r.rowIndex + 1}</span>
+                      <span className="text-muted-foreground truncate max-w-[260px] font-mono">{Object.values(raw).join(' · ')}</span>
                     </div>
                     <div className="flex items-start gap-1 text-red-700">
                       <XCircle className="h-3 w-3 mt-0.5 shrink-0" />
@@ -758,7 +788,7 @@ function Step3Validate({ importRecord }: { importRecord: ImportDetail }) {
       )}
 
       {importRecord.errorRows === 0 && (
-        <div className="rounded border border-emerald-200 bg-emerald-50/40 p-2.5 text-xs text-emerald-800 flex items-center gap-1.5">
+        <div className="rounded-md border border-emerald-200 bg-emerald-50/40 p-2.5 text-xs text-emerald-800 flex items-center gap-1.5">
           <CheckCircle2 className="h-3.5 w-3.5" />
           <span>All rows passed validation. Ready to commit.</span>
         </div>
@@ -769,17 +799,17 @@ function Step3Validate({ importRecord }: { importRecord: ImportDetail }) {
 
 function Step4Commit({ committed, type }: { committed: number; type: ImportType }) {
   return (
-    <div className="py-6 text-center space-y-3">
-      <div className="mx-auto rounded-full bg-emerald-100 p-3 w-fit">
+    <div className="py-8 text-center space-y-3">
+      <div className="mx-auto rounded-md bg-emerald-50 p-3 w-fit border border-emerald-200">
         <CheckCircle2 className="h-8 w-8 text-emerald-600" />
       </div>
       <div>
-        <h3 className="text-base font-semibold">Import committed</h3>
-        <p className="text-sm text-muted-foreground mt-1">
-          {committed} row{committed === 1 ? '' : 's'} written successfully for <span className="capitalize font-medium text-foreground">{type.replace(/_/g, ' ')}</span>.
+        <h3 className="text-sm font-semibold">Import committed</h3>
+        <p className="text-xs text-muted-foreground mt-1">
+          <span className="tabular-nums font-medium text-foreground">{committed}</span> row{committed === 1 ? '' : 's'} written successfully for <span className="capitalize font-medium text-foreground">{type.replace(/_/g, ' ')}</span>.
         </p>
       </div>
-      <p className="text-xs text-muted-foreground">History has been refreshed. You can rollback this import from the history table if needed.</p>
+      <p className="text-[11px] text-muted-foreground">History has been refreshed. You can rollback this import from the history table if needed.</p>
     </div>
   )
 }

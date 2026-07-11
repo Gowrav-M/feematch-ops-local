@@ -3,14 +3,12 @@ import { useEffect, useMemo, useState, useCallback } from 'react'
 import { api, fmtDateTime, type ViewKey } from '@/lib/api'
 import { StatusBadge } from '@/components/shared/status-badge'
 import { EmptyState, LoadingState, ErrorState, TableSkeleton, CardSkeleton } from '@/components/shared/states'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog'
@@ -20,7 +18,7 @@ import {
 import { toast } from 'sonner'
 import {
   MessageSquare, Send, FileText, ListTree, Search, Eye, Phone, Ban,
-  AlertTriangle, ShieldAlert, RefreshCw, Pencil, Save, Inbox,
+  ShieldAlert, RefreshCw, Pencil, Save, Inbox,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -110,29 +108,31 @@ export function MessagesView() {
   const [tab, setTab] = useState<'send' | 'templates' | 'logs'>('send')
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Messages</h1>
-          <p className="text-sm text-muted-foreground">WhatsApp templates, consent, and delivery tracking.</p>
+          <h1 className="text-lg font-semibold tracking-tight">Messages</h1>
+          <p className="text-xs text-muted-foreground mt-0.5">WhatsApp templates, consent, and delivery tracking.</p>
         </div>
       </div>
 
-      {/* Consent info banner */}
-      <Alert className="border-amber-200 bg-amber-50 text-amber-900 [&>svg]:text-amber-600">
-        <ShieldAlert className="h-4 w-4" />
-        <AlertTitle className="text-amber-900">Consent required</AlertTitle>
-        <AlertDescription className="text-amber-800">
-          Messages are only sent to students with granted WhatsApp consent. Denied/opted-out students are blocked.
-        </AlertDescription>
-      </Alert>
+      {/* Consent info banner — amber flat panel */}
+      <div className="rounded-md border bg-amber-50 text-amber-800 border-amber-200 px-4 py-3 flex items-start gap-3">
+        <ShieldAlert className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+        <div className="min-w-0">
+          <p className="text-xs font-semibold text-amber-900">Consent required</p>
+          <p className="text-xs text-amber-800 mt-0.5 leading-relaxed">
+            Messages are only sent to students with granted WhatsApp consent. Denied/opted-out students are blocked.
+          </p>
+        </div>
+      </div>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as any)}>
         <TabsList>
-          <TabsTrigger value="send" className="gap-1.5"><Send className="h-3.5 w-3.5" /> Send</TabsTrigger>
-          <TabsTrigger value="templates" className="gap-1.5"><FileText className="h-3.5 w-3.5" /> Templates</TabsTrigger>
-          <TabsTrigger value="logs" className="gap-1.5"><ListTree className="h-3.5 w-3.5" /> Logs</TabsTrigger>
+          <TabsTrigger value="send" className="gap-1.5 text-xs"><Send className="h-3.5 w-3.5" /> Send</TabsTrigger>
+          <TabsTrigger value="templates" className="gap-1.5 text-xs"><FileText className="h-3.5 w-3.5" /> Templates</TabsTrigger>
+          <TabsTrigger value="logs" className="gap-1.5 text-xs"><ListTree className="h-3.5 w-3.5" /> Logs</TabsTrigger>
         </TabsList>
 
         <TabsContent value="send" className="mt-4">
@@ -263,12 +263,12 @@ function SendTab() {
     <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
       {/* Composer */}
       <div className="lg:col-span-3">
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2"><Send className="h-4 w-4" /> Send message</CardTitle>
-            <CardDescription className="text-xs">Choose a consented student and a template. Variables are filled in below.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
+        <div className="rounded-lg border bg-card">
+          <div className="px-4 py-3 border-b">
+            <h2 className="text-sm font-medium flex items-center gap-2"><Send className="h-4 w-4" /> Send message</h2>
+            <p className="text-[11px] text-muted-foreground mt-0.5">Choose a consented student and a template. Variables are filled in below.</p>
+          </div>
+          <div className="p-4 space-y-4">
             {/* Student selector with search above */}
             <div className="space-y-1.5">
               <Label className="text-xs">Student</Label>
@@ -276,13 +276,13 @@ function SendTab() {
                 <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
                 <Input
                   placeholder="Search by name or code…"
-                  className="h-9 pl-8 text-sm"
+                  className="h-8 pl-8 text-xs"
                   value={studentSearch}
                   onChange={(e) => setStudentSearch(e.target.value)}
                 />
               </div>
               <Select value={studentId} onValueChange={setStudentId}>
-                <SelectTrigger className="w-full h-9 text-sm">
+                <SelectTrigger className="w-full h-8 text-xs">
                   <SelectValue placeholder={filteredStudents.length ? 'Select student…' : 'No students match'} />
                 </SelectTrigger>
                 <SelectContent className="max-h-72">
@@ -294,13 +294,13 @@ function SendTab() {
                       <SelectItem key={s.id} value={s.id} className="py-2">
                         <div className="flex items-center justify-between gap-2 w-full">
                           <div className="min-w-0">
-                            <p className="text-sm font-medium truncate">{s.name}</p>
+                            <p className="text-xs font-medium truncate">{s.name}</p>
                             <p className="text-[11px] text-muted-foreground truncate">{s.studentCode}{s.batch ? ` · ${s.batch.name}` : ''}</p>
                           </div>
                           <Badge
                             variant="outline"
                             className={cn(
-                              'text-[10px] capitalize ml-2 shrink-0',
+                              'text-[10px] capitalize ml-2 shrink-0 h-5',
                               c === 'granted' && 'bg-emerald-50 text-emerald-700 border-emerald-200',
                               c === 'denied' && 'bg-red-50 text-red-700 border-red-200',
                               c === 'opted_out' && 'bg-slate-50 text-slate-600 border-slate-200',
@@ -320,20 +320,22 @@ function SendTab() {
 
             {/* Consent warning */}
             {selectedStudent && !canSend(consent) && (
-              <Alert className="border-red-200 bg-red-50 text-red-900 [&>svg]:text-red-600">
-                <Ban className="h-4 w-4" />
-                <AlertTitle className="text-red-900">Sending blocked</AlertTitle>
-                <AlertDescription className="text-red-800">
-                  This student&apos;s WhatsApp consent is <b className="capitalize">{consent.replace(/_/g, ' ')}</b>. Grant consent (Settings → Students) before sending.
-                </AlertDescription>
-              </Alert>
+              <div className="rounded-md border bg-red-50 text-red-800 border-red-200 px-3 py-2.5 flex items-start gap-2.5">
+                <Ban className="h-3.5 w-3.5 text-red-600 shrink-0 mt-0.5" />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-red-900">Sending blocked</p>
+                  <p className="text-xs text-red-800 mt-0.5 leading-relaxed">
+                    This student&apos;s WhatsApp consent is <b className="capitalize">{consent.replace(/_/g, ' ')}</b>. Grant consent (Settings → Students) before sending.
+                  </p>
+                </div>
+              </div>
             )}
 
             {/* Template selector */}
             <div className="space-y-1.5">
               <Label className="text-xs">Template</Label>
               <Select value={templateKey} onValueChange={setTemplateKey}>
-                <SelectTrigger className="w-full h-9 text-sm">
+                <SelectTrigger className="w-full h-8 text-xs">
                   <SelectValue placeholder="Select template…" />
                 </SelectTrigger>
                 <SelectContent className="max-h-72">
@@ -342,8 +344,8 @@ function SendTab() {
                     return (
                       <SelectItem key={k} value={k} className="py-2">
                         <div className="flex items-center justify-between gap-2 w-full">
-                          <span className="text-sm font-medium">{t?.name || k.replace(/_/g, ' ')}</span>
-                          <code className="text-[10px] text-muted-foreground">{k}</code>
+                          <span className="text-xs font-medium">{t?.name || k.replace(/_/g, ' ')}</span>
+                          <code className="text-[10px] text-muted-foreground font-mono">{k}</code>
                         </div>
                       </SelectItem>
                     )
@@ -354,12 +356,12 @@ function SendTab() {
 
             {/* Body preview + variable inputs */}
             {selectedTemplate && (
-              <div className="space-y-3 rounded-md border bg-muted/30 p-3">
+              <div className="space-y-3 rounded-md border bg-muted/20 p-3">
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Preview</p>
-                  <Badge variant="outline" className="text-[10px] capitalize">{selectedTemplate.category}</Badge>
+                  <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Preview</p>
+                  <Badge variant="outline" className="text-[10px] capitalize h-5">{selectedTemplate.category}</Badge>
                 </div>
-                <p className="text-sm leading-relaxed whitespace-pre-wrap">{renderBody(selectedTemplate.body)}</p>
+                <p className="text-[13px] leading-relaxed whitespace-pre-wrap">{renderBody(selectedTemplate.body)}</p>
 
                 {detectedVars.length > 0 ? (
                   <div className="space-y-2 pt-1">
@@ -369,7 +371,7 @@ function SendTab() {
                         <div key={v} className="space-y-1">
                           <Label className="text-[11px] text-muted-foreground font-mono">{`{{${v}}}`}</Label>
                           <Input
-                            className="h-8 text-sm"
+                            className="h-8 text-xs"
                             placeholder={`value for ${v}`}
                             value={variables[v] || ''}
                             onChange={(e) => setVariables(prev => ({ ...prev, [v]: e.target.value }))}
@@ -390,35 +392,35 @@ function SendTab() {
             <div className="flex items-center justify-between gap-2 pt-1">
               <p className="text-xs text-muted-foreground">
                 {primaryContact ? (
-                  <span className="inline-flex items-center gap-1"><Phone className="h-3 w-3" /> {primaryContact.phone}</span>
+                  <span className="inline-flex items-center gap-1 font-mono tabular-nums"><Phone className="h-3 w-3" /> {primaryContact.phone}</span>
                 ) : 'No primary contact on file'}
               </p>
-              <Button onClick={handleSend} disabled={blocked || sending || !selectedTemplate} className="gap-2">
-                <Send className="h-4 w-4" /> {sending ? 'Sending…' : 'Send message'}
+              <Button onClick={handleSend} disabled={blocked || sending || !selectedTemplate} size="sm" className="gap-1.5 h-8 text-xs">
+                <Send className="h-3.5 w-3.5" /> {sending ? 'Sending…' : 'Send message'}
               </Button>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
 
       {/* Side panel: selected student summary */}
       <div className="lg:col-span-2">
-        <Card className="h-full">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2"><MessageSquare className="h-4 w-4" /> Recipient</CardTitle>
-            <CardDescription className="text-xs">Selected student summary.</CardDescription>
-          </CardHeader>
-          <CardContent>
+        <div className="rounded-lg border bg-card h-full">
+          <div className="px-4 py-3 border-b">
+            <h2 className="text-sm font-medium flex items-center gap-2"><MessageSquare className="h-4 w-4" /> Recipient</h2>
+            <p className="text-[11px] text-muted-foreground mt-0.5">Selected student summary.</p>
+          </div>
+          <div className="p-4">
             {!selectedStudent ? (
               <EmptyState icon={MessageSquare} title="No student selected" description="Pick a student from the selector to view their contact and consent." />
             ) : (
-              <div className="space-y-3 text-sm">
+              <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="font-medium">{selectedStudent.name}</p>
+                    <p className="text-sm font-medium">{selectedStudent.name}</p>
                     <p className="text-xs text-muted-foreground">{selectedStudent.studentCode}</p>
                   </div>
-                  <StatusBadge status={consent === 'none' ? 'pending' : consent} label={consent === 'none' ? 'no consent' : consent.replace(/_/g, ' ')} />
+                  <StatusBadge status={consent === 'none' ? 'pending' : consent} label={consent === 'none' ? 'no consent' : consent.replace(/_/g, ' ')} size="sm" />
                 </div>
                 <div className="grid grid-cols-1 gap-1.5 rounded-md border p-2.5">
                   {selectedStudent.contacts.length === 0 ? (
@@ -426,27 +428,27 @@ function SendTab() {
                   ) : selectedStudent.contacts.map(c => (
                     <div key={c.id} className="flex items-center justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-sm truncate">{c.name} <span className="text-xs text-muted-foreground">· {c.relation}</span></p>
-                        <p className="text-xs text-muted-foreground truncate">{c.phone}</p>
+                        <p className="text-xs truncate">{c.name} <span className="text-[11px] text-muted-foreground">· {c.relation}</span></p>
+                        <p className="text-[11px] text-muted-foreground truncate font-mono tabular-nums">{c.phone}</p>
                       </div>
-                      {c.isPrimary && <Badge variant="outline" className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200">primary</Badge>}
+                      {c.isPrimary && <Badge variant="outline" className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200 h-5">primary</Badge>}
                     </div>
                   ))}
                 </div>
                 <div className="grid grid-cols-2 gap-2 text-xs">
                   <div className="rounded-md border p-2">
-                    <p className="text-muted-foreground">Batch</p>
-                    <p className="font-medium truncate">{selectedStudent.batch?.name || '—'}</p>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Batch</p>
+                    <p className="text-xs font-medium truncate mt-0.5">{selectedStudent.batch?.name || '—'}</p>
                   </div>
                   <div className="rounded-md border p-2">
-                    <p className="text-muted-foreground">Branch</p>
-                    <p className="font-medium truncate">{selectedStudent.branch?.name || '—'}</p>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Branch</p>
+                    <p className="text-xs font-medium truncate mt-0.5">{selectedStudent.branch?.name || '—'}</p>
                   </div>
                 </div>
               </div>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
     </div>
   )
@@ -469,15 +471,15 @@ function TemplatesTab() {
   useEffect(load, [])
 
   return (
-    <Card>
-      <CardHeader className="pb-3 flex-row items-center justify-between space-y-0">
+    <div className="rounded-lg border bg-card">
+      <div className="px-4 py-3 border-b flex items-center justify-between">
         <div>
-          <CardTitle className="text-base flex items-center gap-2"><FileText className="h-4 w-4" /> Template library</CardTitle>
-          <CardDescription className="text-xs">Edit body text for any of the 9 WhatsApp templates.</CardDescription>
+          <h2 className="text-sm font-medium flex items-center gap-2"><FileText className="h-4 w-4" /> Template library</h2>
+          <p className="text-[11px] text-muted-foreground mt-0.5">Edit body text for any of the 9 WhatsApp templates.</p>
         </div>
-        <Button variant="outline" size="sm" onClick={load} className="gap-2"><RefreshCw className="h-3.5 w-3.5" /> Refresh</Button>
-      </CardHeader>
-      <CardContent>
+        <Button variant="outline" size="sm" onClick={load} className="gap-1.5 h-8 text-xs"><RefreshCw className="h-3.5 w-3.5" /> Refresh</Button>
+      </div>
+      <div className="p-4">
         {loading ? <LoadingState rows={5} /> :
          error ? <ErrorState message={error} onRetry={load} /> :
          templates.length === 0 ? (
@@ -485,17 +487,17 @@ function TemplatesTab() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {templates.map(t => (
-              <div key={t.id} className="rounded-md border p-3 flex flex-col gap-2">
+              <div key={t.id} className="rounded-lg border bg-card p-3 flex flex-col gap-2 hover:bg-muted/30 transition-colors">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-sm font-medium truncate">{t.name}</p>
-                    <code className="text-[11px] text-muted-foreground">{t.key}</code>
+                    <code className="text-[11px] text-muted-foreground font-mono">{t.key}</code>
                   </div>
-                  <Badge variant="outline" className="text-[10px] capitalize shrink-0">{t.category}</Badge>
+                  <Badge variant="outline" className="text-[10px] capitalize shrink-0 h-5">{t.category}</Badge>
                 </div>
                 <p className="text-xs text-muted-foreground line-clamp-2 whitespace-pre-wrap">{t.body}</p>
                 <div className="flex items-center justify-between pt-1">
-                  <p className="text-[11px] text-muted-foreground">
+                  <p className="text-[11px] text-muted-foreground tabular-nums">
                     {(TEMPLATE_VARS[t.key] || []).length} variable{(TEMPLATE_VARS[t.key] || []).length === 1 ? '' : 's'}
                   </p>
                   <Button size="sm" variant="outline" className="h-7 gap-1.5 text-xs" onClick={() => setEditing(t)}>
@@ -506,7 +508,7 @@ function TemplatesTab() {
             ))}
           </div>
         )}
-      </CardContent>
+      </div>
 
       {editing && (
         <TemplateEditDialog
@@ -515,7 +517,7 @@ function TemplatesTab() {
           onSaved={() => { setEditing(null); load() }}
         />
       )}
-    </Card>
+    </div>
   )
 }
 
@@ -550,34 +552,34 @@ function TemplateEditDialog({
     <Dialog open onOpenChange={(o) => { if (!o) onClose() }}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><FileText className="h-4 w-4" /> Edit template</DialogTitle>
+          <DialogTitle className="flex items-center gap-2 text-base"><FileText className="h-4 w-4" /> Edit template</DialogTitle>
         </DialogHeader>
         <div className="space-y-3 py-2">
           <div className="flex items-center gap-2 flex-wrap">
-            <code className="text-xs bg-muted px-2 py-1 rounded">{template.key}</code>
-            <Badge variant="outline" className="text-[10px] capitalize">{template.category}</Badge>
+            <code className="text-xs bg-muted px-2 py-1 rounded font-mono">{template.key}</code>
+            <Badge variant="outline" className="text-[10px] capitalize h-5">{template.category}</Badge>
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs">Display name</Label>
-            <Input className="h-9 text-sm" value={name} onChange={(e) => setName(e.target.value)} />
+            <Input className="h-8 text-xs" value={name} onChange={(e) => setName(e.target.value)} />
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs">Body</Label>
             <Textarea
               rows={8}
-              className="text-sm font-mono leading-relaxed"
+              className="text-[13px] font-mono leading-relaxed"
               value={body}
               onChange={(e) => setBody(e.target.value)}
             />
           </div>
-          <div className="rounded-md border bg-muted/30 p-2.5 space-y-1.5">
-            <p className="text-xs font-medium text-muted-foreground">Available variables</p>
+          <div className="rounded-md border bg-muted/20 p-2.5 space-y-1.5">
+            <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider">Available variables</p>
             <div className="flex flex-wrap gap-1.5">
               {supported.length === 0 ? (
                 <span className="text-xs text-muted-foreground">No variables documented.</span>
               ) : supported.map(v => (
                 <code key={v} className={cn(
-                  'text-[11px] px-1.5 py-0.5 rounded',
+                  'text-[11px] px-1.5 py-0.5 rounded font-mono',
                   detected.includes(v) ? 'bg-emerald-100 text-emerald-800' : 'bg-muted text-muted-foreground',
                 )}>{`{{${v}}}`}</code>
               ))}
@@ -587,16 +589,16 @@ function TemplateEditDialog({
             </p>
           </div>
           <div className="rounded-md border p-2.5">
-            <p className="text-xs font-medium text-muted-foreground mb-1.5">Preview</p>
-            <p className="text-sm leading-relaxed whitespace-pre-wrap">{renderBody(body)}</p>
+            <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wider mb-1.5">Preview</p>
+            <p className="text-[13px] leading-relaxed whitespace-pre-wrap">{renderBody(body)}</p>
           </div>
         </div>
         <DialogFooter>
           <DialogClose asChild>
-            <Button variant="outline" disabled={saving}>Cancel</Button>
+            <Button variant="outline" size="sm" disabled={saving} className="h-8 text-xs">Cancel</Button>
           </DialogClose>
-          <Button onClick={handleSave} disabled={saving} className="gap-2">
-            <Save className="h-4 w-4" /> {saving ? 'Saving…' : 'Save template'}
+          <Button onClick={handleSave} disabled={saving} size="sm" className="gap-1.5 h-8 text-xs">
+            <Save className="h-3.5 w-3.5" /> {saving ? 'Saving…' : 'Save template'}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -626,11 +628,11 @@ function LogsTab() {
   }, [logs, filter])
 
   return (
-    <Card>
-      <CardHeader className="pb-3 flex-row items-center justify-between space-y-0">
+    <div className="rounded-lg border bg-card">
+      <div className="px-4 py-3 border-b flex items-center justify-between gap-2">
         <div>
-          <CardTitle className="text-base flex items-center gap-2"><ListTree className="h-4 w-4" /> Message logs</CardTitle>
-          <CardDescription className="text-xs">Delivery & read state for recent messages.</CardDescription>
+          <h2 className="text-sm font-medium flex items-center gap-2"><ListTree className="h-4 w-4" /> Message logs</h2>
+          <p className="text-[11px] text-muted-foreground mt-0.5">Delivery & read state for recent messages.</p>
         </div>
         <div className="flex items-center gap-2">
           <Select value={filter} onValueChange={setFilter}>
@@ -641,11 +643,11 @@ function LogsTab() {
               ))}
             </SelectContent>
           </Select>
-          <Button variant="outline" size="sm" onClick={load} className="gap-2 h-8"><RefreshCw className="h-3.5 w-3.5" /> Refresh</Button>
+          <Button variant="outline" size="sm" onClick={load} className="gap-1.5 h-8 text-xs"><RefreshCw className="h-3.5 w-3.5" /> Refresh</Button>
         </div>
-      </CardHeader>
-      <CardContent>
-        {loading ? <LoadingState rows={6} /> :
+      </div>
+      <div className="p-0">
+        {loading ? <div className="p-4"><LoadingState rows={6} /></div> :
          error ? <ErrorState message={error} onRetry={load} /> :
          filtered.length === 0 ? (
           <EmptyState icon={Inbox} title="No messages" description={filter === 'all' ? 'No messages have been sent yet.' : `No messages with state "${filter.replace(/_/g, ' ')}".`} />
@@ -654,44 +656,44 @@ function LogsTab() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="min-w-[140px]">Sent at</TableHead>
-                  <TableHead className="min-w-[160px]">Student</TableHead>
-                  <TableHead className="min-w-[140px]">Template</TableHead>
-                  <TableHead className="min-w-[130px]">Recipient</TableHead>
-                  <TableHead className="min-w-[110px]">Delivery</TableHead>
-                  <TableHead className="min-w-[60px]">Read</TableHead>
-                  <TableHead className="min-w-[110px]">Cost</TableHead>
-                  <TableHead className="min-w-[110px]">Sent by</TableHead>
+                  <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground min-w-[140px]">Sent at</TableHead>
+                  <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground min-w-[160px]">Student</TableHead>
+                  <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground min-w-[140px]">Template</TableHead>
+                  <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground min-w-[130px]">Recipient</TableHead>
+                  <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground min-w-[110px]">Delivery</TableHead>
+                  <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground min-w-[60px]">Read</TableHead>
+                  <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground min-w-[110px]">Cost</TableHead>
+                  <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground min-w-[110px]">Sent by</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filtered.map(l => (
                   <TableRow key={l.id}>
-                    <TableCell className="text-xs text-muted-foreground">{fmtDateTime(l.sentAt || l.createdAt)}</TableCell>
+                    <TableCell className="text-[13px] text-muted-foreground tabular-nums whitespace-nowrap">{fmtDateTime(l.sentAt || l.createdAt)}</TableCell>
                     <TableCell>
                       {l.student ? (
                         <div className="min-w-0">
-                          <p className="text-sm font-medium truncate">{l.student.name}</p>
+                          <p className="text-[13px] font-medium truncate">{l.student.name}</p>
                           <p className="text-[11px] text-muted-foreground">{l.student.studentCode}</p>
                         </div>
-                      ) : <span className="text-xs text-muted-foreground">—</span>}
+                      ) : <span className="text-[13px] text-muted-foreground">—</span>}
                     </TableCell>
                     <TableCell>
-                      <code className="text-[11px] text-muted-foreground">{l.templateKey}</code>
+                      <code className="text-[11px] text-muted-foreground font-mono">{l.templateKey}</code>
                     </TableCell>
-                    <TableCell className="text-xs">{l.recipientPhone || '—'}</TableCell>
-                    <TableCell><StatusBadge status={l.deliveryState} /></TableCell>
+                    <TableCell className="text-[13px] font-mono tabular-nums">{l.recipientPhone || '—'}</TableCell>
+                    <TableCell><StatusBadge status={l.deliveryState} size="sm" /></TableCell>
                     <TableCell>
                       {l.readState ? (
-                        <Eye className="h-4 w-4 text-emerald-600" />
+                        <Eye className="h-3.5 w-3.5 text-emerald-600" />
                       ) : (
-                        <span className="text-xs text-muted-foreground">—</span>
+                        <span className="text-[13px] text-muted-foreground">—</span>
                       )}
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline" className="text-[10px] capitalize">{l.costCategory}</Badge>
+                      <Badge variant="outline" className="text-[10px] capitalize h-5">{l.costCategory}</Badge>
                     </TableCell>
-                    <TableCell className="text-xs text-muted-foreground font-mono">
+                    <TableCell className="text-[11px] text-muted-foreground font-mono">
                       {l.sentBy ? l.sentBy.slice(-8) : '—'}
                     </TableCell>
                   </TableRow>
@@ -700,7 +702,7 @@ function LogsTab() {
             </Table>
           </ScrollArea>
          )}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   )
 }

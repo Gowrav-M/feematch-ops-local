@@ -3,7 +3,6 @@ import { useEffect, useState, useCallback, useMemo } from 'react'
 import { api, inr, fmtDate } from '@/lib/api'
 import { StatusBadge } from '@/components/shared/status-badge'
 import { EmptyState, LoadingState, ErrorState, TableSkeleton } from '@/components/shared/states'
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -32,7 +31,7 @@ import {
 import { toast } from 'sonner'
 import {
   Search, RefreshCw, UserPlus, Users, Phone, MessageCircle, Plus,
-  IdCard, GraduationCap, AlertTriangle, Send, History, CreditCard, Receipt,
+  IdCard, GraduationCap, AlertTriangle, Send, History, Receipt,
   ChevronDown, Download, CheckSquare, MessageSquare,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -194,7 +193,7 @@ export function StudentsView() {
       .finally(() => setLoading(false))
   }, [search, batchId, activeOnly])
 
-   
+
   useEffect(() => { load() }, [load])
 
   // Derive batches & branches from the existing students list (no extra API call).
@@ -217,188 +216,182 @@ export function StudentsView() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Students</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="text-lg font-semibold tracking-tight">Students</h1>
+          <p className="text-xs text-muted-foreground mt-0.5">
             Manage student records, parent contacts, fee instances and payer aliases.
           </p>
         </div>
         <div className="flex gap-2 self-start sm:self-auto">
-          <Button variant="outline" size="sm" onClick={load} className="gap-2">
+          <Button variant="outline" size="sm" onClick={load} className="h-8 gap-1.5 text-xs">
             <RefreshCw className="h-3.5 w-3.5" /> Refresh
           </Button>
-          <Button size="sm" onClick={() => setAddOpen(true)} className="gap-2">
+          <Button size="sm" onClick={() => setAddOpen(true)} className="h-8 gap-1.5 text-xs">
             <UserPlus className="h-3.5 w-3.5" /> Add student
           </Button>
         </div>
       </div>
 
-      {/* Filter bar */}
-      <Card>
-        <CardContent className="p-3">
-          <div className="flex flex-col md:flex-row gap-2">
-            <div className="relative flex-1">
-              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
-              <Input
-                placeholder="Search by name or student code…"
-                className="h-9 pl-8 text-sm"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-            <Select value={batchId} onValueChange={setBatchId}>
-              <SelectTrigger className="h-9 md:w-[220px] text-sm w-full">
-                <SelectValue placeholder="Batch" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All batches</SelectItem>
-                {batches.map((b) => (
-                  <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <div className="flex items-center gap-2 h-9 px-3 border rounded-md bg-background">
-              <Switch
-                id="active-only"
-                checked={activeOnly}
-                onCheckedChange={setActiveOnly}
-              />
-              <Label htmlFor="active-only" className="text-sm cursor-pointer">Active only</Label>
-            </div>
+      {/* Filter bar — flat panel */}
+      <div className="rounded-lg border bg-card p-3">
+        <div className="flex flex-col md:flex-row gap-2">
+          <div className="relative flex-1">
+            <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
+            <Input
+              placeholder="Search by name or student code…"
+              className="h-8 pl-8 text-xs"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
           </div>
-        </CardContent>
-      </Card>
+          <Select value={batchId} onValueChange={setBatchId}>
+            <SelectTrigger className="h-8 md:w-[220px] text-xs w-full">
+              <SelectValue placeholder="Batch" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All batches</SelectItem>
+              {batches.map((b) => (
+                <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <div className="flex items-center gap-2 h-8 px-3 border rounded-md bg-background">
+            <Switch
+              id="active-only"
+              checked={activeOnly}
+              onCheckedChange={setActiveOnly}
+            />
+            <Label htmlFor="active-only" className="text-xs cursor-pointer">Active only</Label>
+          </div>
+        </div>
+      </div>
 
       {/* Table / states */}
       {loading && students.length === 0 ? (
-        <Card><CardContent className="p-4"><TableSkeleton rows={10} cols={7} /></CardContent></Card>
+        <div className="rounded-lg border bg-card p-4"><TableSkeleton rows={10} cols={7} /></div>
       ) : error ? (
-        <Card><CardContent className="p-4"><ErrorState message={error} onRetry={load} /></CardContent></Card>
+        <div className="rounded-lg border bg-card p-4"><ErrorState message={error} onRetry={load} /></div>
       ) : students.length === 0 ? (
-        <Card>
-          <CardContent className="p-4">
-            <EmptyState
-              icon={Users}
-              title="No students found"
-              description="No students match your filters. Add a student manually or import via CSV."
-              action={
-                <Button size="sm" onClick={() => setAddOpen(true)} className="gap-2">
-                  <UserPlus className="h-3.5 w-3.5" /> Add student
-                </Button>
-              }
-            />
-          </CardContent>
-        </Card>
+        <div className="rounded-lg border bg-card p-4">
+          <EmptyState
+            icon={Users}
+            title="No students found"
+            description="No students match your filters. Add a student manually or import via CSV."
+            action={
+              <Button size="sm" onClick={() => setAddOpen(true)} className="h-8 gap-1.5 text-xs">
+                <UserPlus className="h-3.5 w-3.5" /> Add student
+              </Button>
+            }
+          />
+        </div>
       ) : (
-        <Card>
-          <CardContent className="p-0">
-            {selectedIds.size > 0 && (
-              <div className="flex items-center gap-2 border-b bg-primary/5 px-3 py-2 animate-in fade-in slide-in-from-top-2 duration-200">
-                <Badge variant="outline" className="bg-primary/10 text-primary border-primary/30 gap-1">
-                  <CheckSquare className="h-3 w-3" /> {selectedIds.size} selected
-                </Badge>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button size="sm" className="h-7 gap-1.5 text-xs">
-                      Bulk action <ChevronDown className="h-3 w-3" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="w-52">
-                    <DropdownMenuLabel className="text-xs text-muted-foreground">Apply to {selectedIds.size} student{selectedIds.size !== 1 ? 's' : ''}</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem onClick={() => setBulkAction('send_reminder')} className="gap-2 text-emerald-700">
-                      <MessageSquare className="h-3.5 w-3.5" /> Send WhatsApp reminder
-                    </DropdownMenuItem>
-                    <DropdownMenuItem onClick={exportSelectedCSV} className="gap-2">
-                      <Download className="h-3.5 w-3.5" /> Export as CSV
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-                <Button variant="outline" size="sm" className="h-7 gap-1.5 text-xs" onClick={exportSelectedCSV}>
-                  <Download className="h-3 w-3" /> Export
-                </Button>
-                <Button variant="ghost" size="sm" className="h-7 text-xs ml-auto" onClick={() => setSelectedIds(new Set())}>
-                  Clear
-                </Button>
-              </div>
-            )}
-            <div className="max-h-[calc(100vh-260px)] overflow-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-muted-foreground/30 [&::-webkit-scrollbar-track]:bg-transparent">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-muted/40 sticky top-0 z-10">
-                    <TableHead className="w-[40px]">
-                      <Checkbox
-                        checked={allSelected ? true : someSelected ? 'indeterminate' : false}
-                        onCheckedChange={toggleAll}
-                        aria-label="Select all students"
-                      />
-                    </TableHead>
-                    <TableHead className="min-w-[120px]">Student Code</TableHead>
-                    <TableHead className="min-w-[160px]">Name</TableHead>
-                    <TableHead className="min-w-[140px]">Batch</TableHead>
-                    <TableHead className="min-w-[120px]">Branch</TableHead>
-                    <TableHead className="min-w-[80px]">Active</TableHead>
-                    <TableHead className="min-w-[130px] text-right">Open Balance</TableHead>
-                    <TableHead className="min-w-[150px]">Contact</TableHead>
-                    <TableHead className="min-w-[110px]">Consent</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {students.map((s) => {
-                    const primaryContact = s.contacts.find((c) => c.isPrimary) || s.contacts[0]
-                    const consent = s.consents.find((c) => c.channel === 'whatsapp')
-                    const isSelected = selectedIds.has(s.id)
-                    return (
-                      <TableRow
-                        key={s.id}
-                        className={cn('cursor-pointer transition-colors hover:bg-muted/40 even:bg-muted/20', isSelected && 'bg-primary/5')}
-                        onClick={() => setSelectedId(s.id)}
-                      >
-                        <TableCell onClick={(e) => e.stopPropagation()}>
-                          <Checkbox
-                            checked={isSelected}
-                            onCheckedChange={() => toggleOne(s.id)}
-                            aria-label={`Select ${s.name}`}
-                          />
-                        </TableCell>
-                        <TableCell className="font-mono text-xs">{s.studentCode}</TableCell>
-                        <TableCell><span className="font-medium">{s.name}</span></TableCell>
-                        <TableCell className="text-sm text-muted-foreground">
-                          {s.batch?.name || '—'}
-                        </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">
-                          {s.branch?.name || '—'}
-                        </TableCell>
-                        <TableCell>
-                          {s.active ? (
-                            <Badge variant="outline" className="bg-emerald-100 text-emerald-800 border-emerald-200 text-[10px] capitalize">active</Badge>
-                          ) : (
-                            <Badge variant="outline" className="bg-slate-100 text-slate-700 border-slate-200 text-[10px] capitalize">inactive</Badge>
-                          )}
-                        </TableCell>
-                        <TableCell className={cn('text-right font-semibold tabular-nums', s.openBalance > 0 ? 'text-amber-700' : 'text-emerald-700')}>
-                          {inr(s.openBalance)}
-                        </TableCell>
-                        <TableCell className="text-sm">
-                          {primaryContact ? (
-                            <div>
-                              <div className="font-mono text-xs">{primaryContact.phone}</div>
-                              <div className="text-xs text-muted-foreground truncate max-w-[150px]">{primaryContact.name}</div>
-                            </div>
-                          ) : (
-                            <span className="text-xs text-muted-foreground">—</span>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <StatusBadge status={consent?.status || 'pending'} />
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })}
-                </TableBody>
-              </Table>
+        <div className="rounded-lg border bg-card overflow-hidden">
+          {selectedIds.size > 0 && (
+            <div className="flex items-center gap-2 border-b bg-primary/5 px-3 py-2 animate-in fade-in duration-150">
+              <Badge variant="outline" className="bg-primary/10 text-primary border-primary/30 gap-1 h-6 text-[11px]">
+                <CheckSquare className="h-3 w-3" /> <span className="tabular-nums">{selectedIds.size}</span> selected
+              </Badge>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="sm" className="h-7 gap-1.5 text-xs">
+                    Bulk action <ChevronDown className="h-3 w-3" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-52">
+                  <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground">Apply to {selectedIds.size} student{selectedIds.size !== 1 ? 's' : ''}</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => setBulkAction('send_reminder')} className="gap-2 text-xs text-emerald-700">
+                    <MessageSquare className="h-3.5 w-3.5" /> Send WhatsApp reminder
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={exportSelectedCSV} className="gap-2 text-xs">
+                    <Download className="h-3.5 w-3.5" /> Export as CSV
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <Button variant="outline" size="sm" className="h-7 gap-1.5 text-xs" onClick={exportSelectedCSV}>
+                <Download className="h-3 w-3" /> Export
+              </Button>
+              <Button variant="ghost" size="sm" className="h-7 text-xs ml-auto" onClick={() => setSelectedIds(new Set())}>
+                Clear
+              </Button>
             </div>
-          </CardContent>
-        </Card>
+          )}
+          <div className="max-h-[calc(100vh-260px)] overflow-auto custom-scroll">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/40 sticky top-0 z-10 hover:bg-muted/40">
+                  <TableHead className="w-[40px] h-9">
+                    <Checkbox
+                      checked={allSelected ? true : someSelected ? 'indeterminate' : false}
+                      onCheckedChange={toggleAll}
+                      aria-label="Select all students"
+                    />
+                  </TableHead>
+                  <TableHead className="min-w-[120px] text-[10px] uppercase tracking-wider text-muted-foreground h-9">Student Code</TableHead>
+                  <TableHead className="min-w-[160px] text-[10px] uppercase tracking-wider text-muted-foreground h-9">Name</TableHead>
+                  <TableHead className="min-w-[140px] text-[10px] uppercase tracking-wider text-muted-foreground h-9">Batch</TableHead>
+                  <TableHead className="min-w-[120px] text-[10px] uppercase tracking-wider text-muted-foreground h-9">Branch</TableHead>
+                  <TableHead className="min-w-[80px] text-[10px] uppercase tracking-wider text-muted-foreground h-9">Active</TableHead>
+                  <TableHead className="min-w-[130px] text-right text-[10px] uppercase tracking-wider text-muted-foreground h-9">Open Balance</TableHead>
+                  <TableHead className="min-w-[150px] text-[10px] uppercase tracking-wider text-muted-foreground h-9">Contact</TableHead>
+                  <TableHead className="min-w-[110px] text-[10px] uppercase tracking-wider text-muted-foreground h-9">Consent</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {students.map((s) => {
+                  const primaryContact = s.contacts.find((c) => c.isPrimary) || s.contacts[0]
+                  const consent = s.consents.find((c) => c.channel === 'whatsapp')
+                  const isSelected = selectedIds.has(s.id)
+                  return (
+                    <TableRow
+                      key={s.id}
+                      className={cn('cursor-pointer text-[13px] transition-colors hover:bg-muted/30 even:bg-muted/20', isSelected && 'bg-primary/5')}
+                      onClick={() => setSelectedId(s.id)}
+                    >
+                      <TableCell className="py-2" onClick={(e) => e.stopPropagation()}>
+                        <Checkbox
+                          checked={isSelected}
+                          onCheckedChange={() => toggleOne(s.id)}
+                          aria-label={`Select ${s.name}`}
+                        />
+                      </TableCell>
+                      <TableCell className="py-2 font-mono text-[11px] tabular-nums">{s.studentCode}</TableCell>
+                      <TableCell className="py-2"><span className="font-medium">{s.name}</span></TableCell>
+                      <TableCell className="py-2 text-muted-foreground">
+                        {s.batch?.name || '—'}
+                      </TableCell>
+                      <TableCell className="py-2 text-muted-foreground">
+                        {s.branch?.name || '—'}
+                      </TableCell>
+                      <TableCell className="py-2">
+                        {s.active ? (
+                          <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] capitalize h-5 px-1.5">active</Badge>
+                        ) : (
+                          <Badge variant="outline" className="bg-slate-100 text-slate-600 border-slate-200 text-[10px] capitalize h-5 px-1.5">inactive</Badge>
+                        )}
+                      </TableCell>
+                      <TableCell className={cn('py-2 text-right font-semibold', s.openBalance > 0 ? 'text-amber-700' : 'text-emerald-700')}>
+                        <span className="tabular-nums">{inr(s.openBalance)}</span>
+                      </TableCell>
+                      <TableCell className="py-2">
+                        {primaryContact ? (
+                          <div>
+                            <div className="font-mono text-[11px] tabular-nums">{primaryContact.phone}</div>
+                            <div className="text-[11px] text-muted-foreground truncate max-w-[150px]">{primaryContact.name}</div>
+                          </div>
+                        ) : (
+                          <span className="text-[11px] text-muted-foreground">—</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="py-2">
+                        <StatusBadge status={consent?.status || 'pending'} size="sm" />
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
       )}
 
       {/* Add student dialog */}
@@ -527,7 +520,7 @@ function AddStudentDialog({
           <DialogTitle className="flex items-center gap-2 text-base">
             <UserPlus className="h-4 w-4" /> Add Student
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="text-xs">
             Create a new student record with the primary parent contact.
           </DialogDescription>
         </DialogHeader>
@@ -537,7 +530,7 @@ function AddStudentDialog({
             <Label htmlFor="sc" className="text-xs">Student Code *</Label>
             <Input
               id="sc"
-              className="h-9"
+              className="h-8 text-xs font-mono tabular-nums"
               value={form.studentCode}
               onChange={(e) => setForm((f) => ({ ...f, studentCode: e.target.value }))}
               placeholder="e.g. STU-2024-001"
@@ -547,7 +540,7 @@ function AddStudentDialog({
             <Label htmlFor="name" className="text-xs">Name *</Label>
             <Input
               id="name"
-              className="h-9"
+              className="h-8 text-xs"
               value={form.name}
               onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
               placeholder="Full name"
@@ -559,7 +552,7 @@ function AddStudentDialog({
               value={form.batchId}
               onValueChange={(v) => setForm((f) => ({ ...f, batchId: v }))}
             >
-              <SelectTrigger id="batch" className="h-9 w-full">
+              <SelectTrigger id="batch" className="h-8 w-full text-xs">
                 <SelectValue placeholder="Select batch" />
               </SelectTrigger>
               <SelectContent>
@@ -575,7 +568,7 @@ function AddStudentDialog({
             <Label htmlFor="branch" className="text-xs">Branch (type existing name)</Label>
             <Input
               id="branch"
-              className="h-9"
+              className="h-8 text-xs"
               list="branches-list"
               value={form.branchName}
               onChange={(e) => setForm((f) => ({ ...f, branchName: e.target.value }))}
@@ -589,7 +582,7 @@ function AddStudentDialog({
             <Label htmlFor="pname" className="text-xs">Parent Name</Label>
             <Input
               id="pname"
-              className="h-9"
+              className="h-8 text-xs"
               value={form.parentName}
               onChange={(e) => setForm((f) => ({ ...f, parentName: e.target.value }))}
               placeholder="Parent / guardian name"
@@ -599,7 +592,7 @@ function AddStudentDialog({
             <Label htmlFor="pphone" className="text-xs">Parent Phone *</Label>
             <Input
               id="pphone"
-              className="h-9"
+              className="h-8 text-xs font-mono tabular-nums"
               value={form.parentPhone}
               onChange={(e) => setForm((f) => ({ ...f, parentPhone: e.target.value }))}
               placeholder="+91…"
@@ -609,9 +602,9 @@ function AddStudentDialog({
 
         <DialogFooter>
           <DialogClose asChild>
-            <Button variant="outline">Cancel</Button>
+            <Button variant="outline" size="sm" className="h-8 text-xs">Cancel</Button>
           </DialogClose>
-          <Button onClick={submit} disabled={saving} className="gap-2">
+          <Button onClick={submit} disabled={saving} size="sm" className="h-8 gap-1.5 text-xs">
             {saving ? 'Saving…' : <><UserPlus className="h-3.5 w-3.5" /> Add student</>}
           </Button>
         </DialogFooter>
@@ -673,48 +666,48 @@ function StudentDetailDialog({
 
   return (
     <Dialog open={!!student} onOpenChange={(o) => { if (!o) onClose() }}>
-      <DialogContent className="sm:max-w-2xl max-h-[90vh] flex flex-col gap-4 overflow-hidden p-6">
-        <DialogHeader className="shrink-0">
+      <DialogContent className="sm:max-w-2xl max-h-[90vh] flex flex-col gap-0 overflow-hidden p-0">
+        <DialogHeader className="shrink-0 px-5 py-4 border-b">
           <DialogTitle className="flex items-center gap-2 text-base">
             {student.name}
             {student.active ? (
-              <Badge variant="outline" className="bg-emerald-100 text-emerald-800 border-emerald-200 text-[10px] capitalize">active</Badge>
+              <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] capitalize h-5 px-1.5">active</Badge>
             ) : (
-              <Badge variant="outline" className="bg-slate-100 text-slate-700 border-slate-200 text-[10px] capitalize">inactive</Badge>
+              <Badge variant="outline" className="bg-slate-100 text-slate-600 border-slate-200 text-[10px] capitalize h-5 px-1.5">inactive</Badge>
             )}
           </DialogTitle>
-          <DialogDescription className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className="font-mono">{student.studentCode}</span>
+          <DialogDescription className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+            <span className="font-mono tabular-nums">{student.studentCode}</span>
             {student.batch && <span>· {student.batch.name}</span>}
             {student.branch && <span>· {student.branch.name}</span>}
           </DialogDescription>
         </DialogHeader>
 
-        <ScrollArea className="flex-1 min-h-0 -mx-6 px-6">
-          <div className="space-y-4 pr-1">
-            {/* Summary */}
-            <div className="grid grid-cols-3 gap-2">
+        <ScrollArea className="flex-1 min-h-0">
+          <div className="divide-y">
+            {/* Summary tiles */}
+            <section className="px-5 py-3 grid grid-cols-3 gap-2">
               <SummaryTile label="Total Due" value={inr(totalDue)} />
               <SummaryTile label="Total Paid" value={inr(totalPaid)} accent="emerald" />
               <SummaryTile label="Open Balance" value={inr(student.openBalance)} accent="amber" />
-            </div>
+            </section>
 
             {/* Contacts */}
             <DetailSection icon={Phone} title="Contacts">
               {student.contacts.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No contacts on file.</p>
+                <p className="text-xs text-muted-foreground">No contacts on file.</p>
               ) : (
                 <div className="space-y-1.5">
                   {student.contacts.map((c) => (
-                    <div key={c.id} className="flex items-center justify-between rounded border p-2 text-sm">
+                    <div key={c.id} className="flex items-center justify-between rounded-md border p-2 text-xs">
                       <div>
                         <span className="font-medium">{c.name}</span>
-                        <span className="text-xs text-muted-foreground ml-2 capitalize">({c.relation})</span>
+                        <span className="text-muted-foreground ml-2 capitalize">({c.relation})</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs">{c.phone}</span>
+                        <span className="font-mono tabular-nums">{c.phone}</span>
                         {c.isPrimary && (
-                          <Badge variant="outline" className="bg-emerald-100 text-emerald-800 border-emerald-200 text-[10px] capitalize">primary</Badge>
+                          <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] capitalize h-5 px-1.5">primary</Badge>
                         )}
                       </div>
                     </div>
@@ -726,17 +719,17 @@ function StudentDetailDialog({
             {/* Fee instances */}
             <DetailSection icon={GraduationCap} title="Fee Instances">
               {student.feeInstances.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No fee instances.</p>
+                <p className="text-xs text-muted-foreground">No fee instances.</p>
               ) : (
                 <div className="space-y-1.5">
                   {student.feeInstances.map((f) => (
-                    <div key={f.id} className="rounded border p-2 text-xs space-y-1">
+                    <div key={f.id} className="rounded-md border p-2 text-xs space-y-1">
                       <div className="flex items-center justify-between gap-2">
                         <p className="font-medium truncate">{f.description}</p>
-                        <StatusBadge status={f.status} />
+                        <StatusBadge status={f.status} size="sm" />
                       </div>
                       <div className="flex items-center justify-between gap-2 text-muted-foreground">
-                        <span>Due {fmtDate(f.dueDate)}</span>
+                        <span className="tabular-nums">Due {fmtDate(f.dueDate)}</span>
                         <span className="tabular-nums">
                           {inr(f.paidAmount)} / {inr(f.amount)}
                         </span>
@@ -752,19 +745,19 @@ function StudentDetailDialog({
               {student.aliases.length > 0 && (
                 <div className="space-y-1.5 mb-2">
                   {student.aliases.map((a) => (
-                    <div key={a.id} className="flex items-center justify-between rounded border p-2 text-xs">
+                    <div key={a.id} className="flex items-center justify-between rounded-md border p-2 text-xs">
                       <div className="min-w-0">
                         <span className="font-medium">{a.aliasName}</span>
                         {a.aliasPhone && (
-                          <span className="text-muted-foreground ml-2 font-mono">{a.aliasPhone}</span>
+                          <span className="text-muted-foreground ml-2 font-mono tabular-nums">{a.aliasPhone}</span>
                         )}
                       </div>
-                      <Badge variant="outline" className="capitalize text-[10px]">{a.source}</Badge>
+                      <Badge variant="outline" className="capitalize text-[10px] h-5 px-1.5">{a.source}</Badge>
                     </div>
                   ))}
                 </div>
               )}
-              <div className="rounded border border-dashed p-2.5 space-y-2">
+              <div className="rounded-md border border-dashed p-2.5 space-y-2">
                 <p className="text-[11px] text-muted-foreground">Add a historical payer name variant</p>
                 <div className="grid grid-cols-2 gap-2">
                   <Input
@@ -775,7 +768,7 @@ function StudentDetailDialog({
                   />
                   <Input
                     placeholder="Alias phone (optional)"
-                    className="h-8 text-xs"
+                    className="h-8 text-xs font-mono tabular-nums"
                     value={aliasPhone}
                     onChange={(e) => setAliasPhone(e.target.value)}
                   />
@@ -794,7 +787,7 @@ function StudentDetailDialog({
                   </Select>
                   <Button
                     size="sm"
-                    className="h-8 gap-1.5 shrink-0"
+                    className="h-8 gap-1.5 shrink-0 text-xs"
                     onClick={addAlias}
                     disabled={savingAlias}
                   >
@@ -811,17 +804,17 @@ function StudentDetailDialog({
 
             {/* Consent + WhatsApp hint */}
             <DetailSection icon={MessageCircle} title="WhatsApp Consent">
-              <div className="flex items-center justify-between rounded border p-2.5 text-sm">
+              <div className="flex items-center justify-between rounded-md border p-2.5 text-xs">
                 <div>
                   <p className="font-medium capitalize">{consent?.status || 'pending'}</p>
                   {consent?.updatedAt && (
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-[11px] text-muted-foreground tabular-nums">
                       Updated {fmtDate(consent.updatedAt)}
                       {consent.method ? ` · via ${consent.method}` : ''}
                     </p>
                   )}
                 </div>
-                {consent ? <StatusBadge status={consent.status} /> : <StatusBadge status="pending" />}
+                {consent ? <StatusBadge status={consent.status} size="sm" /> : <StatusBadge status="pending" size="sm" />}
               </div>
               {consent?.status !== 'granted' ? (
                 <p className="text-[11px] text-amber-700 mt-1.5 flex items-start gap-1">
@@ -854,7 +847,7 @@ function SummaryTile({
     amber: 'text-amber-700',
   }
   return (
-    <div className="rounded-lg border p-2.5">
+    <div className="rounded-md border bg-card px-2.5 py-2">
       <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{label}</p>
       <p className={cn('text-sm font-semibold tabular-nums mt-0.5', accentMap[accent])}>{value}</p>
     </div>
@@ -869,12 +862,12 @@ function DetailSection({
   children: React.ReactNode
 }) {
   return (
-    <div>
-      <h4 className="text-xs font-semibold uppercase text-muted-foreground mb-2 flex items-center gap-1.5">
+    <section className="px-5 py-3">
+      <h4 className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
         <Icon className="h-3.5 w-3.5" /> {title}
       </h4>
       {children}
-    </div>
+    </section>
   )
 }
 
@@ -914,7 +907,7 @@ function PaymentTimeline({ studentId }: { studentId: string }) {
   if (error) return <p className="text-xs text-red-600">{error}</p>
   if (matched.length === 0) {
     return (
-      <div className="rounded border border-dashed p-3 text-center">
+      <div className="rounded-md border border-dashed p-3 text-center">
         <Receipt className="h-5 w-5 text-muted-foreground mx-auto mb-1.5" />
         <p className="text-xs text-muted-foreground">No payments matched yet.</p>
       </div>
@@ -926,21 +919,21 @@ function PaymentTimeline({ studentId }: { studentId: string }) {
 
   return (
     <div className="space-y-1.5">
-      <div className="flex items-center justify-between rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 px-3 py-2 mb-2">
-        <span className="text-xs font-medium text-emerald-800 dark:text-emerald-300">Total received ({sorted.length} payment{sorted.length !== 1 ? 's' : ''})</span>
-        <span className="text-sm font-bold tabular-nums text-emerald-700 dark:text-emerald-400">{inr(totalPaid)}</span>
+      <div className="flex items-center justify-between rounded-md bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 px-3 py-2 mb-2">
+        <span className="text-xs font-medium text-emerald-800 dark:text-emerald-300">Total received (<span className="tabular-nums">{sorted.length}</span> payment{sorted.length !== 1 ? 's' : ''})</span>
+        <span className="text-sm font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">{inr(totalPaid)}</span>
       </div>
-      <div className="relative border-l-2 border-muted ml-2 pl-4 space-y-2.5 max-h-48 overflow-y-auto pr-1">
+      <div className="relative border-l-2 border-muted ml-2 pl-4 space-y-2.5 max-h-48 overflow-y-auto pr-1 custom-scroll">
         {sorted.map(p => (
           <div key={p.id} className="relative">
             <div className="absolute -left-[21px] top-1 flex h-3 w-3 items-center justify-center rounded-full bg-emerald-500 ring-2 ring-background" />
-            <div className="rounded-md border p-2 text-xs hover:bg-muted/40 transition-colors">
+            <div className="rounded-md border p-2 text-xs hover:bg-muted/30 transition-colors">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-medium">{inr(p.amount)}</span>
-                <StatusBadge status={p.status} />
+                <span className="font-medium tabular-nums">{inr(p.amount)}</span>
+                <StatusBadge status={p.status} size="sm" />
               </div>
               <div className="text-[11px] text-muted-foreground mt-0.5 flex flex-wrap gap-x-2">
-                <span>{fmtDate(p.paidAt)}</span>
+                <span className="tabular-nums">{fmtDate(p.paidAt)}</span>
                 <span>·</span>
                 <span className="capitalize">{p.source?.label || p.type}</span>
                 {p.utr && <><span>·</span><span className="font-mono truncate max-w-[100px]">{p.utr}</span></>}

@@ -4,7 +4,6 @@ import { api, inr, fmtDate, fmtDateTime } from '@/lib/api'
 import { StatusBadge } from '@/components/shared/status-badge'
 import { ConfidencePill } from '@/components/shared/confidence-meter'
 import { EmptyState, LoadingState, ErrorState, TableSkeleton } from '@/components/shared/states'
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -19,9 +18,6 @@ import {
 import {
   Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription,
 } from '@/components/ui/sheet'
-import {
-  Popover, PopoverContent, PopoverTrigger,
-} from '@/components/ui/popover'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
   DropdownMenuSeparator, DropdownMenuLabel,
@@ -278,8 +274,8 @@ export function PaymentsView() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Payments</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="text-lg font-semibold tracking-tight">Payments</h1>
+          <p className="text-xs text-muted-foreground mt-0.5">
             All incoming payments across bank, UPI, gateway and manual entry.
           </p>
         </div>
@@ -287,14 +283,14 @@ export function PaymentsView() {
           {/* Saved filters */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" className="gap-1.5">
+              <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs">
                 <Bookmark className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">Saved</span>
-                {savedFilters.length > 0 && <Badge variant="secondary" className="h-4 px-1 text-[10px]">{savedFilters.length}</Badge>}
+                {savedFilters.length > 0 && <Badge variant="secondary" className="h-4 px-1 text-[10px] tabular-nums">{savedFilters.length}</Badge>}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-60">
-              <DropdownMenuLabel className="text-xs text-muted-foreground">Saved filter presets</DropdownMenuLabel>
+              <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground">Saved filter presets</DropdownMenuLabel>
               <DropdownMenuSeparator />
               {savedFilters.length === 0 ? (
                 <div className="px-2 py-3 text-center text-xs text-muted-foreground">
@@ -305,7 +301,7 @@ export function PaymentsView() {
                   <div key={sf.name} className="flex items-center group">
                     <button
                       onClick={() => applySavedFilter(sf.name)}
-                      className="flex-1 text-left px-2 py-1.5 text-sm hover:bg-muted rounded-sm truncate"
+                      className="flex-1 text-left px-2 py-1.5 text-xs hover:bg-muted rounded-sm truncate"
                     >
                       {sf.name}
                     </button>
@@ -320,108 +316,106 @@ export function PaymentsView() {
                 ))
               )}
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => setSaveFilterOpen(true)} className="gap-2" disabled={!hasActiveFilters}>
+              <DropdownMenuItem onClick={() => setSaveFilterOpen(true)} className="gap-2 text-xs" disabled={!hasActiveFilters}>
                 <Plus className="h-3.5 w-3.5" /> Save current filters…
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
           {hasActiveFilters && (
-            <Button variant="ghost" size="sm" onClick={clearAllFilters} className="gap-1.5 text-xs">
+            <Button variant="ghost" size="sm" onClick={clearAllFilters} className="h-8 gap-1.5 text-xs">
               <X className="h-3.5 w-3.5" /> Clear
             </Button>
           )}
-          <Button variant="outline" size="sm" onClick={load} className="gap-2">
+          <Button variant="outline" size="sm" onClick={load} className="h-8 gap-1.5 text-xs">
             <RefreshCw className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Refresh</span>
           </Button>
         </div>
       </div>
 
-      {/* Filter bar */}
-      <Card>
-        <CardContent className="p-3">
-          <div className="flex flex-col md:flex-row gap-2">
-            <div className="relative flex-1">
-              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
-              <Input
-                placeholder="Search payer, UTR, reference…"
-                className="h-9 pl-8 text-sm"
-                value={filters.search}
-                onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
-              />
-            </div>
-            <Select
-              value={filters.status}
-              onValueChange={(v) => setFilters((f) => ({ ...f, status: v }))}
-            >
-              <SelectTrigger className="h-9 md:w-[170px] text-sm w-full">
-                <SelectValue placeholder="Status" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All status</SelectItem>
-                <SelectItem value="unmatched">Unmatched</SelectItem>
-                <SelectItem value="matched">Matched</SelectItem>
-                <SelectItem value="split">Split</SelectItem>
-                <SelectItem value="unresolved">Unresolved</SelectItem>
-                <SelectItem value="duplicate">Duplicate</SelectItem>
-                <SelectItem value="refund">Refund</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select
-              value={filters.source}
-              onValueChange={(v) => setFilters((f) => ({ ...f, source: v }))}
-            >
-              <SelectTrigger className="h-9 md:w-[160px] text-sm w-full">
-                <SelectValue placeholder="Source" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All sources</SelectItem>
-                <SelectItem value="bank">Bank</SelectItem>
-                <SelectItem value="upi">UPI</SelectItem>
-                <SelectItem value="gateway">Gateway</SelectItem>
-                <SelectItem value="manual">Manual</SelectItem>
-              </SelectContent>
-            </Select>
-            <Button
-              variant={showAdvanced || hasActiveAdvanced ? 'default' : 'outline'}
-              size="sm"
-              className="h-9 gap-1.5"
-              onClick={() => setShowAdvanced(s => !s)}
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Filters</span>
-              {hasActiveAdvanced && <span className="ml-0.5 flex h-1.5 w-1.5 rounded-full bg-primary-foreground" />}
-            </Button>
+      {/* Filter bar — flat panel */}
+      <div className="rounded-lg border bg-card p-3">
+        <div className="flex flex-col md:flex-row gap-2">
+          <div className="relative flex-1">
+            <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
+            <Input
+              placeholder="Search payer, UTR, reference…"
+              className="h-8 pl-8 text-xs"
+              value={filters.search}
+              onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
+            />
           </div>
-          {/* Advanced filters */}
-          {showAdvanced && (
-            <div className="mt-3 pt-3 border-t grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-              <div className="space-y-1">
-                <Label className="text-[11px] text-muted-foreground">Date from</Label>
-                <Input type="date" className="h-8 text-sm" value={filters.dateFrom} onChange={(e) => setFilters(f => ({ ...f, dateFrom: e.target.value }))} />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-[11px] text-muted-foreground">Date to</Label>
-                <Input type="date" className="h-8 text-sm" value={filters.dateTo} onChange={(e) => setFilters(f => ({ ...f, dateTo: e.target.value }))} />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-[11px] text-muted-foreground">Min amount (₹)</Label>
-                <Input type="number" className="h-8 text-sm" placeholder="0" value={filters.minAmount} onChange={(e) => setFilters(f => ({ ...f, minAmount: e.target.value }))} />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-[11px] text-muted-foreground">Max amount (₹)</Label>
-                <Input type="number" className="h-8 text-sm" placeholder="100000" value={filters.maxAmount} onChange={(e) => setFilters(f => ({ ...f, maxAmount: e.target.value }))} />
-              </div>
-              {hasActiveAdvanced && (
-                <div className="sm:col-span-2 lg:col-span-4 flex justify-end">
-                  <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" onClick={clearAdvanced}>
-                    <X className="h-3 w-3" /> Clear advanced filters
-                  </Button>
-                </div>
-              )}
+          <Select
+            value={filters.status}
+            onValueChange={(v) => setFilters((f) => ({ ...f, status: v }))}
+          >
+            <SelectTrigger className="h-8 md:w-[170px] text-xs w-full">
+              <SelectValue placeholder="Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All status</SelectItem>
+              <SelectItem value="unmatched">Unmatched</SelectItem>
+              <SelectItem value="matched">Matched</SelectItem>
+              <SelectItem value="split">Split</SelectItem>
+              <SelectItem value="unresolved">Unresolved</SelectItem>
+              <SelectItem value="duplicate">Duplicate</SelectItem>
+              <SelectItem value="refund">Refund</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select
+            value={filters.source}
+            onValueChange={(v) => setFilters((f) => ({ ...f, source: v }))}
+          >
+            <SelectTrigger className="h-8 md:w-[160px] text-xs w-full">
+              <SelectValue placeholder="Source" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All sources</SelectItem>
+              <SelectItem value="bank">Bank</SelectItem>
+              <SelectItem value="upi">UPI</SelectItem>
+              <SelectItem value="gateway">Gateway</SelectItem>
+              <SelectItem value="manual">Manual</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button
+            variant={showAdvanced || hasActiveAdvanced ? 'default' : 'outline'}
+            size="sm"
+            className="h-8 gap-1.5 text-xs"
+            onClick={() => setShowAdvanced(s => !s)}
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Filters</span>
+            {hasActiveAdvanced && <span className="ml-0.5 flex h-1.5 w-1.5 rounded-full bg-primary-foreground" />}
+          </Button>
+        </div>
+        {/* Advanced filters */}
+        {showAdvanced && (
+          <div className="mt-3 pt-3 border-t grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            <div className="space-y-1">
+              <Label className="text-[10px] uppercase tracking-wider text-muted-foreground">Date from</Label>
+              <Input type="date" className="h-8 text-xs tabular-nums" value={filters.dateFrom} onChange={(e) => setFilters(f => ({ ...f, dateFrom: e.target.value }))} />
             </div>
-          )}
-        </CardContent>
-      </Card>
+            <div className="space-y-1">
+              <Label className="text-[10px] uppercase tracking-wider text-muted-foreground">Date to</Label>
+              <Input type="date" className="h-8 text-xs tabular-nums" value={filters.dateTo} onChange={(e) => setFilters(f => ({ ...f, dateTo: e.target.value }))} />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-[10px] uppercase tracking-wider text-muted-foreground">Min amount (₹)</Label>
+              <Input type="number" className="h-8 text-xs tabular-nums" placeholder="0" value={filters.minAmount} onChange={(e) => setFilters(f => ({ ...f, minAmount: e.target.value }))} />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-[10px] uppercase tracking-wider text-muted-foreground">Max amount (₹)</Label>
+              <Input type="number" className="h-8 text-xs tabular-nums" placeholder="100000" value={filters.maxAmount} onChange={(e) => setFilters(f => ({ ...f, maxAmount: e.target.value }))} />
+            </div>
+            {hasActiveAdvanced && (
+              <div className="sm:col-span-2 lg:col-span-4 flex justify-end">
+                <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" onClick={clearAdvanced}>
+                  <X className="h-3 w-3" /> Clear advanced filters
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
 
       {/* KPI summary chips + bulk action bar */}
       <div className="flex flex-wrap items-center gap-2">
@@ -434,37 +428,37 @@ export function PaymentsView() {
 
         {/* Bulk actions */}
         {selectedIds.size > 0 && (
-          <div className="ml-auto flex items-center gap-2 animate-in fade-in slide-in-from-right-4 duration-200">
-            <Badge variant="outline" className="bg-primary/10 text-primary border-primary/30 gap-1">
-              <CheckSquare className="h-3 w-3" /> {selectedIds.size} selected
+          <div className="ml-auto flex items-center gap-2 animate-in fade-in duration-150">
+            <Badge variant="outline" className="bg-primary/10 text-primary border-primary/30 gap-1 h-6 text-[11px]">
+              <CheckSquare className="h-3 w-3" /> <span className="tabular-nums">{selectedIds.size}</span> selected
             </Badge>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button size="sm" className="h-8 gap-1.5">
+                <Button size="sm" className="h-8 gap-1.5 text-xs">
                   Bulk action <ChevronDown className="h-3.5 w-3.5" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuLabel className="text-xs text-muted-foreground">Apply to {selectedIds.size} payment{selectedIds.size !== 1 ? 's' : ''}</DropdownMenuLabel>
+                <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground">Apply to {selectedIds.size} payment{selectedIds.size !== 1 ? 's' : ''}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => setBulkAction('mark_duplicate')} className="gap-2 text-purple-700">
+                <DropdownMenuItem onClick={() => setBulkAction('mark_duplicate')} className="gap-2 text-xs text-purple-700">
                   <Copy className="h-3.5 w-3.5" /> Mark as duplicate
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setBulkAction('mark_refund')} className="gap-2 text-pink-700">
+                <DropdownMenuItem onClick={() => setBulkAction('mark_refund')} className="gap-2 text-xs text-pink-700">
                   <RotateCcw className="h-3.5 w-3.5" /> Mark as refund
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setBulkAction('mark_unresolved')} className="gap-2 text-orange-700">
+                <DropdownMenuItem onClick={() => setBulkAction('mark_unresolved')} className="gap-2 text-xs text-orange-700">
                   <AlertTriangle className="h-3.5 w-3.5" /> Mark unresolved
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => setBulkAction('add_note')} className="gap-2">
+                <DropdownMenuItem onClick={() => setBulkAction('add_note')} className="gap-2 text-xs">
                   <StickyNote className="h-3.5 w-3.5" /> Add note
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setBulkAction('send_reminder')} className="gap-2 text-emerald-700">
+                <DropdownMenuItem onClick={() => setBulkAction('send_reminder')} className="gap-2 text-xs text-emerald-700">
                   <MessageSquare className="h-3.5 w-3.5" /> Send WhatsApp reminder
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={exportSelectedCSV} className="gap-2">
+                <DropdownMenuItem onClick={exportSelectedCSV} className="gap-2 text-xs">
                   <Download className="h-3.5 w-3.5" /> Export selected as CSV
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -481,114 +475,110 @@ export function PaymentsView() {
 
       {/* Table / states */}
       {loading && payments.length === 0 ? (
-        <Card><CardContent className="p-4"><TableSkeleton rows={8} cols={8} /></CardContent></Card>
+        <div className="rounded-lg border bg-card p-4"><TableSkeleton rows={8} cols={8} /></div>
       ) : error ? (
-        <Card><CardContent className="p-4"><ErrorState message={error} onRetry={load} /></CardContent></Card>
+        <div className="rounded-lg border bg-card p-4"><ErrorState message={error} onRetry={load} /></div>
       ) : payments.length === 0 ? (
-        <Card>
-          <CardContent className="p-4">
-            <EmptyState
-              icon={CreditCard}
-              title="No payments found"
-              description="No payments match your filters. Adjust filters or import a bank statement to populate this list."
-            />
-          </CardContent>
-        </Card>
+        <div className="rounded-lg border bg-card p-4">
+          <EmptyState
+            icon={CreditCard}
+            title="No payments found"
+            description="No payments match your filters. Adjust filters or import a bank statement to populate this list."
+          />
+        </div>
       ) : (
-        <Card>
-          <CardContent className="p-0">
-            <div className="max-h-[calc(100vh-260px)] overflow-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-muted-foreground/30 [&::-webkit-scrollbar-track]:bg-transparent">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-muted/40 sticky top-0 z-10">
-                    <TableHead className="w-[40px]">
-                      <Checkbox
-                        checked={allSelected ? true : someSelected ? 'indeterminate' : false}
-                        onCheckedChange={toggleAll}
-                        aria-label="Select all"
-                      />
-                    </TableHead>
-                    <TableHead className="min-w-[150px]">Paid At</TableHead>
-                    <TableHead className="min-w-[170px]">Payer</TableHead>
-                    <TableHead className="min-w-[120px] text-right">Amount (INR)</TableHead>
-                    <TableHead className="min-w-[120px]">Source</TableHead>
-                    <TableHead className="min-w-[150px]">UTR / Ref</TableHead>
-                    <TableHead className="min-w-[120px]">Status</TableHead>
-                    <TableHead className="min-w-[180px]">Matched Student</TableHead>
-                    <TableHead className="w-[80px] text-right">Action</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {payments.map((p) => {
-                    const confirmedMatch = p.matches?.find((m) => m.status === 'confirmed')
-                    const isSelected = selectedIds.has(p.id)
-                    return (
-                      <TableRow key={p.id} data-state={isSelected ? 'selected' : undefined} className={cn('transition-colors hover:bg-muted/40', isSelected ? 'bg-primary/5' : 'even:bg-muted/20')}>
-                        <TableCell>
-                          <Checkbox
-                            checked={isSelected}
-                            onCheckedChange={() => toggleOne(p.id)}
-                            aria-label={`Select payment ${p.utr || p.id}`}
-                          />
-                        </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">
-                          {fmtDateTime(p.paidAt)}
-                        </TableCell>
-                        <TableCell>
-                          <div className="font-medium truncate max-w-[180px]">
-                            {p.payerName || 'Unknown payer'}
-                          </div>
-                          {p.payerPhone && (
-                            <div className="text-xs text-muted-foreground font-mono">{p.payerPhone}</div>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right font-semibold tabular-nums">
-                          {inr(p.amount)}
-                        </TableCell>
-                        <TableCell>
-                          <Badge variant="outline" className="capitalize text-xs gap-1">
-                            <SourceIcon type={p.source?.type || p.type} />
-                            {p.source?.label || p.type}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="font-mono text-xs text-muted-foreground">
-                          <span className="block truncate max-w-[140px]">
-                            {p.utr || p.reference || '—'}
-                          </span>
-                        </TableCell>
-                        <TableCell><StatusBadge status={p.status} /></TableCell>
-                        <TableCell>
-                          {confirmedMatch ? (
-                            <div className="text-sm">
-                              <div className="font-medium truncate max-w-[170px]">
-                                {confirmedMatch.student.name}
-                              </div>
-                              <div className="text-xs text-muted-foreground font-mono">
-                                {confirmedMatch.student.studentCode}
-                              </div>
+        <div className="rounded-lg border bg-card overflow-hidden">
+          <div className="max-h-[calc(100vh-260px)] overflow-auto custom-scroll">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/40 sticky top-0 z-10 hover:bg-muted/40">
+                  <TableHead className="w-[40px] h-9">
+                    <Checkbox
+                      checked={allSelected ? true : someSelected ? 'indeterminate' : false}
+                      onCheckedChange={toggleAll}
+                      aria-label="Select all"
+                    />
+                  </TableHead>
+                  <TableHead className="min-w-[150px] text-[10px] uppercase tracking-wider text-muted-foreground h-9">Paid At</TableHead>
+                  <TableHead className="min-w-[170px] text-[10px] uppercase tracking-wider text-muted-foreground h-9">Payer</TableHead>
+                  <TableHead className="min-w-[120px] text-right text-[10px] uppercase tracking-wider text-muted-foreground h-9">Amount (INR)</TableHead>
+                  <TableHead className="min-w-[120px] text-[10px] uppercase tracking-wider text-muted-foreground h-9">Source</TableHead>
+                  <TableHead className="min-w-[150px] text-[10px] uppercase tracking-wider text-muted-foreground h-9">UTR / Ref</TableHead>
+                  <TableHead className="min-w-[120px] text-[10px] uppercase tracking-wider text-muted-foreground h-9">Status</TableHead>
+                  <TableHead className="min-w-[180px] text-[10px] uppercase tracking-wider text-muted-foreground h-9">Matched Student</TableHead>
+                  <TableHead className="w-[80px] text-right text-[10px] uppercase tracking-wider text-muted-foreground h-9">Action</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {payments.map((p) => {
+                  const confirmedMatch = p.matches?.find((m) => m.status === 'confirmed')
+                  const isSelected = selectedIds.has(p.id)
+                  return (
+                    <TableRow key={p.id} data-state={isSelected ? 'selected' : undefined} className={cn('text-[13px] transition-colors hover:bg-muted/30', isSelected ? 'bg-primary/5' : 'even:bg-muted/20')}>
+                      <TableCell className="py-2">
+                        <Checkbox
+                          checked={isSelected}
+                          onCheckedChange={() => toggleOne(p.id)}
+                          aria-label={`Select payment ${p.utr || p.id}`}
+                        />
+                      </TableCell>
+                      <TableCell className="py-2 text-muted-foreground tabular-nums">
+                        {fmtDateTime(p.paidAt)}
+                      </TableCell>
+                      <TableCell className="py-2">
+                        <div className="font-medium truncate max-w-[180px]">
+                          {p.payerName || 'Unknown payer'}
+                        </div>
+                        {p.payerPhone && (
+                          <div className="text-[11px] text-muted-foreground font-mono tabular-nums">{p.payerPhone}</div>
+                        )}
+                      </TableCell>
+                      <TableCell className="py-2 text-right font-semibold">
+                        <span className="tabular-nums">{inr(p.amount)}</span>
+                      </TableCell>
+                      <TableCell className="py-2">
+                        <Badge variant="outline" className="capitalize text-[11px] gap-1 h-5 px-1.5">
+                          <SourceIcon type={p.source?.type || p.type} />
+                          {p.source?.label || p.type}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="py-2 font-mono text-[11px] text-muted-foreground tabular-nums">
+                        <span className="block truncate max-w-[140px]">
+                          {p.utr || p.reference || '—'}
+                        </span>
+                      </TableCell>
+                      <TableCell className="py-2"><StatusBadge status={p.status} size="sm" /></TableCell>
+                      <TableCell className="py-2">
+                        {confirmedMatch ? (
+                          <div>
+                            <div className="font-medium truncate max-w-[170px]">
+                              {confirmedMatch.student.name}
                             </div>
-                          ) : (
-                            <span className="text-xs text-muted-foreground">—</span>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="h-7 gap-1 text-xs"
-                            onClick={() => setSelectedId(p.id)}
-                          >
-                            <Eye className="h-3 w-3" /> View
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    )
-                  })}
-                </TableBody>
-              </Table>
-            </div>
-          </CardContent>
-        </Card>
+                            <div className="text-[11px] text-muted-foreground font-mono">
+                              {confirmedMatch.student.studentCode}
+                            </div>
+                          </div>
+                        ) : (
+                          <span className="text-[11px] text-muted-foreground">—</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="py-2 text-right">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 gap-1 text-xs"
+                          onClick={() => setSelectedId(p.id)}
+                        >
+                          <Eye className="h-3 w-3" /> View
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          </div>
+        </div>
       )}
 
       {/* Detail sheet */}
@@ -616,7 +606,7 @@ export function PaymentsView() {
           {(bulkAction === 'add_note' || bulkAction === 'mark_unresolved') && (
             <div className="py-2">
               <Label htmlFor="bulk-note" className="text-xs">Note</Label>
-              <Input id="bulk-note" className="mt-1" placeholder="Enter a note…" value={bulkNote} onChange={(e) => setBulkNote(e.target.value)} />
+              <Input id="bulk-note" className="mt-1 h-8 text-xs" placeholder="Enter a note…" value={bulkNote} onChange={(e) => setBulkNote(e.target.value)} />
             </div>
           )}
           <AlertDialogFooter>
@@ -646,7 +636,7 @@ export function PaymentsView() {
           <div className="space-y-3">
             <div className="space-y-1.5">
               <Label htmlFor="filter-name" className="text-xs">Preset name</Label>
-              <Input id="filter-name" placeholder="e.g. Unmatched UPI this month" value={newFilterName} onChange={(e) => setNewFilterName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') saveCurrentFilter() }} />
+              <Input id="filter-name" className="h-8 text-xs" placeholder="e.g. Unmatched UPI this month" value={newFilterName} onChange={(e) => setNewFilterName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') saveCurrentFilter() }} />
             </div>
             <div className="rounded-md bg-muted/50 p-2.5 text-[11px] text-muted-foreground space-y-0.5">
               <p className="font-medium text-foreground">Current filters:</p>
@@ -655,13 +645,13 @@ export function PaymentsView() {
               {filters.search && <p>Search: "{filters.search}"</p>}
               {filters.dateFrom && <p>From: {filters.dateFrom}</p>}
               {filters.dateTo && <p>To: {filters.dateTo}</p>}
-              {filters.minAmount && <p>Min: ₹{filters.minAmount}</p>}
-              {filters.maxAmount && <p>Max: ₹{filters.maxAmount}</p>}
+              {filters.minAmount && <p>Min: <span className="tabular-nums">₹{filters.minAmount}</span></p>}
+              {filters.maxAmount && <p>Max: <span className="tabular-nums">₹{filters.maxAmount}</span></p>}
             </div>
           </div>
           <DialogFooter>
-            <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
-            <Button onClick={saveCurrentFilter} disabled={!newFilterName.trim()}>Save preset</Button>
+            <DialogClose asChild><Button variant="outline" size="sm" className="h-8 text-xs">Cancel</Button></DialogClose>
+            <Button onClick={saveCurrentFilter} disabled={!newFilterName.trim()} size="sm" className="h-8 text-xs">Save preset</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -687,9 +677,9 @@ function StatChip({
     slate: 'border-slate-200 bg-slate-50 text-slate-700',
   }
   return (
-    <div className={cn('inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium', colors[color])}>
-      <span className="uppercase tracking-wide opacity-70">{label}</span>
-      <span className="font-bold tabular-nums">{value}</span>
+    <div className={cn('inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs', colors[color])}>
+      <span className="text-[10px] uppercase tracking-wide opacity-70">{label}</span>
+      <span className="font-semibold tabular-nums">{value}</span>
     </div>
   )
 }
@@ -717,10 +707,8 @@ function PaymentDetailSheet({
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-     
     if (!paymentId) { setData(null); setError(null); return }
     setLoading(true); setError(null); setData(null)
-     
     api<PaymentDetail>(`/api/payments/${paymentId}`)
       .then(setData)
       .catch((e) => setError(e.message))
@@ -729,7 +717,7 @@ function PaymentDetailSheet({
 
   return (
     <Sheet open={!!paymentId} onOpenChange={(o) => { if (!o) onClose() }}>
-      <SheetContent side="right" className="w-full sm:max-w-lg gap-0 flex flex-col">
+      <SheetContent side="right" className="w-full sm:max-w-lg gap-0 flex flex-col p-0">
         <SheetHeader className="p-4 border-b shrink-0">
           <div className="flex items-center justify-between gap-2">
             <SheetTitle className="text-base flex items-center gap-2">
@@ -746,11 +734,11 @@ function PaymentDetailSheet({
               </Button>
             )}
           </div>
-          <SheetDescription>
+          <SheetDescription className="text-xs">
             Full record — verify against bank statement before confirming matches.
           </SheetDescription>
         </SheetHeader>
-        <div className="flex-1 min-h-0 overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-muted-foreground/30 [&::-webkit-scrollbar-track]:bg-transparent">
+        <div className="flex-1 min-h-0 overflow-y-auto custom-scroll">
           {!paymentId ? null : loading ? (
             <div className="p-4"><LoadingState rows={6} /></div>
           ) : error ? (
@@ -771,22 +759,22 @@ function PaymentDetailContent({ data }: { data: PaymentDetail }) {
   const screenshot = p.screenshots?.[0]
 
   return (
-    <div className="space-y-4 p-4">
+    <div className="divide-y">
       {/* Header summary */}
-      <div className="rounded-lg border p-3 space-y-2">
+      <section className="px-4 py-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="font-semibold truncate">{p.payerName || 'Unknown payer'}</p>
-            <p className="text-xs text-muted-foreground">{fmtDateTime(p.paidAt)}</p>
+            <p className="text-sm font-semibold truncate">{p.payerName || 'Unknown payer'}</p>
+            <p className="text-[11px] text-muted-foreground tabular-nums mt-0.5">{fmtDateTime(p.paidAt)}</p>
           </div>
-          <StatusBadge status={p.status} />
+          <StatusBadge status={p.status} size="sm" />
         </div>
-        <p className="text-2xl font-bold tabular-nums">{inr(p.amount)}</p>
-      </div>
+        <p className="text-2xl font-semibold tabular-nums mt-2">{inr(p.amount)}</p>
+      </section>
 
-      {/* All fields */}
+      {/* Payment Record */}
       <Section icon={Hash} title="Payment Record">
-        <div className="rounded-md border divide-y">
+        <div className="space-y-px">
           <DetailRow label="Source" value={p.source?.label || p.type} />
           <DetailRow label="Type" value={<span className="capitalize">{p.type}</span>} />
           <DetailRow label="UTR" value={p.utr || '—'} mono />
@@ -818,11 +806,11 @@ function PaymentDetailContent({ data }: { data: PaymentDetail }) {
               {screenshot.extracted.map((f) => (
                 <div
                   key={f.id}
-                  className="flex items-center justify-between gap-2 rounded border p-2 text-xs"
+                  className="flex items-center justify-between gap-2 rounded-md border p-2 text-xs"
                 >
                   <div className="min-w-0">
                     <p className="text-muted-foreground capitalize">{f.field}</p>
-                    <p className="font-medium truncate">{f.value}</p>
+                    <p className="font-medium truncate font-mono">{f.value}</p>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <ConfidencePill score={Math.round(f.confidence * 100)} />
@@ -836,7 +824,7 @@ function PaymentDetailContent({ data }: { data: PaymentDetail }) {
               ))}
             </div>
           ) : (
-            <p className="text-xs text-muted-foreground">No fields extracted yet.</p>
+            <p className="text-[11px] text-muted-foreground">No fields extracted yet.</p>
           )}
         </Section>
       )}
@@ -846,14 +834,14 @@ function PaymentDetailContent({ data }: { data: PaymentDetail }) {
         <Section icon={ShieldCheck} title="Fee Allocations">
           <div className="space-y-1.5">
             {allocations.map((a) => (
-              <div key={a.id} className="rounded border p-2 text-xs space-y-1">
+              <div key={a.id} className="rounded-md border p-2 text-xs space-y-1">
                 <div className="flex items-center justify-between gap-2">
                   <p className="font-medium truncate">{a.feeInstance.description}</p>
                   <span className="font-semibold tabular-nums">{inr(a.amount)}</span>
                 </div>
                 <div className="flex items-center justify-between gap-2 text-muted-foreground">
-                  <span>Due {fmtDate(a.feeInstance.dueDate)} · {inr(a.feeInstance.amount)}</span>
-                  <StatusBadge status={a.feeInstance.status} />
+                  <span className="tabular-nums">Due {fmtDate(a.feeInstance.dueDate)} · {inr(a.feeInstance.amount)}</span>
+                  <StatusBadge status={a.feeInstance.status} size="sm" />
                 </div>
               </div>
             ))}
@@ -867,13 +855,13 @@ function PaymentDetailContent({ data }: { data: PaymentDetail }) {
           <div className="rounded-md border p-2.5 text-sm space-y-1">
             <div className="flex items-center justify-between gap-2">
               <span className="font-medium">{confirmedMatch.student.name}</span>
-              <code className="text-xs text-muted-foreground">{confirmedMatch.student.studentCode}</code>
+              <code className="text-[11px] text-muted-foreground font-mono">{confirmedMatch.student.studentCode}</code>
             </div>
             {confirmedMatch.student.batch && (
-              <p className="text-xs text-muted-foreground">Batch: {confirmedMatch.student.batch.name}</p>
+              <p className="text-[11px] text-muted-foreground">Batch: {confirmedMatch.student.batch.name}</p>
             )}
             {confirmedMatch.student.branch && (
-              <p className="text-xs text-muted-foreground">Branch: {confirmedMatch.student.branch.name}</p>
+              <p className="text-[11px] text-muted-foreground">Branch: {confirmedMatch.student.branch.name}</p>
             )}
           </div>
         </Section>
@@ -887,7 +875,7 @@ function PaymentDetailContent({ data }: { data: PaymentDetail }) {
               <div key={ex.id} className="rounded-md border border-amber-200 bg-amber-50/50 p-2.5 text-xs">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium capitalize">{ex.type.replace(/_/g, ' ')}</span>
-                  <StatusBadge status={ex.severity} />
+                  <StatusBadge status={ex.severity} size="sm" />
                 </div>
                 {ex.suggestedAction && (
                   <p className="text-muted-foreground mt-1">{ex.suggestedAction}</p>
@@ -901,7 +889,7 @@ function PaymentDetailContent({ data }: { data: PaymentDetail }) {
       {/* Notes */}
       {p.notes && (
         <Section icon={FileWarning} title="Notes">
-          <p className="text-sm rounded-md bg-muted p-2.5 whitespace-pre-wrap">{p.notes}</p>
+          <p className="text-xs rounded-md bg-muted p-2.5 whitespace-pre-wrap">{p.notes}</p>
         </Section>
       )}
 
@@ -941,7 +929,7 @@ function PaymentTimelineSimple({ paymentId }: { paymentId: string }) {
   }, [paymentId])
 
   if (loading) return <div className="space-y-1.5">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-8 rounded bg-muted animate-pulse" />)}</div>
-  if (events.length === 0) return <p className="text-xs text-muted-foreground">No events recorded.</p>
+  if (events.length === 0) return <p className="text-[11px] text-muted-foreground">No events recorded.</p>
 
   const getSevColor = (sev?: string) => {
     switch (sev) {
@@ -953,76 +941,20 @@ function PaymentTimelineSimple({ paymentId }: { paymentId: string }) {
   }
 
   return (
-    <div className="relative border-l-2 border-muted ml-2 pl-4 space-y-2.5 max-h-60 overflow-y-auto pr-1">
+    <div className="relative border-l-2 border-muted ml-2 pl-4 space-y-2.5 max-h-60 overflow-y-auto pr-1 custom-scroll">
       {events.map(e => (
         <div key={e.id} className="relative">
           <div className={`absolute -left-[21px] top-1 h-3 w-3 rounded-full ring-2 ring-background ${getSevColor(e.severity)}`} />
           <div className="rounded-md border p-2 text-xs hover:bg-muted/30 transition-colors">
             <div className="flex items-center justify-between gap-2">
               <span className="font-medium">{e.title}</span>
-              <span className="text-[10px] text-muted-foreground">{new Date(e.timestamp).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+              <span className="text-[10px] text-muted-foreground tabular-nums">{new Date(e.timestamp).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
             </div>
             {e.description && <p className="text-muted-foreground mt-0.5 truncate">{e.description}</p>}
             {e.actor && <p className="text-[10px] text-muted-foreground mt-0.5">by {e.actor}</p>}
           </div>
         </div>
       ))}
-    </div>
-  )
-}
-
-function PaymentTimeline({ paymentId }: { paymentId: string }) {
-  const [events, setEvents] = useState<TimelineEvent[]>([])
-  const [loading, setLoading] = useState(true)
-
-  useEffect(() => {
-    setLoading(true)
-    api<{ events: TimelineEvent[] }>(`/api/payments/${paymentId}/timeline`)
-      .then(d => setEvents(d.events))
-      .catch(() => {})
-      .finally(() => setLoading(false))
-  }, [paymentId])
-
-  if (loading) return <div className="space-y-1.5">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-8 rounded bg-muted animate-pulse" />)}</div>
-  if (events.length === 0) return <p className="text-xs text-muted-foreground">No events recorded.</p>
-
-  const getSevColor = (sev?: string) => {
-    switch (sev) {
-      case 'success': return 'bg-emerald-500'
-      case 'warning': return 'bg-amber-500'
-      case 'error': return 'bg-red-500'
-      default: return 'bg-blue-500'
-    }
-  }
-  const getSevIcon = (sev?: string) => {
-    switch (sev) {
-      case 'success': return CheckCircle2
-      case 'warning': return AlertTriangle
-      case 'error': return XCircle
-      default: return Clock
-    }
-  }
-
-  return (
-    <div className="relative border-l-2 border-muted ml-2 pl-4 space-y-3 max-h-72 overflow-y-auto pr-1">
-      {events.map(e => {
-        const Icon = getSevIcon(e.severity)
-        return (
-          <div key={e.id} className="relative">
-            <div className={`absolute -left-[21px] top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full ring-2 ring-background ${getSevColor(e.severity)}`}>
-              <Icon className="h-2 w-2 text-white" />
-            </div>
-            <div className="rounded-md border p-2 text-xs hover:bg-muted/30 transition-colors">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-medium">{e.title}</span>
-                <span className="text-[10px] text-muted-foreground">{new Date(e.timestamp).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
-              </div>
-              {e.description && <p className="text-muted-foreground mt-0.5 truncate">{e.description}</p>}
-              {e.actor && <p className="text-[10px] text-muted-foreground mt-0.5">by {e.actor}</p>}
-            </div>
-          </div>
-        )
-      })}
     </div>
   )
 }
@@ -1035,12 +967,12 @@ function Section({
   children: React.ReactNode
 }) {
   return (
-    <div>
-      <h4 className="text-xs font-semibold uppercase text-muted-foreground mb-2 flex items-center gap-1.5">
+    <section className="px-4 py-3">
+      <h4 className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
         <Icon className="h-3.5 w-3.5" /> {title}
       </h4>
       {children}
-    </div>
+    </section>
   )
 }
 
@@ -1052,9 +984,9 @@ function DetailRow({
   mono?: boolean
 }) {
   return (
-    <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-sm">
+    <div className="flex items-center justify-between gap-2 py-1 text-[13px]">
       <span className="text-xs text-muted-foreground">{label}</span>
-      <span className={cn('font-medium text-right truncate', mono && 'font-mono text-xs')}>{value}</span>
+      <span className={cn('font-medium text-right truncate tabular-nums', mono && 'font-mono text-[11px]')}>{value}</span>
     </div>
   )
 }

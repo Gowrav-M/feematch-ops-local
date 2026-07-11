@@ -3,8 +3,7 @@ import { useEffect, useState, useMemo, useCallback } from 'react'
 import { api, inr, fmtDate } from '@/lib/api'
 import { KpiCard } from '@/components/shared/kpi-card'
 import { StatusBadge } from '@/components/shared/status-badge'
-import { EmptyState, LoadingState, ErrorState, CardSkeleton, TableSkeleton } from '@/components/shared/states'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { EmptyState, ErrorState, CardSkeleton, TableSkeleton } from '@/components/shared/states'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -70,6 +69,8 @@ const FREQUENCIES = [
 
 type ActionKind = 'waiver' | 'refund' | 'late_fee'
 
+const TH = 'text-[10px] uppercase tracking-wider text-muted-foreground font-medium'
+
 export function FeeLedgerView() {
   const [tab, setTab] = useState<'instances' | 'plans'>('instances')
   const [instances, setInstances] = useState<FeeInstance[]>([])
@@ -118,11 +119,11 @@ export function FeeLedgerView() {
   if (loading && instances.length === 0 && plans.length === 0) return (
     <div className="space-y-6">
       <div>
-        <div className="h-7 w-40 rounded-md bg-muted/60 animate-pulse mb-2" />
-        <div className="h-4 w-72 rounded-md bg-muted/40 animate-pulse" />
+        <div className="h-6 w-32 rounded bg-muted/60 animate-pulse mb-1.5" />
+        <div className="h-3.5 w-64 rounded bg-muted/40 animate-pulse" />
       </div>
       <CardSkeleton count={4} />
-      <div className="rounded-lg border p-4">
+      <div className="rounded-lg border bg-card p-4">
         <div className="h-9 w-full rounded bg-muted/40 animate-pulse mb-4" />
         <TableSkeleton rows={6} cols={7} />
       </div>
@@ -132,20 +133,26 @@ export function FeeLedgerView() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
+      {/* Page header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Fee Ledger</h1>
-          <p className="text-sm text-muted-foreground">Fee plans, instances, discounts, waivers, refunds.</p>
+          <h1 className="text-lg font-semibold tracking-tight">Fee Ledger</h1>
+          <p className="text-xs text-muted-foreground mt-0.5">Fee plans, instances, discounts, waivers, refunds.</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={load} className="gap-2"><RefreshCw className="h-3.5 w-3.5" /> Refresh</Button>
-          <Button variant="outline" size="sm" className="gap-2" onClick={() => setPlanDialogOpen(true)}><FileText className="h-3.5 w-3.5" /> New Fee Plan</Button>
-          <Button size="sm" className="gap-2" onClick={() => setInstanceDialogOpen(true)}><BookPlus className="h-3.5 w-3.5" /> Add Fee Instance</Button>
+          <Button variant="outline" size="sm" onClick={load} className="h-8 text-xs gap-1.5">
+            <RefreshCw className="h-3.5 w-3.5" /> Refresh
+          </Button>
+          <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5" onClick={() => setPlanDialogOpen(true)}>
+            <FileText className="h-3.5 w-3.5" /> New Fee Plan
+          </Button>
+          <Button size="sm" className="h-8 text-xs gap-1.5" onClick={() => setInstanceDialogOpen(true)}>
+            <BookPlus className="h-3.5 w-3.5" /> Add Fee Instance
+          </Button>
         </div>
       </div>
 
-      {/* KPIs */}
+      {/* KPIs — flat, scannable */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <KpiCard label="Total Due" value={inr(kpis.totalDue)} icon={Wallet} accent="default" hint={`${instances.length} instances`} />
         <KpiCard label="Total Collected" value={inr(kpis.collected)} icon={CheckCircle2} accent="emerald" />
@@ -154,12 +161,18 @@ export function FeeLedgerView() {
       </div>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as 'instances' | 'plans')}>
-        <TabsList>
-          <TabsTrigger value="instances" className="gap-1.5"><Receipt className="h-3.5 w-3.5" /> Fee Instances ({instances.length})</TabsTrigger>
-          <TabsTrigger value="plans" className="gap-1.5"><FileText className="h-3.5 w-3.5" /> Fee Plans ({plans.length})</TabsTrigger>
+        <TabsList className="h-8 p-0.5 bg-muted/50">
+          <TabsTrigger value="instances" className="text-xs gap-1.5 h-7 px-3 data-[state=active]:shadow-none">
+            <Receipt className="h-3.5 w-3.5" /> Fee Instances
+            <span className="tabular-nums text-muted-foreground">{instances.length}</span>
+          </TabsTrigger>
+          <TabsTrigger value="plans" className="text-xs gap-1.5 h-7 px-3 data-[state=active]:shadow-none">
+            <FileText className="h-3.5 w-3.5" /> Fee Plans
+            <span className="tabular-nums text-muted-foreground">{plans.length}</span>
+          </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="instances" className="mt-4">
+        <TabsContent value="instances" className="mt-3">
           <InstancesTab
             instances={filtered}
             statusFilter={statusFilter}
@@ -170,7 +183,7 @@ export function FeeLedgerView() {
           />
         </TabsContent>
 
-        <TabsContent value="plans" className="mt-4">
+        <TabsContent value="plans" className="mt-3">
           <PlansTab plans={plans} />
         </TabsContent>
       </Tabs>
@@ -215,20 +228,21 @@ function InstancesTab({ instances, statusFilter, setStatusFilter, search, setSea
   const hasDateFilter = !!(dateFrom || dateTo)
 
   return (
-    <Card>
-      <CardHeader className="pb-3">
+    <div className="rounded-lg border bg-card">
+      {/* Filter bar */}
+      <div className="px-4 py-3 border-b">
         <div className="flex flex-col sm:flex-row sm:items-center gap-2">
           <div className="relative flex-1">
             <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
             <Input
               placeholder="Search by student name or code…"
-              className="h-9 pl-8 text-sm"
+              className="h-8 pl-8 text-xs"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="h-9 w-full sm:w-44 text-sm"><SelectValue placeholder="Status" /></SelectTrigger>
+            <SelectTrigger className="h-8 w-full sm:w-40 text-xs"><SelectValue placeholder="Status" /></SelectTrigger>
             <SelectContent>
               {STATUS_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
             </SelectContent>
@@ -236,7 +250,7 @@ function InstancesTab({ instances, statusFilter, setStatusFilter, search, setSea
           <Button
             variant={showDateFilter || hasDateFilter ? 'default' : 'outline'}
             size="sm"
-            className="h-9 gap-1.5"
+            className="h-8 text-xs gap-1.5"
             onClick={() => setShowDateFilter(s => !s)}
           >
             <CalendarClock className="h-3.5 w-3.5" />
@@ -248,11 +262,11 @@ function InstancesTab({ instances, statusFilter, setStatusFilter, search, setSea
           <div className="mt-3 pt-3 border-t grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
             <div className="space-y-1">
               <Label className="text-[11px] text-muted-foreground">Due from</Label>
-              <Input type="date" className="h-8 text-sm" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+              <Input type="date" className="h-8 text-xs" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
             </div>
             <div className="space-y-1">
               <Label className="text-[11px] text-muted-foreground">Due to</Label>
-              <Input type="date" className="h-8 text-sm" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+              <Input type="date" className="h-8 text-xs" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
             </div>
             {hasDateFilter && (
               <Button variant="ghost" size="sm" className="h-8 text-xs gap-1" onClick={() => { setDateFrom(''); setDateTo('') }}>
@@ -261,93 +275,93 @@ function InstancesTab({ instances, statusFilter, setStatusFilter, search, setSea
             )}
           </div>
         )}
-      </CardHeader>
-      <CardContent className="p-0">
-        {dateFiltered.length === 0 ? (
-          <EmptyState
-            icon={Receipt}
-            title="No fee instances"
-            description="No fee instances match these filters. Use “Add Fee Instance” to create one."
-          />
-        ) : (
-          <div className="border-t max-h-[calc(100vh-440px)] min-h-[260px] overflow-auto custom-scroll">
-            <Table>
-              <TableHeader className="sticky top-0 bg-card z-10">
-                <TableRow>
-                  <TableHead>Student</TableHead>
-                  <TableHead>Description</TableHead>
-                  <TableHead className="text-right">Amount</TableHead>
-                  <TableHead className="text-right">Paid</TableHead>
-                  <TableHead className="text-right">Disc./Waiver</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Due Date</TableHead>
-                  <TableHead className="w-10"></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {dateFiltered.map(fi => {
-                  const discWaiver = fi.discount + fi.scholarship + fi.waiver
-                  return (
-                    <TableRow key={fi.id} className="transition-colors hover:bg-muted/40 even:bg-muted/20">
-                      <TableCell>
-                        <div className="min-w-0">
-                          <p className="font-medium text-sm truncate">{fi.student?.name || '—'}</p>
-                          <p className="text-xs text-muted-foreground font-mono">{fi.student?.studentCode || ''}</p>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <p className="text-sm truncate max-w-[180px]">{fi.description}</p>
-                        {fi.feePlan && <p className="text-xs text-muted-foreground truncate max-w-[180px]">{fi.feePlan.name}</p>}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums text-sm">{inr(fi.amount)}</TableCell>
-                      <TableCell className="text-right tabular-nums text-sm">
-                        {fi.paidAmount > 0
-                          ? <span className="text-emerald-700 font-medium">{inr(fi.paidAmount)}</span>
-                          : <span className="text-muted-foreground">—</span>}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums text-sm">
-                        {discWaiver > 0
-                          ? <span className="text-amber-700">{inr(discWaiver)}</span>
-                          : <span className="text-muted-foreground">—</span>}
-                      </TableCell>
-                      <TableCell><StatusBadge status={fi.status} /></TableCell>
-                      <TableCell className="text-sm">
-                        <div className="flex items-center gap-1.5">
-                          <CalendarClock className="h-3 w-3 text-muted-foreground" />
-                          <span>{fmtDate(fi.dueDate)}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="sm" className="h-7 w-7 p-0" aria-label="Fee actions">
-                              <MoreVertical className="h-4 w-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-44">
-                            <DropdownMenuLabel className="text-xs">Fee actions</DropdownMenuLabel>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem onClick={() => onAction(fi, 'waiver')} className="gap-2 text-amber-700 focus:text-amber-700">
-                              <Ban className="h-3.5 w-3.5" /> Apply waiver
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => onAction(fi, 'refund')} className="gap-2 text-pink-700 focus:text-pink-700">
-                              <RotateCcw className="h-3.5 w-3.5" /> Record refund
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => onAction(fi, 'late_fee')} className="gap-2 text-red-700 focus:text-red-700">
-                              <TrendingUp className="h-3.5 w-3.5" /> Add late fee
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+      </div>
+
+      {/* Table */}
+      {dateFiltered.length === 0 ? (
+        <EmptyState
+          icon={Receipt}
+          title="No fee instances"
+          description="No fee instances match these filters. Use “Add Fee Instance” to create one."
+        />
+      ) : (
+        <div className="max-h-[calc(100vh-440px)] min-h-[260px] overflow-auto custom-scroll">
+          <Table>
+            <TableHeader className="sticky top-0 bg-card z-10 border-b">
+              <TableRow className="hover:bg-transparent">
+                <TableHead className={TH}>Student</TableHead>
+                <TableHead className={TH}>Description</TableHead>
+                <TableHead className={cn(TH, 'text-right')}>Amount</TableHead>
+                <TableHead className={cn(TH, 'text-right')}>Paid</TableHead>
+                <TableHead className={cn(TH, 'text-right')}>Disc./Waiver</TableHead>
+                <TableHead className={TH}>Status</TableHead>
+                <TableHead className={TH}>Due Date</TableHead>
+                <TableHead className="w-10"></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {dateFiltered.map(fi => {
+                const discWaiver = fi.discount + fi.scholarship + fi.waiver
+                return (
+                  <TableRow key={fi.id} className="hover:bg-muted/30 transition-colors">
+                    <TableCell className="text-[13px]">
+                      <div className="min-w-0">
+                        <p className="font-medium truncate">{fi.student?.name || '—'}</p>
+                        <p className="text-xs text-muted-foreground font-mono">{fi.student?.studentCode || ''}</p>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-[13px]">
+                      <p className="truncate max-w-[180px]">{fi.description}</p>
+                      {fi.feePlan && <p className="text-xs text-muted-foreground truncate max-w-[180px]">{fi.feePlan.name}</p>}
+                    </TableCell>
+                    <TableCell className="text-[13px] text-right tabular-nums">{inr(fi.amount)}</TableCell>
+                    <TableCell className="text-[13px] text-right tabular-nums">
+                      {fi.paidAmount > 0
+                        ? <span className="text-emerald-700 font-medium">{inr(fi.paidAmount)}</span>
+                        : <span className="text-muted-foreground">—</span>}
+                    </TableCell>
+                    <TableCell className="text-[13px] text-right tabular-nums">
+                      {discWaiver > 0
+                        ? <span className="text-amber-700">{inr(discWaiver)}</span>
+                        : <span className="text-muted-foreground">—</span>}
+                    </TableCell>
+                    <TableCell><StatusBadge status={fi.status} size="sm" /></TableCell>
+                    <TableCell className="text-[13px] text-muted-foreground">
+                      <div className="flex items-center gap-1.5">
+                        <CalendarClock className="h-3 w-3" />
+                        <span>{fmtDate(fi.dueDate)}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0" aria-label="Fee actions">
+                            <MoreVertical className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-44">
+                          <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground">Fee actions</DropdownMenuLabel>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem onClick={() => onAction(fi, 'waiver')} className="gap-2 text-xs text-amber-700 focus:text-amber-700">
+                            <Ban className="h-3.5 w-3.5" /> Apply waiver
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => onAction(fi, 'refund')} className="gap-2 text-xs text-pink-700 focus:text-pink-700">
+                            <RotateCcw className="h-3.5 w-3.5" /> Record refund
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => onAction(fi, 'late_fee')} className="gap-2 text-xs text-red-700 focus:text-red-700">
+                            <TrendingUp className="h-3.5 w-3.5" /> Add late fee
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -356,52 +370,48 @@ function InstancesTab({ instances, statusFilter, setStatusFilter, search, setSea
 function PlansTab({ plans }: { plans: FeePlan[] }) {
   if (plans.length === 0) {
     return (
-      <Card>
-        <CardContent>
-          <EmptyState icon={FileText} title="No fee plans" description="Create a fee plan to define recurring charges like monthly tuition or one-time exam fees." />
-        </CardContent>
-      </Card>
+      <div className="rounded-lg border bg-card">
+        <EmptyState icon={FileText} title="No fee plans" description="Create a fee plan to define recurring charges like monthly tuition or one-time exam fees." />
+      </div>
     )
   }
   return (
-    <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="text-base">Fee Plans</CardTitle>
-        <CardDescription className="text-xs">Reusable charge templates — frequency, amount, active state.</CardDescription>
-      </CardHeader>
-      <CardContent className="p-0">
-        <div className="border-t max-h-[calc(100vh-440px)] min-h-[200px] overflow-auto">
-          <Table>
-            <TableHeader className="sticky top-0 bg-card z-10">
-              <TableRow>
-                <TableHead>Name</TableHead>
-                <TableHead>Frequency</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
-                <TableHead>State</TableHead>
-                <TableHead>Created</TableHead>
+    <div className="rounded-lg border bg-card">
+      <div className="px-4 py-3 border-b">
+        <h2 className="text-sm font-medium">Fee Plans</h2>
+        <p className="text-[11px] text-muted-foreground mt-0.5">Reusable charge templates — frequency, amount, active state.</p>
+      </div>
+      <div className="max-h-[calc(100vh-440px)] min-h-[200px] overflow-auto">
+        <Table>
+          <TableHeader className="sticky top-0 bg-card z-10 border-b">
+            <TableRow className="hover:bg-transparent">
+              <TableHead className={TH}>Name</TableHead>
+              <TableHead className={TH}>Frequency</TableHead>
+              <TableHead className={cn(TH, 'text-right')}>Amount</TableHead>
+              <TableHead className={TH}>State</TableHead>
+              <TableHead className={TH}>Created</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {plans.map(p => (
+              <TableRow key={p.id} className="hover:bg-muted/30 transition-colors">
+                <TableCell className="text-[13px] font-medium">{p.name}</TableCell>
+                <TableCell className="text-[13px]">
+                  <Badge variant="outline" className="capitalize text-[10px] px-1.5 py-0 h-5 font-medium">{p.frequency.replace(/_/g, ' ')}</Badge>
+                </TableCell>
+                <TableCell className="text-[13px] text-right tabular-nums">{inr(p.amount)}</TableCell>
+                <TableCell className="text-[13px]">
+                  {p.active
+                    ? <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] px-1.5 py-0 h-5 capitalize">active</Badge>
+                    : <Badge variant="outline" className="bg-slate-100 text-slate-600 border-slate-200 text-[10px] px-1.5 py-0 h-5 capitalize">inactive</Badge>}
+                </TableCell>
+                <TableCell className="text-xs text-muted-foreground tabular-nums">{fmtDate(p.createdAt)}</TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {plans.map(p => (
-                <TableRow key={p.id}>
-                  <TableCell className="font-medium text-sm">{p.name}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline" className="capitalize">{p.frequency.replace(/_/g, ' ')}</Badge>
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums text-sm">{inr(p.amount)}</TableCell>
-                  <TableCell>
-                    {p.active
-                      ? <Badge variant="outline" className="bg-emerald-100 text-emerald-800 border-emerald-200">active</Badge>
-                      : <Badge variant="outline" className="bg-slate-100 text-slate-700 border-slate-200">inactive</Badge>}
-                  </TableCell>
-                  <TableCell className="text-xs text-muted-foreground">{fmtDate(p.createdAt)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      </CardContent>
-    </Card>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </div>
   )
 }
 
@@ -436,36 +446,38 @@ function NewPlanDialog({ open, onOpenChange, onDone }: {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><FileText className="h-4 w-4" /> New Fee Plan</DialogTitle>
-          <DialogDescription className="text-xs">Define a reusable charge template that can generate fee instances.</DialogDescription>
-        </DialogHeader>
-        <div className="space-y-3 py-1">
-          <div>
+      <DialogContent className="max-w-md p-0 gap-0">
+        <div className="px-5 py-4 border-b">
+          <DialogTitle className="flex items-center gap-2 text-sm font-semibold">
+            <FileText className="h-4 w-4" /> New Fee Plan
+          </DialogTitle>
+          <DialogDescription className="text-xs mt-1">Define a reusable charge template that can generate fee instances.</DialogDescription>
+        </div>
+        <div className="px-5 py-4 space-y-3">
+          <div className="space-y-1.5">
             <Label className="text-xs">Plan name *</Label>
-            <Input className="h-9" placeholder="e.g. Monthly Tuition — Batch A" value={name} onChange={(e) => setName(e.target.value)} />
+            <Input className="h-8 text-sm" placeholder="e.g. Monthly Tuition — Batch A" value={name} onChange={(e) => setName(e.target.value)} />
           </div>
-          <div>
+          <div className="space-y-1.5">
             <Label className="text-xs">Frequency *</Label>
             <Select value={frequency} onValueChange={setFrequency}>
-              <SelectTrigger className="h-9 text-sm"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {FREQUENCIES.map(f => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
-          <div>
+          <div className="space-y-1.5">
             <Label className="text-xs">Amount (₹) *</Label>
-            <Input type="number" className="h-9" placeholder="15000" value={amount} onChange={(e) => setAmount(e.target.value)} />
+            <Input type="number" className="h-8 text-sm tabular-nums" placeholder="15000" value={amount} onChange={(e) => setAmount(e.target.value)} />
           </div>
         </div>
-        <DialogFooter>
-          <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
-          <Button onClick={submit} disabled={saving} className="gap-1.5">
+        <div className="px-5 py-3 border-t flex items-center justify-end gap-2 bg-muted/20">
+          <DialogClose asChild><Button variant="outline" size="sm" className="h-8 text-xs">Cancel</Button></DialogClose>
+          <Button onClick={submit} disabled={saving} size="sm" className="h-8 text-xs gap-1.5">
             {saving ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Saving…</> : <>Create plan <ArrowRight className="h-3.5 w-3.5" /></>}
           </Button>
-        </DialogFooter>
+        </div>
       </DialogContent>
     </Dialog>
   )
@@ -522,40 +534,42 @@ function AddInstanceDialog({ open, onOpenChange, students, plans, onDone }: {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2"><BookPlus className="h-4 w-4" /> Add Fee Instance</DialogTitle>
-          <DialogDescription className="text-xs">Create a single chargeable fee line for a student.</DialogDescription>
-        </DialogHeader>
-        <div className="space-y-3 py-1">
-          <div>
+      <DialogContent className="max-w-md p-0 gap-0">
+        <div className="px-5 py-4 border-b">
+          <DialogTitle className="flex items-center gap-2 text-sm font-semibold">
+            <BookPlus className="h-4 w-4" /> Add Fee Instance
+          </DialogTitle>
+          <DialogDescription className="text-xs mt-1">Create a single chargeable fee line for a student.</DialogDescription>
+        </div>
+        <div className="px-5 py-4 space-y-3">
+          <div className="space-y-1.5">
             <Label className="text-xs">Student *</Label>
             <Select value={studentId} onValueChange={setStudentId}>
-              <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="Select student" /></SelectTrigger>
+              <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Select student" /></SelectTrigger>
               <SelectContent>
                 {students.length === 0 && <div className="px-2 py-1.5 text-xs text-muted-foreground">No students — import students first.</div>}
                 {students.map(s => <SelectItem key={s.id} value={s.id}>{s.name} ({s.studentCode})</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
-          <div>
+          <div className="space-y-1.5">
             <Label className="text-xs">Description *</Label>
-            <Input className="h-9" placeholder="e.g. Tuition Fee — April 2025" value={description} onChange={(e) => setDescription(e.target.value)} />
+            <Input className="h-8 text-sm" placeholder="e.g. Tuition Fee — April 2025" value={description} onChange={(e) => setDescription(e.target.value)} />
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div>
+            <div className="space-y-1.5">
               <Label className="text-xs">Amount (₹) *</Label>
-              <Input type="number" className="h-9" placeholder="15000" value={amount} onChange={(e) => setAmount(e.target.value)} />
+              <Input type="number" className="h-8 text-sm tabular-nums" placeholder="15000" value={amount} onChange={(e) => setAmount(e.target.value)} />
             </div>
-            <div>
+            <div className="space-y-1.5">
               <Label className="text-xs">Due date *</Label>
-              <Input type="date" className="h-9" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+              <Input type="date" className="h-8 text-xs" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
             </div>
           </div>
-          <div>
+          <div className="space-y-1.5">
             <Label className="text-xs">Fee plan (optional)</Label>
             <Select value={feePlanId} onValueChange={setFeePlanId}>
-              <SelectTrigger className="h-9 text-sm"><SelectValue placeholder="None" /></SelectTrigger>
+              <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="None" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="__none__">— None —</SelectItem>
                 {plans.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
@@ -563,12 +577,12 @@ function AddInstanceDialog({ open, onOpenChange, students, plans, onDone }: {
             </Select>
           </div>
         </div>
-        <DialogFooter>
-          <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
-          <Button onClick={submit} disabled={saving} className="gap-1.5">
+        <div className="px-5 py-3 border-t flex items-center justify-end gap-2 bg-muted/20">
+          <DialogClose asChild><Button variant="outline" size="sm" className="h-8 text-xs">Cancel</Button></DialogClose>
+          <Button onClick={submit} disabled={saving} size="sm" className="h-8 text-xs gap-1.5">
             {saving ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Saving…</> : <>Create instance <ArrowRight className="h-3.5 w-3.5" /></>}
           </Button>
-        </DialogFooter>
+        </div>
       </DialogContent>
     </Dialog>
   )
@@ -633,37 +647,51 @@ function ActionDialog({ state, onOpenChange, onDone }: {
     finally { setLoading(false) }
   }
 
+  const outstanding = Math.max(0, instance.amount - instance.paidAmount - instance.discount - instance.scholarship - instance.waiver)
+
   return (
     <AlertDialog open={!!state} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle className="flex items-center gap-2">
+      <AlertDialogContent className="p-0 gap-0 max-w-md">
+        <AlertDialogHeader className="px-5 py-4 border-b">
+          <AlertDialogTitle className="flex items-center gap-2 text-sm font-semibold">
             <config.icon className={cn('h-4 w-4', config.accent)} />
             {config.title}
           </AlertDialogTitle>
-          <AlertDialogDescription>{config.description}</AlertDialogDescription>
+          <AlertDialogDescription className="text-xs leading-relaxed">{config.description}</AlertDialogDescription>
         </AlertDialogHeader>
-        <div className="space-y-2 py-1">
-          <Label className="text-xs">{config.label} *</Label>
-          <Input
-            type="number"
-            autoFocus
-            placeholder="0"
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-          />
-          <div className="rounded-md bg-muted/50 p-2 text-xs text-muted-foreground flex flex-wrap gap-x-3 gap-y-1">
-            <span>Original: <b className="text-foreground">{inr(instance.amount)}</b></span>
-            <span>Paid: <b className="text-foreground">{inr(instance.paidAmount)}</b></span>
-            <span>Outstanding: <b className="text-foreground">{inr(Math.max(0, instance.amount - instance.paidAmount - instance.discount - instance.scholarship - instance.waiver))}</b></span>
+        <div className="px-5 py-4 space-y-3">
+          <div className="space-y-1.5">
+            <Label className="text-xs">{config.label} *</Label>
+            <Input
+              type="number"
+              autoFocus
+              placeholder="0"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+              className="h-8 text-sm tabular-nums"
+            />
+          </div>
+          <div className="rounded-md border bg-muted/30 p-2.5 grid grid-cols-3 gap-2">
+            <div>
+              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Original</p>
+              <p className="text-[13px] font-medium tabular-nums mt-0.5">{inr(instance.amount)}</p>
+            </div>
+            <div className="border-l pl-2">
+              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Paid</p>
+              <p className="text-[13px] font-medium tabular-nums mt-0.5">{inr(instance.paidAmount)}</p>
+            </div>
+            <div className="border-l pl-2">
+              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Outstanding</p>
+              <p className="text-[13px] font-medium tabular-nums mt-0.5">{inr(outstanding)}</p>
+            </div>
           </div>
         </div>
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={loading}>Cancel</AlertDialogCancel>
+        <AlertDialogFooter className="px-5 py-3 border-t flex items-center justify-end gap-2 bg-muted/20">
+          <AlertDialogCancel disabled={loading} className="h-8 text-xs">Cancel</AlertDialogCancel>
           <AlertDialogAction
             onClick={(e) => { e.preventDefault(); submit() }}
             disabled={loading}
-            className="gap-1.5"
+            className="h-8 text-xs gap-1.5"
           >
             {loading ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Processing…</> : config.actionLabel}
           </AlertDialogAction>

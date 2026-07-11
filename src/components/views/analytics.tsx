@@ -1,11 +1,10 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { api, inr } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { EmptyState, LoadingState, ErrorState } from '@/components/shared/states'
+import { EmptyState, LoadingState, ErrorState, CardSkeleton } from '@/components/shared/states'
 import { KpiCard } from '@/components/shared/kpi-card'
+import { StatusBadge } from '@/components/shared/status-badge'
+import { Button } from '@/components/ui/button'
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog'
@@ -13,7 +12,7 @@ import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
   BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, Legend, RadialBarChart, RadialBar,
 } from 'recharts'
-import { TrendingUp, Clock, AlertCircle, Wallet, Activity, Zap, Trophy, X, Users, Download } from 'lucide-react'
+import { TrendingUp, Clock, AlertCircle, Wallet, Zap, Trophy, Users, Download } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
 
@@ -30,11 +29,21 @@ interface AnalyticsData {
 const PIE_COLORS = ['#059669', '#d97706', '#dc2626', '#2563eb', '#7c3aed', '#db2777']
 const AGING_COLORS = ['#059669', '#d97706', '#ea580c', '#dc2626']
 
+/** Map a collection rate (0-100) to a StatusBadge semantic status. */
+function rateStatus(rate: number): string {
+  if (rate >= 80) return 'matched'
+  if (rate >= 60) return 'partial'
+  return 'failed'
+}
+
+const AXIS_TICK = { fontSize: 10, fill: 'oklch(0.52 0 0)' }
+const TOOLTIP_STYLE = { fontSize: 11, borderRadius: 6, border: '1px solid oklch(0.91 0 0)' }
+
 export function AnalyticsView() {
   const [data, setData] = useState<AnalyticsData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [selectedBatch, setSelectedBatch] = useState<typeof data.batchPerf[0] | null>(null)
+  const [selectedBatch, setSelectedBatch] = useState<AnalyticsData['batchPerf'][number] | null>(null)
   const [range, setRange] = useState<'7d' | '30d' | '90d' | 'all'>('30d')
 
   const load = () => {
@@ -64,7 +73,22 @@ export function AnalyticsView() {
     }
   }
 
-  if (loading) return <LoadingState rows={8} />
+  if (loading) return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <div className="h-6 w-28 rounded bg-muted/60 animate-pulse mb-1.5" />
+          <div className="h-3.5 w-64 rounded bg-muted/40 animate-pulse" />
+        </div>
+        <div className="h-8 w-32 rounded bg-muted/40 animate-pulse" />
+      </div>
+      <CardSkeleton count={4} />
+      <div className="rounded-lg border bg-card p-4 space-y-3">
+        <div className="h-4 w-40 rounded bg-muted/60 animate-pulse" />
+        <div className="h-40 w-full rounded bg-muted/30 animate-pulse" />
+      </div>
+    </div>
+  )
   if (error) return <ErrorState message={error} onRetry={load} />
   if (!data) return null
 
@@ -75,17 +99,15 @@ export function AnalyticsView() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
+      {/* Page header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight flex items-center gap-2">
-            <Activity className="h-5 w-5" /> Analytics
-          </h1>
-          <p className="text-sm text-muted-foreground">Collection trends, batch performance, and reconciliation velocity.</p>
+          <h1 className="text-lg font-semibold tracking-tight">Analytics</h1>
+          <p className="text-xs text-muted-foreground mt-0.5">Collection trends, batch performance, and reconciliation velocity.</p>
         </div>
         {/* Date range selector + export */}
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 rounded-lg border bg-muted/30 p-0.5">
+          <div className="flex items-center gap-0.5 rounded-md border bg-muted/40 p-0.5 h-7">
             {([
               { key: '7d', label: '7D' },
               { key: '30d', label: '30D' },
@@ -96,7 +118,7 @@ export function AnalyticsView() {
                 key={r.key}
                 onClick={() => setRange(r.key)}
                 className={cn(
-                  'px-3 py-1 text-xs font-medium rounded-md transition-colors',
+                  'px-2.5 h-6 text-xs font-medium rounded transition-colors',
                   range === r.key ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
                 )}
               >
@@ -104,7 +126,7 @@ export function AnalyticsView() {
               </button>
             ))}
           </div>
-          <Button variant="outline" size="sm" onClick={exportCSV} className="gap-1.5 h-8">
+          <Button variant="outline" size="sm" onClick={exportCSV} className="gap-1.5 h-8 text-xs">
             <Download className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Export</span>
           </Button>
         </div>
@@ -119,159 +141,157 @@ export function AnalyticsView() {
       </div>
 
       {/* Collection trend (8 weeks) */}
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2"><TrendingUp className="h-4 w-4 text-emerald-600" /> Collection Trend — Last 8 Weeks</CardTitle>
-          <CardDescription className="text-xs">Confirmed vs unmatched amounts over time.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ResponsiveContainer width="100%" height={260}>
-            <AreaChart data={data.weeks}>
-              <defs>
-                <linearGradient id="gCollected" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#059669" stopOpacity={0.4} />
-                  <stop offset="95%" stopColor="#059669" stopOpacity={0} />
-                </linearGradient>
-                <linearGradient id="gUnmatched" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#f59e0b" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-              <XAxis dataKey="label" tick={{ fontSize: 11 }} className="text-muted-foreground" />
-              <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`} className="text-muted-foreground" />
-              <Tooltip formatter={(v: number) => inr(v)} contentStyle={{ fontSize: 12 }} />
-              <Legend wrapperStyle={{ fontSize: 11 }} />
-              <Area type="monotone" dataKey="collected" stroke="#059669" strokeWidth={2} fill="url(#gCollected)" name="Confirmed" />
-              <Area type="monotone" dataKey="unmatched" stroke="#f59e0b" strokeWidth={2} fill="url(#gUnmatched)" name="Unmatched" />
-            </AreaChart>
-          </ResponsiveContainer>
-        </CardContent>
-      </Card>
+      <div className="rounded-lg border bg-card p-4">
+        <div className="flex items-start justify-between mb-3">
+          <div>
+            <h2 className="text-sm font-medium flex items-center gap-2"><TrendingUp className="h-4 w-4 text-emerald-600" /> Collection Trend — Last 8 Weeks</h2>
+            <p className="text-[11px] text-muted-foreground mt-0.5">Confirmed vs unmatched amounts over time.</p>
+          </div>
+        </div>
+        <ResponsiveContainer width="100%" height={240}>
+          <AreaChart data={data.weeks} margin={{ left: 0, right: 0, top: 5, bottom: 0 }}>
+            <defs>
+              <linearGradient id="gCollected" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#059669" stopOpacity={0.2} />
+                <stop offset="95%" stopColor="#059669" stopOpacity={0} />
+              </linearGradient>
+              <linearGradient id="gUnmatched" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.15} />
+                <stop offset="95%" stopColor="#f59e0b" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" className="stroke-muted" vertical={false} />
+            <XAxis dataKey="label" tick={AXIS_TICK} axisLine={false} tickLine={false} />
+            <YAxis tick={AXIS_TICK} tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`} axisLine={false} tickLine={false} width={40} />
+            <Tooltip formatter={(v: number) => inr(v)} contentStyle={TOOLTIP_STYLE} />
+            <Legend wrapperStyle={{ fontSize: 11 }} />
+            <Area type="monotone" dataKey="collected" stroke="#059669" strokeWidth={1.5} fill="url(#gCollected)" name="Confirmed" />
+            <Area type="monotone" dataKey="unmatched" stroke="#f59e0b" strokeWidth={1.5} fill="url(#gUnmatched)" name="Unmatched" />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
 
       {/* Batch performance + Daily rate */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2"><Trophy className="h-4 w-4 text-amber-600" /> Batch Performance</CardTitle>
-            <CardDescription className="text-xs">Collection rate by batch.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={240}>
-              <BarChart data={data.batchPerf} layout="vertical" margin={{ left: 20, right: 20 }}>
-                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" horizontal={false} />
-                <XAxis type="number" domain={[0, 100]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${v}%`} className="text-muted-foreground" />
-                <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={110} className="text-muted-foreground" />
-                <Tooltip formatter={(v: number) => `${v}%`} contentStyle={{ fontSize: 12 }} />
-                <Bar dataKey="collectionRate" radius={[0, 4, 4, 0]} name="Collection Rate">
-                  {data.batchPerf.map((entry, i) => (
-                    <Cell key={i} fill={entry.collectionRate >= 80 ? '#059669' : entry.collectionRate >= 60 ? '#d97706' : '#dc2626'} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-            <div className="mt-3 space-y-1.5">
-              {data.batchPerf.map(b => (
-                <button
-                  key={b.code}
-                  onClick={() => setSelectedBatch(b)}
-                  className="w-full flex items-center justify-between text-xs rounded border p-2 hover:bg-muted/40 hover:border-muted-foreground/30 transition-colors text-left"
-                >
-                  <div className="min-w-0">
-                    <span className="font-medium">{b.name}</span>
-                    <span className="text-muted-foreground ml-2">{b.students} students · {b.overdue} overdue</span>
-                  </div>
-                  <div className="flex items-center gap-3 shrink-0">
-                    <span className="text-muted-foreground">{inr(b.collected)} / {inr(b.totalDue)}</span>
-                    <Badge variant="outline" className={b.collectionRate >= 80 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : b.collectionRate >= 60 ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-red-50 text-red-700 border-red-200'}>
-                      {b.collectionRate}%
-                    </Badge>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+        <div className="rounded-lg border bg-card p-4">
+          <h2 className="text-sm font-medium flex items-center gap-2 mb-0.5"><Trophy className="h-4 w-4 text-amber-600" /> Batch Performance</h2>
+          <p className="text-[11px] text-muted-foreground mb-3">Collection rate by batch — click a row for detail.</p>
+          <ResponsiveContainer width="100%" height={220}>
+            <BarChart data={data.batchPerf} layout="vertical" margin={{ left: 10, right: 10 }}>
+              <CartesianGrid strokeDasharray="3 3" className="stroke-muted" horizontal={false} />
+              <XAxis type="number" domain={[0, 100]} tick={AXIS_TICK} tickFormatter={(v) => `${v}%`} axisLine={false} tickLine={false} />
+              <YAxis type="category" dataKey="name" tick={AXIS_TICK} width={100} axisLine={false} tickLine={false} />
+              <Tooltip formatter={(v: number) => `${v}%`} contentStyle={TOOLTIP_STYLE} />
+              <Bar dataKey="collectionRate" radius={[0, 4, 4, 0]} name="Collection Rate">
+                {data.batchPerf.map((entry, i) => (
+                  <Cell key={i} fill={entry.collectionRate >= 80 ? '#059669' : entry.collectionRate >= 60 ? '#d97706' : '#dc2626'} />
+                ))}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+          <div className="mt-3 space-y-1">
+            {data.batchPerf.map(b => (
+              <button
+                key={b.code}
+                onClick={() => setSelectedBatch(b)}
+                className="w-full flex items-center justify-between text-xs rounded-md border px-3 py-2 hover:bg-muted/40 hover:border-muted-foreground/30 transition-colors text-left"
+              >
+                <div className="min-w-0">
+                  <span className="font-medium">{b.name}</span>
+                  <span className="text-muted-foreground ml-2 tabular-nums">{b.students} students · {b.overdue} overdue</span>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-muted-foreground tabular-nums">{inr(b.collected)} / {inr(b.totalDue)}</span>
+                  <StatusBadge
+                    status={rateStatus(b.collectionRate)}
+                    label={`${b.collectionRate}%`}
+                    size="sm"
+                  />
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
 
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base flex items-center gap-2"><Zap className="h-4 w-4 text-blue-600" /> Daily Reconciliation Rate</CardTitle>
-            <CardDescription className="text-xs">Share of payments matched per day (14 days).</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={240}>
-              <LineChart data={data.dailyRate}>
-                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                <XAxis dataKey="date" tick={{ fontSize: 10 }} className="text-muted-foreground" />
-                <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} tickFormatter={(v) => `${v}%`} className="text-muted-foreground" />
-                <Tooltip formatter={(v: number) => `${v}%`} contentStyle={{ fontSize: 12 }} />
-                <Line type="monotone" dataKey="rate" stroke="#2563eb" strokeWidth={2} dot={{ r: 3, fill: '#2563eb' }} name="Match Rate" />
-              </LineChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
+        <div className="rounded-lg border bg-card p-4">
+          <h2 className="text-sm font-medium flex items-center gap-2 mb-0.5"><Zap className="h-4 w-4 text-blue-600" /> Daily Reconciliation Rate</h2>
+          <p className="text-[11px] text-muted-foreground mb-3">Share of payments matched per day (14 days).</p>
+          <ResponsiveContainer width="100%" height={220}>
+            <LineChart data={data.dailyRate} margin={{ left: 0, right: 0, top: 5, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" className="stroke-muted" vertical={false} />
+              <XAxis dataKey="date" tick={AXIS_TICK} axisLine={false} tickLine={false} />
+              <YAxis domain={[0, 100]} tick={AXIS_TICK} tickFormatter={(v) => `${v}%`} axisLine={false} tickLine={false} width={36} />
+              <Tooltip formatter={(v: number) => `${v}%`} contentStyle={TOOLTIP_STYLE} />
+              <Line type="monotone" dataKey="rate" stroke="#2563eb" strokeWidth={1.5} dot={{ r: 2.5, fill: '#2563eb' }} name="Match Rate" />
+            </LineChart>
+          </ResponsiveContainer>
+          <div className="mt-3 flex items-center justify-between text-[11px] text-muted-foreground px-1">
+            <span>Avg over period</span>
+            <span className="font-medium text-foreground tabular-nums">
+              {data.dailyRate.length > 0
+                ? `${Math.round(data.dailyRate.reduce((s, d) => s + d.rate, 0) / data.dailyRate.length)}%`
+                : '—'}
+            </span>
+          </div>
+        </div>
       </div>
 
       {/* Source breakdown + Exception aging */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Payment Source Breakdown</CardTitle>
-            <CardDescription className="text-xs">Volume and match rate by source.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={220}>
-              <PieChart>
-                <Pie data={data.sourceBreakdown} dataKey="amount" nameKey="source" cx="50%" cy="50%" outerRadius={70} label={(e: any) => `${(e.percent * 100).toFixed(0)}%`} labelLine={false}>
-                  {data.sourceBreakdown.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
-                </Pie>
-                <Tooltip formatter={(v: number) => inr(v)} contentStyle={{ fontSize: 12 }} />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="mt-3 space-y-1.5">
-              {data.sourceBreakdown.map((s, i) => (
-                <div key={s.source} className="flex items-center justify-between text-xs rounded border p-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: PIE_COLORS[i % PIE_COLORS.length] }} />
-                    <span className="font-medium truncate">{s.source}</span>
-                  </div>
-                  <div className="flex items-center gap-3 shrink-0">
-                    <span className="text-muted-foreground">{s.count} pmt</span>
-                    <span className="font-medium">{inr(s.amount)}</span>
-                    <Badge variant="outline" className="text-[10px]">{s.matchRate}% match</Badge>
-                  </div>
+        <div className="rounded-lg border bg-card p-4">
+          <h2 className="text-sm font-medium mb-0.5">Payment Source Breakdown</h2>
+          <p className="text-[11px] text-muted-foreground mb-3">Volume and match rate by source.</p>
+          <ResponsiveContainer width="100%" height={180}>
+            <PieChart>
+              <Pie data={data.sourceBreakdown} dataKey="amount" nameKey="source" cx="50%" cy="50%" outerRadius={60} label={(e: { percent?: number }) => `${((e.percent ?? 0) * 100).toFixed(0)}%`} labelLine={false} style={{ fontSize: 10 }}>
+                {data.sourceBreakdown.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
+              </Pie>
+              <Tooltip formatter={(v: number) => inr(v)} contentStyle={TOOLTIP_STYLE} />
+            </PieChart>
+          </ResponsiveContainer>
+          <div className="mt-3 space-y-1">
+            {data.sourceBreakdown.map((s, i) => (
+              <div key={s.source} className="flex items-center justify-between text-xs rounded-md border px-3 py-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="h-2 w-2 rounded-full shrink-0" style={{ background: PIE_COLORS[i % PIE_COLORS.length] }} />
+                  <span className="font-medium truncate">{s.source}</span>
                 </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-muted-foreground tabular-nums">{s.count} pmt</span>
+                  <span className="font-medium tabular-nums">{inr(s.amount)}</span>
+                  <StatusBadge
+                    status={rateStatus(s.matchRate)}
+                    label={`${s.matchRate}%`}
+                    size="sm"
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
 
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Exception Aging</CardTitle>
-            <CardDescription className="text-xs">Open exceptions by age bucket.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={220}>
-              <RadialBarChart innerRadius="30%" outerRadius="100%" data={agingData} startAngle={90} endAngle={-270}>
-                <RadialBar dataKey="value" cornerRadius={6} background />
-                <Legend iconType="circle" layout="vertical" verticalAlign="middle" align="right" wrapperStyle={{ fontSize: 12 }} />
-                <Tooltip contentStyle={{ fontSize: 12 }} />
-              </RadialBarChart>
-            </ResponsiveContainer>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              {agingData.map((a, i) => (
-                <div key={a.name} className="flex items-center justify-between rounded border p-2 text-xs">
-                  <div className="flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full" style={{ background: AGING_COLORS[i] }} />
-                    <span>{a.name}</span>
-                  </div>
-                  <span className="font-semibold tabular-nums">{a.value}</span>
+        <div className="rounded-lg border bg-card p-4">
+          <h2 className="text-sm font-medium mb-0.5">Exception Aging</h2>
+          <p className="text-[11px] text-muted-foreground mb-3">Open exceptions by age bucket.</p>
+          <ResponsiveContainer width="100%" height={180}>
+            <RadialBarChart innerRadius="35%" outerRadius="100%" data={agingData} startAngle={90} endAngle={-270}>
+              <RadialBar dataKey="value" cornerRadius={4} background />
+              <Legend iconType="circle" layout="vertical" verticalAlign="middle" align="right" wrapperStyle={{ fontSize: 11 }} />
+              <Tooltip contentStyle={TOOLTIP_STYLE} />
+            </RadialBarChart>
+          </ResponsiveContainer>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {agingData.map((a, i) => (
+              <div key={a.name} className="flex items-center justify-between rounded-md border px-3 py-2 text-xs">
+                <div className="flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full" style={{ background: AGING_COLORS[i] }} />
+                  <span>{a.name}</span>
                 </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+                <span className="font-semibold tabular-nums">{a.value}</span>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* Batch detail dialog */}
@@ -283,40 +303,45 @@ export function AnalyticsView() {
             </DialogTitle>
           </DialogHeader>
           {selectedBatch && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-lg border p-3">
-                  <p className="text-[10px] text-muted-foreground uppercase">Collection Rate</p>
-                  <p className={`text-2xl font-bold ${selectedBatch.collectionRate >= 80 ? 'text-emerald-600' : selectedBatch.collectionRate >= 60 ? 'text-amber-600' : 'text-red-600'}`}>{selectedBatch.collectionRate}%</p>
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-2">
+                <div className="rounded-md border p-3">
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Collection Rate</p>
+                  <p className={cn(
+                    'text-xl font-semibold mt-0.5 tabular-nums',
+                    selectedBatch.collectionRate >= 80 ? 'text-emerald-600'
+                      : selectedBatch.collectionRate >= 60 ? 'text-amber-600'
+                        : 'text-red-600'
+                  )}>{selectedBatch.collectionRate}%</p>
                 </div>
-                <div className="rounded-lg border p-3">
-                  <p className="text-[10px] text-muted-foreground uppercase">Students</p>
-                  <p className="text-2xl font-bold flex items-center gap-1"><Users className="h-4 w-4" />{selectedBatch.students}</p>
+                <div className="rounded-md border p-3">
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Students</p>
+                  <p className="text-xl font-semibold mt-0.5 flex items-center gap-1 tabular-nums"><Users className="h-4 w-4 text-muted-foreground" />{selectedBatch.students}</p>
                 </div>
-                <div className="rounded-lg border p-3">
-                  <p className="text-[10px] text-muted-foreground uppercase">Collected</p>
-                  <p className="text-lg font-bold text-emerald-600">{inr(selectedBatch.collected)}</p>
+                <div className="rounded-md border p-3">
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Collected</p>
+                  <p className="text-base font-semibold mt-0.5 text-emerald-600 tabular-nums">{inr(selectedBatch.collected)}</p>
                 </div>
-                <div className="rounded-lg border p-3">
-                  <p className="text-[10px] text-muted-foreground uppercase">Outstanding</p>
-                  <p className="text-lg font-bold text-amber-600">{inr(selectedBatch.outstanding)}</p>
+                <div className="rounded-md border p-3">
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Outstanding</p>
+                  <p className="text-base font-semibold mt-0.5 text-amber-600 tabular-nums">{inr(selectedBatch.outstanding)}</p>
                 </div>
-                <div className="rounded-lg border p-3">
-                  <p className="text-[10px] text-muted-foreground uppercase">Total Due</p>
-                  <p className="text-lg font-bold">{inr(selectedBatch.totalDue)}</p>
+                <div className="rounded-md border p-3">
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Total Due</p>
+                  <p className="text-base font-semibold mt-0.5 tabular-nums">{inr(selectedBatch.totalDue)}</p>
                 </div>
-                <div className="rounded-lg border p-3">
-                  <p className="text-[10px] text-muted-foreground uppercase">Overdue Fees</p>
-                  <p className="text-lg font-bold text-red-600">{selectedBatch.overdue}</p>
+                <div className="rounded-md border p-3">
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Overdue Fees</p>
+                  <p className="text-base font-semibold mt-0.5 text-red-600 tabular-nums">{selectedBatch.overdue}</p>
                 </div>
               </div>
               {/* Collection progress bar */}
               <div>
                 <div className="flex justify-between text-xs mb-1.5">
                   <span className="text-muted-foreground">Collection progress</span>
-                  <span className="font-medium">{selectedBatch.collectionRate}%</span>
+                  <span className="font-medium tabular-nums">{selectedBatch.collectionRate}%</span>
                 </div>
-                <div className="h-2.5 rounded-full bg-muted overflow-hidden">
+                <div className="h-2 rounded-full bg-muted overflow-hidden">
                   <div
                     className="h-full rounded-full transition-all"
                     style={{
@@ -326,8 +351,8 @@ export function AnalyticsView() {
                   />
                 </div>
               </div>
-              <div className="rounded-lg bg-muted/30 p-3 text-xs text-muted-foreground">
-                <p><b className="text-foreground">Batch code:</b> {selectedBatch.code}</p>
+              <div className="rounded-md border bg-muted/30 p-3 text-xs text-muted-foreground">
+                <p><b className="text-foreground font-medium">Batch code:</b> <code className="font-mono">{selectedBatch.code}</code></p>
                 <p className="mt-1">Click a batch in the Analytics view to see this breakdown. Navigate to Fee Ledger to manage individual fee instances.</p>
               </div>
             </div>

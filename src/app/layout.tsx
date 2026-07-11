@@ -7,20 +7,20 @@ import { ThemeProvider } from "@/components/theme-provider";
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
+  features: ["tnum", "cv01", "cv03", "ss01"],
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  features: ["tnum"],
 });
 
 export const metadata: Metadata = {
   title: "FeeMatch Ops — Fee Reconciliation for Coaching Institutes",
   description: "Match every payment to the correct student without replacing your current bank account, UPI QR, Excel sheet, WhatsApp number, or ERP.",
-  keywords: ["FeeMatch Ops", "fee reconciliation", "coaching institute", "UPI reconciliation", "payment matching"],
-  authors: [{ name: "FeeMatch Ops" }],
   icons: {
-    icon: "https://z-cdn.chatglm.cn/z-ai/static/logo.svg",
+    icon: "/logo.svg",
   },
 };
 

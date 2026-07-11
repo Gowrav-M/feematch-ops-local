@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import { api, inr, fmtDate, fmtDateTime, type ViewKey } from '@/lib/api'
 import { EmptyState, LoadingState, ErrorState } from '@/components/shared/states'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -100,15 +99,15 @@ export function ReportsView() {
   }, [])
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Reports</h1>
-          <p className="text-sm text-muted-foreground">Run operational reports and export to CSV for accounting.</p>
+          <h1 className="text-lg font-semibold tracking-tight">Reports</h1>
+          <p className="text-xs text-muted-foreground mt-0.5">Run operational reports and export to CSV for accounting.</p>
         </div>
-        <Badge variant="outline" className="gap-1.5 self-start text-xs">
-          <FileSpreadsheet className="h-3.5 w-3.5" /> Export CSV available on every report
+        <Badge variant="outline" className="gap-1.5 self-start text-xs h-6">
+          <FileSpreadsheet className="h-3 w-3" /> CSV export on every report
         </Badge>
       </div>
 
@@ -118,56 +117,58 @@ export function ReportsView() {
           const Icon = r.icon
           const isActive = activeType === r.type
           return (
-            <Card key={r.type} className={cn('transition-colors', isActive && 'ring-2 ring-emerald-500/40')}>
-              <CardContent className="p-4 flex flex-col gap-3 h-full">
-                <div className="flex items-start gap-3">
-                  <div className="rounded-lg bg-muted p-2 shrink-0 text-emerald-600">
-                    <Icon className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold">{r.title}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5 leading-snug">{r.description}</p>
-                  </div>
+            <div
+              key={r.type}
+              className={cn(
+                'rounded-lg border bg-card p-4 flex flex-col gap-3 hover:bg-muted/30 transition-colors',
+                isActive && 'ring-2 ring-emerald-500/40',
+              )}
+            >
+              <div className="flex items-start gap-3">
+                <div className="rounded-md bg-muted p-2 shrink-0 text-emerald-600">
+                  <Icon className="h-4 w-4" />
                 </div>
-                <div className="flex items-center gap-2 mt-auto pt-1">
-                  <Button
-                    size="sm"
-                    variant={isActive ? 'default' : 'outline'}
-                    className="h-8 gap-1.5 text-xs flex-1"
-                    onClick={() => run(r.type)}
-                    disabled={loading && activeType === r.type}
-                  >
-                    <Play className="h-3 w-3" />
-                    {loading && activeType === r.type ? 'Running…' : 'Run'}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="h-8 gap-1.5 text-xs"
-                    onClick={() => downloadCsv(r.type)}
-                    disabled={downloading === r.type}
-                  >
-                    <Download className="h-3 w-3" />
-                    {downloading === r.type ? '…' : 'CSV'}
-                  </Button>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold">{r.title}</p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">{r.description}</p>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+              <div className="flex items-center gap-2 mt-auto pt-1">
+                <Button
+                  size="sm"
+                  variant={isActive ? 'default' : 'outline'}
+                  className="h-8 gap-1.5 text-xs flex-1"
+                  onClick={() => run(r.type)}
+                  disabled={loading && activeType === r.type}
+                >
+                  <Play className="h-3 w-3" />
+                  {loading && activeType === r.type ? 'Running…' : 'Run'}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-8 gap-1.5 text-xs"
+                  onClick={() => downloadCsv(r.type)}
+                  disabled={downloading === r.type}
+                >
+                  <Download className="h-3 w-3" />
+                  {downloading === r.type ? '…' : 'CSV'}
+                </Button>
+              </div>
+            </div>
           )
         })}
       </div>
 
       {/* Result table */}
       {!activeType ? (
-        <Card>
-          <CardContent>
-            <EmptyState
-              icon={BarChart3}
-              title="No report selected"
-              description="Click “Run” on any report card above to view its table here."
-            />
-          </CardContent>
-        </Card>
+        <div className="rounded-lg border bg-card">
+          <EmptyState
+            icon={BarChart3}
+            title="No report selected"
+            description="Click “Run” on any report card above to view its table here."
+          />
+        </div>
       ) : (
         <ReportResult
           meta={REPORTS.find(r => r.type === activeType)!}
@@ -211,24 +212,24 @@ function ReportResult({
         </div>
       )}
 
-      <Card>
-        <CardHeader className="pb-3 flex-row items-center justify-between space-y-0">
+      <div className="rounded-lg border bg-card">
+        <div className="px-4 py-3 border-b flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="rounded-lg bg-muted p-1.5 text-emerald-600 shrink-0"><Icon className="h-4 w-4" /></div>
+            <div className="rounded-md bg-muted p-1.5 text-emerald-600 shrink-0"><Icon className="h-4 w-4" /></div>
             <div className="min-w-0">
-              <CardTitle className="text-base truncate">{meta.title}</CardTitle>
-              <CardDescription className="text-xs">
+              <p className="text-sm font-medium truncate">{meta.title}</p>
+              <p className="text-[11px] text-muted-foreground tabular-nums">
                 {rows.length} row{rows.length === 1 ? '' : 's'}{columns.length ? ` · ${columns.length} column${columns.length === 1 ? '' : 's'}` : ''}
-              </CardDescription>
+              </p>
             </div>
           </div>
-          <Button variant="outline" size="sm" onClick={onRefresh} className="gap-2 h-8 shrink-0">
+          <Button variant="outline" size="sm" onClick={onRefresh} className="gap-1.5 h-8 text-xs shrink-0">
             <RefreshCw className="h-3.5 w-3.5" /> Refresh
           </Button>
-        </CardHeader>
-        <CardContent>
+        </div>
+        <div className="p-0">
           {loading ? (
-            <LoadingState rows={6} />
+            <div className="p-4"><LoadingState rows={6} /></div>
           ) : error ? (
             <ErrorState message={error} onRetry={onRetry} />
           ) : rows.length === 0 ? (
@@ -244,7 +245,7 @@ function ReportResult({
                   <TableHeader>
                     <TableRow>
                       {columns.map(c => (
-                        <TableHead key={c} className="capitalize text-xs">{c.replace(/_/g, ' ')}</TableHead>
+                        <TableHead key={c} className="text-[10px] uppercase tracking-wider text-muted-foreground capitalize">{c.replace(/_/g, ' ')}</TableHead>
                       ))}
                     </TableRow>
                   </TableHeader>
@@ -252,7 +253,7 @@ function ReportResult({
                     {rows.map((row, i) => (
                       <TableRow key={i}>
                         {columns.map(c => (
-                          <TableCell key={c} className="text-sm">
+                          <TableCell key={c} className="text-[13px]">
                             <Cell value={row[c]} column={c} />
                           </TableCell>
                         ))}
@@ -263,8 +264,8 @@ function ReportResult({
               </div>
             </ScrollArea>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
     </div>
   )
 }
@@ -272,8 +273,8 @@ function ReportResult({
 function CountChip({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-md border bg-card p-2.5">
-      <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className="text-lg font-semibold tabular-nums mt-0.5">{value.toLocaleString('en-IN')}</p>
+      <p className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</p>
+      <p className="text-base font-semibold tabular-nums mt-0.5">{value.toLocaleString('en-IN')}</p>
     </div>
   )
 }
@@ -295,8 +296,8 @@ function Cell({ value, column }: { value: unknown; column: string }) {
   }
   // Boolean
   if (typeof value === 'boolean') {
-    return value ? <Badge variant="outline" className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200">Yes</Badge>
-                 : <Badge variant="outline" className="text-[10px] bg-slate-50 text-slate-600 border-slate-200">No</Badge>
+    return value ? <Badge variant="outline" className="text-[10px] bg-emerald-50 text-emerald-700 border-emerald-200 h-5">Yes</Badge>
+                 : <Badge variant="outline" className="text-[10px] bg-slate-50 text-slate-600 border-slate-200 h-5">No</Badge>
   }
   // Currency
   if (CURRENCY_COLUMNS.has(column) && typeof value === 'number') {
@@ -304,11 +305,11 @@ function Cell({ value, column }: { value: unknown; column: string }) {
   }
   // DateTime (ISO strings from API serialize as ISO)
   if (DATETIME_COLUMNS.has(column) && typeof value === 'string') {
-    return <span className="text-xs text-muted-foreground">{fmtDateTime(value)}</span>
+    return <span className="text-xs text-muted-foreground tabular-nums">{fmtDateTime(value)}</span>
   }
   // Date
   if (DATE_COLUMNS.has(column) && typeof value === 'string') {
-    return <span className="text-xs text-muted-foreground">{fmtDate(value)}</span>
+    return <span className="text-xs text-muted-foreground tabular-nums">{fmtDate(value)}</span>
   }
   // Number
   if (typeof value === 'number') {
@@ -318,10 +319,10 @@ function Cell({ value, column }: { value: unknown; column: string }) {
   const str = String(value)
   // Detect ISO date strings dynamically
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/.test(str)) {
-    return <span className="text-xs text-muted-foreground">{fmtDateTime(str)}</span>
+    return <span className="text-xs text-muted-foreground tabular-nums">{fmtDateTime(str)}</span>
   }
   if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
-    return <span className="text-xs text-muted-foreground">{fmtDate(str)}</span>
+    return <span className="text-xs text-muted-foreground tabular-nums">{fmtDate(str)}</span>
   }
   return <span className="break-words">{str}</span>
 }

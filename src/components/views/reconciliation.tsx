@@ -4,7 +4,7 @@ import { api, inr, fmtDate, fmtDateTime, type ViewKey } from '@/lib/api'
 import { StatusBadge } from '@/components/shared/status-badge'
 import { ConfidenceMeter, ConfidencePill } from '@/components/shared/confidence-meter'
 import { EmptyState, LoadingState, ErrorState } from '@/components/shared/states'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+// Card components replaced with flat panels — import removed
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -134,37 +134,36 @@ export function ReconciliationView() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Reconciliation</h1>
-          <p className="text-sm text-muted-foreground">Match incoming payments to students. Every change is audit-logged.</p>
+          <h1 className="text-lg font-semibold tracking-tight">Reconciliation</h1>
+          <p className="text-xs text-muted-foreground mt-0.5">Match incoming payments to students — every change is audit-logged</p>
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => setBatchOpen(true)} className="gap-2 text-emerald-700 border-emerald-200 hover:bg-emerald-50">
-            <Zap className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Batch Confirm</span>
+        <div className="flex items-center gap-1.5">
+          <Button variant="outline" size="sm" onClick={() => setBatchOpen(true)} className="gap-1.5 text-xs h-8 text-emerald-700 border-emerald-200 hover:bg-emerald-50">
+            <Zap className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Batch</span>
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => setShortcutsOpen(true)} className="gap-1.5 text-xs">
-            <Keyboard className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Shortcuts</span>
+          <Button variant="ghost" size="sm" onClick={() => setShortcutsOpen(true)} className="gap-1 text-xs h-8">
+            <Keyboard className="h-3.5 w-3.5" />
             <kbd className="rounded bg-muted px-1 text-[10px] font-mono">?</kbd>
           </Button>
-          <Button variant="outline" size="sm" onClick={load} className="gap-2"><RefreshCw className="h-3.5 w-3.5" /> Refresh</Button>
+          <Button variant="outline" size="sm" onClick={load} className="gap-1.5 text-xs h-8"><RefreshCw className="h-3.5 w-3.5" /> Refresh</Button>
         </div>
       </div>
 
       {/* Keyboard shortcuts hint bar */}
-      <div className="hidden md:flex items-center gap-3 rounded-lg border bg-muted/30 px-3 py-1.5 text-xs text-muted-foreground">
-        <span className="flex items-center gap-1"><kbd className="rounded border bg-background px-1.5 py-0.5 text-[10px] font-mono font-medium">J</kbd> next</span>
-        <span className="flex items-center gap-1"><kbd className="rounded border bg-background px-1.5 py-0.5 text-[10px] font-mono font-medium">K</kbd> prev</span>
-        <span className="flex items-center gap-1"><kbd className="rounded border bg-background px-1.5 py-0.5 text-[10px] font-mono font-medium text-emerald-600">C</kbd> confirm</span>
-        <span className="flex items-center gap-1"><kbd className="rounded border bg-background px-1.5 py-0.5 text-[10px] font-mono font-medium text-red-600">R</kbd> reject</span>
-        <span className="flex items-center gap-1"><kbd className="rounded border bg-background px-1.5 py-0.5 text-[10px] font-mono font-medium text-blue-600">S</kbd> split</span>
-        <span className="flex items-center gap-1"><kbd className="rounded border bg-background px-1.5 py-0.5 text-[10px] font-mono font-medium">?</kbd> help</span>
+      <div className="hidden md:flex items-center gap-3 text-[11px] text-muted-foreground">
+        <span className="flex items-center gap-1"><kbd className="rounded border bg-muted/50 px-1.5 py-0.5 text-[10px] font-mono">J</kbd> next</span>
+        <span className="flex items-center gap-1"><kbd className="rounded border bg-muted/50 px-1.5 py-0.5 text-[10px] font-mono">K</kbd> prev</span>
+        <span className="flex items-center gap-1"><kbd className="rounded border bg-muted/50 px-1.5 py-0.5 text-[10px] font-mono text-emerald-600">C</kbd> confirm</span>
+        <span className="flex items-center gap-1"><kbd className="rounded border bg-muted/50 px-1.5 py-0.5 text-[10px] font-mono text-red-600">R</kbd> reject</span>
+        <span className="flex items-center gap-1"><kbd className="rounded border bg-muted/50 px-1.5 py-0.5 text-[10px] font-mono text-blue-600">S</kbd> split</span>
       </div>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as any)}>
-        <TabsList>
-          <TabsTrigger value="queue" className="gap-1.5"><GitCompareArrows className="h-3.5 w-3.5" /> Payment Queue ({payments.length})</TabsTrigger>
-          <TabsTrigger value="exceptions" className="gap-1.5"><Inbox className="h-3.5 w-3.5" /> Exceptions ({exceptions.filter(e => e.status !== 'closed' && e.status !== 'resolved').length})</TabsTrigger>
+        <TabsList className="h-8">
+          <TabsTrigger value="queue" className="text-xs gap-1.5 h-7"><GitCompareArrows className="h-3.5 w-3.5" /> Payment Queue <span className="tabular-nums">({payments.length})</span></TabsTrigger>
+          <TabsTrigger value="exceptions" className="text-xs gap-1.5 h-7"><Inbox className="h-3.5 w-3.5" /> Exceptions <span className="tabular-nums">({exceptions.filter(e => e.status !== 'closed' && e.status !== 'resolved').length})</span></TabsTrigger>
         </TabsList>
 
         <TabsContent value="queue" className="mt-4">
@@ -176,13 +175,13 @@ export function ReconciliationView() {
             {/* CENTRE: payment detail */}
             <div className="lg:col-span-5 xl:col-span-6">
               {selectedId ? <PaymentDetailPanel paymentId={selectedId} key={selectedId} onChanged={load} /> : (
-                <Card><CardContent><EmptyState icon={GitCompareArrows} title="Select a payment" description="Choose a payment from the left to review its details and suggested matches." /></CardContent></Card>
+                <div className="rounded-lg border bg-card h-[calc(100vh-220px)] flex items-center justify-center"><EmptyState icon={GitCompareArrows} title="Select a payment" description="Choose a payment from the left to review details and suggested matches." /></div>
               )}
             </div>
             {/* RIGHT: match candidates */}
             <div className="lg:col-span-3">
               {selectedId ? <MatchCandidatesPanel paymentId={selectedId} key={selectedId + '-m'} onChanged={load} onActionsReady={(actions) => { matchActionsRef.current = actions }} onMatched={advanceToNext} /> : (
-                <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground text-center py-8">Match candidates appear here.</p></CardContent></Card>
+                <div className="rounded-lg border bg-card h-[calc(100vh-220px)] flex items-center justify-center"><p className="text-xs text-muted-foreground text-center px-4">Match candidates appear here.</p></div>
               )}
             </div>
           </div>
@@ -367,80 +366,75 @@ function PaymentQueue({ payments, filters, setFilters, selectedId, onSelect }: {
   onSelect: (id: string) => void
 }) {
   return (
-    <Card className="h-[calc(100vh-220px)] flex flex-col">
-      <CardHeader className="pb-3 space-y-2">
-        <CardTitle className="text-sm">Incoming Payments</CardTitle>
-        <div className="space-y-2">
-          <div className="relative">
-            <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
-            <Input
-              placeholder="Search payer, UTR, ref…"
-              className="h-8 pl-8 text-xs"
-              value={filters.search}
-              onChange={(e) => setFilters({ ...filters, search: e.target.value })}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-1.5">
-            <Select value={filters.status} onValueChange={(v) => setFilters({ ...filters, status: v })}>
-              <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Status" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All status</SelectItem>
-                <SelectItem value="unmatched">Unmatched</SelectItem>
-                <SelectItem value="matched">Matched</SelectItem>
-                <SelectItem value="split">Split</SelectItem>
-                <SelectItem value="unresolved">Unresolved</SelectItem>
-                <SelectItem value="duplicate">Duplicate</SelectItem>
-                <SelectItem value="refund">Refund</SelectItem>
-              </SelectContent>
-            </Select>
-            <Select value={filters.source} onValueChange={(v) => setFilters({ ...filters, source: v })}>
-              <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Source" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All sources</SelectItem>
-                <SelectItem value="bank">Bank</SelectItem>
-                <SelectItem value="upi">UPI</SelectItem>
-                <SelectItem value="gateway">Gateway</SelectItem>
-                <SelectItem value="manual">Manual</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+    <div className="rounded-lg border bg-card h-[calc(100vh-220px)] flex flex-col overflow-hidden">
+      <div className="p-3 border-b space-y-2">
+        <div className="relative">
+          <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
+          <Input
+            placeholder="Search payer, UTR…"
+            className="h-8 pl-8 text-xs"
+            value={filters.search}
+            onChange={(e) => setFilters({ ...filters, search: e.target.value })}
+          />
         </div>
-      </CardHeader>
-      <CardContent className="flex-1 min-h-0 p-0">
-        <ScrollArea className="h-full">
-          {payments.length === 0 ? (
-            <EmptyState icon={Filter} title="No payments" description="No payments match these filters." />
-          ) : (
-            <div className="divide-y">
-              {payments.map(p => (
-                <button
-                  key={p.id}
-                  onClick={() => onSelect(p.id)}
-                  className={cn(
-                    'w-full text-left p-3 hover:bg-muted/50 transition-colors',
-                    selectedId === p.id && 'bg-muted'
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium truncate">{p.payerName || 'Unknown payer'}</p>
-                      <p className="text-xs text-muted-foreground truncate">{inr(p.amount)} · {fmtDate(p.paidAt)}</p>
-                      {p.matches?.[0]?.student && (
-                        <p className="text-[11px] text-emerald-700 truncate mt-0.5">→ {p.matches[0].student.name} ({p.matches[0].student.studentCode})</p>
-                      )}
-                    </div>
-                    <div className="flex flex-col items-end gap-1 shrink-0">
-                      <StatusBadge status={p.status} />
-                      {p.exceptions?.length ? <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200 text-[10px] px-1"><AlertTriangle className="h-2.5 w-2.5 mr-0.5" />{p.exceptions.length}</Badge> : null}
-                    </div>
+        <div className="grid grid-cols-2 gap-1.5">
+          <Select value={filters.status} onValueChange={(v) => setFilters({ ...filters, status: v })}>
+            <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Status" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All status</SelectItem>
+              <SelectItem value="unmatched">Unmatched</SelectItem>
+              <SelectItem value="matched">Matched</SelectItem>
+              <SelectItem value="split">Split</SelectItem>
+              <SelectItem value="unresolved">Unresolved</SelectItem>
+              <SelectItem value="duplicate">Duplicate</SelectItem>
+              <SelectItem value="refund">Refund</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={filters.source} onValueChange={(v) => setFilters({ ...filters, source: v })}>
+            <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Source" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All sources</SelectItem>
+              <SelectItem value="bank">Bank</SelectItem>
+              <SelectItem value="upi">UPI</SelectItem>
+              <SelectItem value="gateway">Gateway</SelectItem>
+              <SelectItem value="manual">Manual</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
+      <div className="flex-1 min-h-0 overflow-y-auto">
+        {payments.length === 0 ? (
+          <EmptyState icon={Filter} title="No payments" description="No payments match these filters." />
+        ) : (
+          <div className="divide-y">
+            {payments.map(p => (
+              <button
+                key={p.id}
+                onClick={() => onSelect(p.id)}
+                className={cn(
+                  'w-full text-left px-3 py-2.5 transition-colors',
+                  selectedId === p.id ? 'bg-secondary' : 'hover:bg-muted/40'
+                )}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[13px] font-medium truncate">{p.payerName || 'Unknown payer'}</p>
+                    <p className="text-[11px] text-muted-foreground truncate tabular-nums">{inr(p.amount)} · {fmtDate(p.paidAt)}</p>
+                    {p.matches?.[0]?.student && (
+                      <p className="text-[10px] text-emerald-700 truncate mt-0.5">→ {p.matches[0].student.name} <span className="font-mono">({p.matches[0].student.studentCode})</span></p>
+                    )}
                   </div>
-                </button>
-              ))}
-            </div>
-          )}
-        </ScrollArea>
-      </CardContent>
-    </Card>
+                  <div className="flex flex-col items-end gap-1 shrink-0">
+                    <StatusBadge status={p.status} size="sm" />
+                    {p.exceptions?.length ? <span className="inline-flex items-center gap-0.5 text-[10px] text-red-600"><AlertTriangle className="h-2.5 w-2.5" />{p.exceptions.length}</span> : null}
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
   )
 }
 
@@ -459,8 +453,8 @@ function PaymentDetailPanel({ paymentId, onChanged }: { paymentId: string; onCha
   }
   useEffect(load, [paymentId])
 
-  if (loading) return <Card><CardContent><LoadingState rows={4} /></CardContent></Card>
-  if (error) return <Card><CardContent><ErrorState message={error} onRetry={load} /></CardContent></Card>
+  if (loading) return <div className="rounded-lg border bg-card p-4"><LoadingState rows={4} /></div>
+  if (error) return <div className="rounded-lg border bg-card p-4"><ErrorState message={error} onRetry={load} /></div>
   if (!data) return null
 
   const { payment: p } = data
@@ -492,15 +486,15 @@ function PaymentDetailPanel({ paymentId, onChanged }: { paymentId: string; onCha
   const recentMatch = p.matches?.find(m => m.status === 'confirmed' && m.confirmedAt && (Date.now() - new Date(m.confirmedAt).getTime()) < 5 * 60 * 1000)
 
   return (
-    <Card className="h-[calc(100vh-220px)] flex flex-col">
-      <CardHeader className="pb-3 border-b">
+    <div className="rounded-lg border bg-card h-[calc(100vh-220px)] flex flex-col overflow-hidden">
+      <div className="px-4 py-3 border-b">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <CardTitle className="text-base flex items-center gap-2">
+            <h2 className="text-sm font-medium flex items-center gap-2">
               {p.payerName || 'Unknown payer'}
-              <StatusBadge status={p.status} />
-            </CardTitle>
-            <p className="text-xs text-muted-foreground mt-0.5">
+              <StatusBadge status={p.status} size="sm" />
+            </h2>
+            <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
               {inr(p.amount)} · {p.type} · {fmtDateTime(p.paidAt)}
               {p.source && <> · {p.source.label}</>}
             </p>
@@ -529,8 +523,8 @@ function PaymentDetailPanel({ paymentId, onChanged }: { paymentId: string; onCha
             </AlertDialog>
           )}
         </div>
-      </CardHeader>
-      <CardContent className="flex-1 min-h-0 overflow-hidden p-0">
+      </div>
+      <div className="flex-1 min-h-0 overflow-hidden">
         <ScrollArea className="h-full">
           <div className="p-4 space-y-4">
             {/* Extracted / source fields */}
@@ -648,8 +642,8 @@ function PaymentDetailPanel({ paymentId, onChanged }: { paymentId: string; onCha
             </div>
           </div>
         </ScrollArea>
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   )
 }
 
@@ -709,18 +703,18 @@ function MatchCandidatesPanel({ paymentId, onChanged, onActionsReady, onMatched 
     return () => onActionsReady?.({ confirmTop: () => {}, rejectAll: () => {}, openSplit: () => {} })
   }, [data])
 
-  if (loading) return <Card><CardContent className="p-4"><LoadingState rows={3} /></CardContent></Card>
+  if (loading) return <div className="rounded-lg border bg-card p-4"><LoadingState rows={3} /></div>
   if (!data || data.suggestions.length === 0) return (
-    <Card className="h-[calc(100vh-220px)]"><CardContent><EmptyState icon={HelpCircle} title="No match candidates" description="No students match this payment. Use Request info or mark unresolved." /></CardContent></Card>
+    <div className="rounded-lg border bg-card h-[calc(100vh-220px)] flex items-center justify-center"><EmptyState icon={HelpCircle} title="No match candidates" description="No students match this payment. Use Request info or mark unresolved." /></div>
   )
 
   return (
-    <Card className="h-[calc(100vh-220px)] flex flex-col">
-      <CardHeader className="pb-3 border-b">
-        <CardTitle className="text-sm">Suggested Matches</CardTitle>
-        <p className="text-[11px] text-muted-foreground">AI suggests; humans confirm. Scores are explainable.</p>
-      </CardHeader>
-      <CardContent className="flex-1 min-h-0 p-0">
+    <div className="rounded-lg border bg-card h-[calc(100vh-220px)] flex flex-col overflow-hidden">
+      <div className="px-3 py-2.5 border-b">
+        <h2 className="text-sm font-medium">Suggested Matches</h2>
+        <p className="text-[10px] text-muted-foreground mt-0.5">AI suggests; humans confirm. Scores are explainable.</p>
+      </div>
+      <div className="flex-1 min-h-0 overflow-hidden">
         <ScrollArea className="h-full">
           <div className="p-3 space-y-2">
             {data.suggestions.map((s, idx) => (
@@ -787,9 +781,9 @@ function MatchCandidatesPanel({ paymentId, onChanged, onActionsReady, onMatched 
             </Button>
           </div>
         </ScrollArea>
-      </CardContent>
+      </div>
       <SplitDialog open={splitOpen} onOpenChange={setSplitOpen} paymentId={paymentId} amount={data.payment.amount} suggestions={data.suggestions} onDone={() => { onChanged(); load() }} />
-    </Card>
+    </div>
   )
 }
 
@@ -893,10 +887,10 @@ function ExceptionInbox({ exceptions, onChanged, onSelectPayment }: { exceptions
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
       <div className="lg:col-span-5">
-        <Card>
-          <CardHeader className="pb-3">
+        <div className="rounded-lg border bg-card">
+          <div className="px-4 py-3 border-b">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-sm">Exceptions ({filtered.length})</CardTitle>
+              <h2 className="text-sm font-medium">Exceptions <span className="tabular-nums">({filtered.length})</span></h2>
               <Select value={filter} onValueChange={setFilter}>
                 <SelectTrigger className="h-7 w-36 text-xs"><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -910,8 +904,8 @@ function ExceptionInbox({ exceptions, onChanged, onSelectPayment }: { exceptions
                 </SelectContent>
               </Select>
             </div>
-          </CardHeader>
-          <CardContent className="p-0">
+          </div>
+          <div className="">
             <ScrollArea className="max-h-[calc(100vh-300px)]">
               {filtered.length === 0 ? <EmptyState icon={Inbox} title="No exceptions" description="All clear." /> : (
                 <div className="divide-y">
@@ -933,17 +927,17 @@ function ExceptionInbox({ exceptions, onChanged, onSelectPayment }: { exceptions
                 </div>
               )}
             </ScrollArea>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
 
       <div className="lg:col-span-7">
         {selectedEx ? (
-          <Card>
-            <CardHeader className="pb-3 border-b">
+          <div className="rounded-lg border bg-card">
+            <div className="px-4 py-3 border-b">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <CardTitle className="text-base capitalize">{selectedEx.type.replace(/_/g, ' ')}</CardTitle>
+                  <h2 className="text-sm font-medium capitalize">{selectedEx.type.replace(/_/g, ' ')}</h2>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     Severity: <StatusBadge status={selectedEx.severity} /> · Age: {selectedEx.ageHours}h · Status: <StatusBadge status={selectedEx.status} />
                   </p>
@@ -953,8 +947,8 @@ function ExceptionInbox({ exceptions, onChanged, onSelectPayment }: { exceptions
                   <Button size="sm" onClick={() => resolve(selectedEx.id)} className="gap-1.5"><CheckCircle2 className="h-3.5 w-3.5" /> Resolve</Button>
                 </div>
               </div>
-            </CardHeader>
-            <CardContent className="p-4 space-y-3">
+            </div>
+            <div className="p-4 space-y-3">
               {selectedEx.suggestedAction && (
                 <div className="rounded-md border border-amber-200 bg-amber-50/50 p-3 text-sm">
                   <p className="text-xs font-semibold text-amber-800 uppercase mb-1">Suggested action</p>
@@ -999,10 +993,10 @@ function ExceptionInbox({ exceptions, onChanged, onSelectPayment }: { exceptions
                   <Button size="sm" onClick={addComment}>Add</Button>
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         ) : (
-          <Card><CardContent><EmptyState icon={Inbox} title="Select an exception" description="Choose an exception from the left to view details and resolve it." /></CardContent></Card>
+          <div className="rounded-lg border bg-card h-full flex items-center justify-center"><EmptyState icon={Inbox} title="Select an exception" description="Choose an exception from the left to view details and resolve it." /></div>
         )}
       </div>
     </div>

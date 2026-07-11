@@ -1,22 +1,18 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { api, inr, fmtDate, type ViewKey } from '@/lib/api'
+import { api, inr, fmtDate, timeAgo, type ViewKey } from '@/lib/api'
 import { KpiCard } from '@/components/shared/kpi-card'
 import { StatusBadge } from '@/components/shared/status-badge'
-import { EmptyState, LoadingState, ErrorState, CardSkeleton, TableSkeleton } from '@/components/shared/states'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
+import { EmptyState, ErrorState, CardSkeleton } from '@/components/shared/states'
 import { Button } from '@/components/ui/button'
-import { Progress } from '@/components/ui/progress'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import {
-  Wallet, CheckCircle2, AlertCircle, Clock, FileWarning, Gauge, Users, Image as ImageIcon,
-  ArrowRight, GitCompareArrows, Upload as UploadIcon, ScrollText, MessageSquare, FileBarChart, Upload,
+  Wallet, CheckCircle2, AlertCircle, Clock, FileWarning,
+  ArrowRight, GitCompareArrows, Upload as UploadIcon, ScrollText,
 } from 'lucide-react'
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
-  PieChart, Pie, Cell, BarChart, Bar, Legend,
+  BarChart, Bar,
 } from 'recharts'
-import { cn } from '@/lib/utils'
 
 interface OverviewData {
   kpis: {
@@ -33,9 +29,7 @@ interface OverviewData {
   recentCorrections: { id: string; action: string; entityId: string | null; actorName: string | null; createdAt: string }[]
 }
 
-const PIE_COLORS = ['#059669', '#f59e0b', '#dc2626']
-
-export function OverviewView({ onNavigate, onOpenOnboarding }: { onNavigate: (v: ViewKey) => void; onOpenOnboarding?: () => void }) {
+export function OverviewView({ onNavigate }: { onNavigate: (v: ViewKey) => void; onOpenOnboarding?: () => void }) {
   const [data, setData] = useState<OverviewData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -50,35 +44,19 @@ export function OverviewView({ onNavigate, onOpenOnboarding }: { onNavigate: (v:
   if (loading) return (
     <div className="space-y-6">
       <div>
-        <div className="h-7 w-40 rounded-md bg-muted/60 animate-pulse mb-2" />
-        <div className="h-4 w-72 rounded-md bg-muted/40 animate-pulse" />
+        <div className="h-6 w-32 rounded bg-muted/60 animate-pulse mb-1.5" />
+        <div className="h-3.5 w-64 rounded bg-muted/40 animate-pulse" />
       </div>
-      <CardSkeleton count={5} />
+      <CardSkeleton count={4} />
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2 rounded-lg border p-4 space-y-3">
-          <div className="h-5 w-48 rounded bg-muted/60 animate-pulse" />
+          <div className="h-4 w-40 rounded bg-muted/60 animate-pulse" />
           <div className="h-2 w-full rounded bg-muted/40 animate-pulse" />
-          <div className="grid grid-cols-3 gap-3 mt-4">
-            {Array.from({ length: 3 }).map((_, i) => (
-              <div key={i} className="rounded border p-3 space-y-2">
-                <div className="h-3 w-16 rounded bg-muted/60 animate-pulse" />
-                <div className="h-5 w-20 rounded bg-muted/40 animate-pulse" />
-              </div>
-            ))}
-          </div>
         </div>
         <div className="rounded-lg border p-4 space-y-3">
-          <div className="h-5 w-32 rounded bg-muted/60 animate-pulse" />
+          <div className="h-4 w-28 rounded bg-muted/60 animate-pulse" />
           <div className="h-32 w-full rounded bg-muted/40 animate-pulse" />
         </div>
-      </div>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {Array.from({ length: 2 }).map((_, i) => (
-          <div key={i} className="rounded-lg border p-4 space-y-3">
-            <div className="h-5 w-40 rounded bg-muted/60 animate-pulse" />
-            <div className="h-48 w-full rounded bg-muted/40 animate-pulse" />
-          </div>
-        ))}
       </div>
     </div>
   )
@@ -90,258 +68,189 @@ export function OverviewView({ onNavigate, onOpenOnboarding }: { onNavigate: (v:
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      {/* Page header */}
+      <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Overview</h1>
-          <p className="text-sm text-muted-foreground">Current fee cycle reconciliation status.</p>
+          <h1 className="text-lg font-semibold tracking-tight">Overview</h1>
+          <p className="text-xs text-muted-foreground mt-0.5">Current fee cycle reconciliation status</p>
         </div>
-        <Button onClick={() => onNavigate('reconciliation')} className="gap-2">
-          <GitCompareArrows className="h-4 w-4" /> Open Reconciliation
+        <Button variant="outline" size="sm" onClick={() => onNavigate('reconciliation')} className="gap-1.5 text-xs h-8">
+          <GitCompareArrows className="h-3.5 w-3.5" /> Open Reconciliation
         </Button>
       </div>
 
-      {/* KPI grid — clickable drill-down */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-        <button onClick={() => onNavigate('fee-ledger')} className="text-left transition-transform hover:-translate-y-0.5">
-          <KpiCard label="Total Due" value={inr(k.totalDue)} icon={Wallet} accent="default" hint="View ledger →" />
-        </button>
-        <button onClick={() => onNavigate('payments')} className="text-left transition-transform hover:-translate-y-0.5">
-          <KpiCard label="Confirmed Collected" value={inr(k.confirmedCollected)} icon={CheckCircle2} accent="emerald" delta={`${collectionPct}% of due`} deltaPositive hint="View payments →" />
-        </button>
-        <button onClick={() => onNavigate('fee-ledger')} className="text-left transition-transform hover:-translate-y-0.5">
-          <KpiCard label="Overdue" value={inr(k.overdueAmount)} icon={Clock} accent="red" hint={`${k.partialCount} partial payments`} />
-        </button>
-        <button onClick={() => onNavigate('reconciliation')} className="text-left transition-transform hover:-translate-y-0.5">
-          <KpiCard label="Unmatched Amount" value={inr(k.unmatchedAmount)} icon={FileWarning} accent="amber" hint={`${k.awaitingReview} awaiting review`} />
-        </button>
-        <button onClick={() => onNavigate('reconciliation')} className="text-left transition-transform hover:-translate-y-0.5">
-          <KpiCard label="Exceptions" value={k.unresolvedExceptions} icon={AlertCircle} accent="amber" hint="unresolved →" />
-        </button>
-      </div>
-
-      {/* Quick action cards */}
+      {/* Metric strip — compact, scannable */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <QuickActionCard icon={GitCompareArrows} label="Reconcile" description="Match pending payments" onClick={() => onNavigate('reconciliation')} accent="emerald" />
-        <QuickActionCard icon={Upload} label="Import" description="Upload CSV or bank statement" onClick={() => onNavigate('imports')} accent="blue" />
-        <QuickActionCard icon={MessageSquare} label="Send Reminders" description="WhatsApp due reminders" onClick={() => onNavigate('messages')} accent="amber" />
-        <QuickActionCard icon={FileBarChart} label="Reports" description="Export collection data" onClick={() => onNavigate('reports')} accent="default" />
+        <KpiCard label="Total Due" value={inr(k.totalDue)} icon={Wallet} hint={`${k.studentCount} students`} />
+        <KpiCard label="Verified Collected" value={inr(k.confirmedCollected)} icon={CheckCircle2} accent="emerald" hint={`${collectionPct}% of due`} />
+        <KpiCard label="Outstanding" value={inr(k.totalDue - k.confirmedCollected)} icon={Clock} accent="amber" hint={`${k.partialCount} partial`} />
+        <KpiCard label="Unmatched" value={inr(k.unmatchedAmount)} icon={FileWarning} accent="red" hint={`${k.unresolvedExceptions} exceptions`} />
       </div>
 
-      {/* Reconciliation progress + secondary KPIs */}
+      {/* Reconciliation progress + status breakdown */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <Card className="lg:col-span-2">
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="text-base">Reconciliation Completion</CardTitle>
-                <CardDescription className="text-xs">Share of payments matched to a student.</CardDescription>
-              </div>
-              <div className="text-right">
-                <p className="text-2xl font-semibold tabular-nums">{k.reconciliationPct}%</p>
-              </div>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <Progress value={k.reconciliationPct} className="h-2.5" />
-            <div className="mt-4 grid grid-cols-3 gap-3 text-center">
-              <div className="rounded-lg border p-3">
-                <p className="text-xs text-muted-foreground">Students</p>
-                <p className="text-lg font-semibold mt-0.5 flex items-center justify-center gap-1"><Users className="h-3.5 w-3.5" />{k.studentCount}</p>
-              </div>
-              <div className="rounded-lg border p-3">
-                <p className="text-xs text-muted-foreground">Screenshots</p>
-                <p className="text-lg font-semibold mt-0.5 flex items-center justify-center gap-1"><ImageIcon className="h-3.5 w-3.5" />{k.screenshotCount}</p>
-              </div>
-              <div className="rounded-lg border p-3">
-                <p className="text-xs text-muted-foreground">Avg. health</p>
-                <p className="text-lg font-semibold mt-0.5 flex items-center justify-center gap-1"><Gauge className="h-3.5 w-3.5" />{k.reconciliationPct >= 85 ? 'Good' : k.reconciliationPct >= 60 ? 'Fair' : 'Needs work'}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Matched vs Unresolved</CardTitle>
-            <CardDescription className="text-xs">Payment status breakdown.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={160}>
-              <PieChart>
-                <Pie data={c.matchedVsUnresolved} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={38} outerRadius={60} paddingAngle={2}>
-                  {c.matchedVsUnresolved.map((_, i) => <Cell key={i} fill={PIE_COLORS[i]} />)}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="flex justify-center gap-3 text-xs mt-1">
-              {c.matchedVsUnresolved.map((m, i) => (
-                <span key={m.name} className="flex items-center gap-1">
-                  <span className="h-2 w-2 rounded-full" style={{ background: PIE_COLORS[i] }} />
-                  {m.name}: <b>{m.value}</b>
-                </span>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Charts row */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Collection Over Time</CardTitle>
-            <CardDescription className="text-xs">Last 6 months — confirmed vs unmatched.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={220}>
-              <AreaChart data={c.collectionOverTime}>
-                <defs>
-                  <linearGradient id="gCol" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#059669" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#059669" stopOpacity={0} />
-                  </linearGradient>
-                  <linearGradient id="gUnm" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#f59e0b" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                <XAxis dataKey="label" tick={{ fontSize: 11 }} className="text-muted-foreground" />
-                <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`} className="text-muted-foreground" />
-                <Tooltip formatter={(v: number) => inr(v)} contentStyle={{ fontSize: 12 }} />
-                <Area type="monotone" dataKey="collected" stroke="#059669" strokeWidth={2} fill="url(#gCol)" name="Confirmed" />
-                <Area type="monotone" dataKey="unmatched" stroke="#f59e0b" strokeWidth={2} fill="url(#gUnm)" name="Unmatched" />
-              </AreaChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base">Batch-wise Collection</CardTitle>
-            <CardDescription className="text-xs">Collected vs remaining dues per batch.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={c.batchWise} layout="vertical" margin={{ left: 20 }}>
-                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" horizontal={false} />
-                <XAxis type="number" tick={{ fontSize: 11 }} tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`} className="text-muted-foreground" />
-                <YAxis type="category" dataKey="name" tick={{ fontSize: 11 }} width={120} className="text-muted-foreground" />
-                <Tooltip formatter={(v: number) => inr(v)} contentStyle={{ fontSize: 12 }} />
-                <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="collected" stackId="a" fill="#059669" name="Collected" />
-                <Bar dataKey="remaining" stackId="a" fill="#e5e7eb" name="Remaining" />
-              </BarChart>
-            </ResponsiveContainer>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Recent lists */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card>
-          <CardHeader className="pb-3 flex-row items-center justify-between space-y-0">
+        {/* Progress */}
+        <div className="lg:col-span-2 rounded-lg border bg-card p-4">
+          <div className="flex items-center justify-between mb-3">
             <div>
-              <CardTitle className="text-base">Recent Imports</CardTitle>
-              <CardDescription className="text-xs">Latest import activity.</CardDescription>
+              <h2 className="text-sm font-medium">Reconciliation Progress</h2>
+              <p className="text-[11px] text-muted-foreground mt-0.5">Share of payments matched to a student</p>
             </div>
-            <Button variant="ghost" size="sm" className="gap-1 text-xs" onClick={() => onNavigate('imports')}>
+            <p className="text-2xl font-semibold tabular-nums">{k.reconciliationPct}%</p>
+          </div>
+          <div className="h-2 rounded-full bg-muted overflow-hidden">
+            <div className="h-full rounded-full bg-foreground transition-all duration-500" style={{ width: `${k.reconciliationPct}%` }} />
+          </div>
+          <div className="mt-4 grid grid-cols-4 gap-3 text-center">
+            <div className="border-l pl-3 first:border-l-0 first:pl-0">
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Students</p>
+              <p className="text-base font-semibold mt-0.5 tabular-nums">{k.studentCount}</p>
+            </div>
+            <div className="border-l pl-3">
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Screenshots</p>
+              <p className="text-base font-semibold mt-0.5 tabular-nums">{k.screenshotCount}</p>
+            </div>
+            <div className="border-l pl-3">
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Awaiting</p>
+              <p className="text-base font-semibold mt-0.5 tabular-nums">{k.awaitingReview}</p>
+            </div>
+            <div className="border-l pl-3">
+              <p className="text-[10px] text-muted-foreground uppercase tracking-wide">Exceptions</p>
+              <p className="text-base font-semibold mt-0.5 tabular-nums text-red-600">{k.unresolvedExceptions}</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Status breakdown */}
+        <div className="rounded-lg border bg-card p-4">
+          <h2 className="text-sm font-medium mb-3">Payment Status</h2>
+          <div className="space-y-2">
+            {c.matchedVsUnresolved.map((m, i) => {
+              const total = c.matchedVsUnresolved.reduce((s, x) => s + x.value, 0)
+              const pct = total > 0 ? Math.round((m.value / total) * 100) : 0
+              const color = i === 0 ? 'bg-emerald-500' : i === 1 ? 'bg-amber-500' : 'bg-red-500'
+              return (
+                <div key={m.name} className="flex items-center gap-2">
+                  <span className={`h-2 w-2 rounded-full ${color} shrink-0`} />
+                  <span className="text-xs text-muted-foreground flex-1">{m.name}</span>
+                  <span className="text-xs font-medium tabular-nums">{m.value}</span>
+                  <span className="text-[10px] text-muted-foreground tabular-nums w-8 text-right">{pct}%</span>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Charts */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div className="rounded-lg border bg-card p-4">
+          <h2 className="text-sm font-medium mb-1">Collection Trend</h2>
+          <p className="text-[11px] text-muted-foreground mb-3">Last 6 months — verified vs unmatched</p>
+          <ResponsiveContainer width="100%" height={200}>
+            <AreaChart data={c.collectionOverTime}>
+              <defs>
+                <linearGradient id="gCol" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#059669" stopOpacity={0.2} />
+                  <stop offset="95%" stopColor="#059669" stopOpacity={0} />
+                </linearGradient>
+                <linearGradient id="gUnm" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.15} />
+                  <stop offset="95%" stopColor="#f59e0b" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" className="stroke-muted" vertical={false} />
+              <XAxis dataKey="label" tick={{ fontSize: 10, fill: 'oklch(0.52 0 0)' }} axisLine={false} tickLine={false} />
+              <YAxis tick={{ fontSize: 10, fill: 'oklch(0.52 0 0)' }} tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`} axisLine={false} tickLine={false} width={40} />
+              <Tooltip formatter={(v: number) => inr(v)} contentStyle={{ fontSize: 11, borderRadius: 6, border: '1px solid oklch(0.91 0 0)' }} />
+              <Area type="monotone" dataKey="collected" stroke="#059669" strokeWidth={1.5} fill="url(#gCol)" name="Verified" />
+              <Area type="monotone" dataKey="unmatched" stroke="#f59e0b" strokeWidth={1.5} fill="url(#gUnm)" name="Unmatched" />
+            </AreaChart>
+          </ResponsiveContainer>
+          <div className="flex gap-4 mt-2 text-[11px]">
+            <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Verified</span>
+            <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-amber-500" /> Unmatched</span>
+          </div>
+        </div>
+
+        <div className="rounded-lg border bg-card p-4">
+          <h2 className="text-sm font-medium mb-1">Batch-wise Collection</h2>
+          <p className="text-[11px] text-muted-foreground mb-3">Collected vs remaining per batch</p>
+          <ResponsiveContainer width="100%" height={200}>
+            <BarChart data={c.batchWise} layout="vertical" margin={{ left: 10, right: 10 }}>
+              <CartesianGrid strokeDasharray="3 3" className="stroke-muted" horizontal={false} />
+              <XAxis type="number" tick={{ fontSize: 10, fill: 'oklch(0.52 0 0)' }} tickFormatter={(v) => `₹${(v / 1000).toFixed(0)}k`} axisLine={false} tickLine={false} />
+              <YAxis type="category" dataKey="name" tick={{ fontSize: 10, fill: 'oklch(0.52 0 0)' }} width={100} axisLine={false} tickLine={false} />
+              <Tooltip formatter={(v: number) => inr(v)} contentStyle={{ fontSize: 11, borderRadius: 6, border: '1px solid oklch(0.91 0 0)' }} />
+              <Bar dataKey="collected" stackId="a" fill="#059669" name="Collected" radius={[0, 0, 0, 0]} />
+              <Bar dataKey="remaining" stackId="a" fill="#e2e8f0" name="Remaining" radius={[0, 4, 4, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+          <div className="flex gap-4 mt-2 text-[11px]">
+            <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-emerald-500" /> Collected</span>
+            <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-slate-300" /> Remaining</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Recent activity — flat panels, not cards */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Recent imports */}
+        <div className="rounded-lg border bg-card">
+          <div className="flex items-center justify-between px-4 py-3 border-b">
+            <h2 className="text-sm font-medium">Recent Imports</h2>
+            <button onClick={() => onNavigate('imports')} className="text-[11px] text-muted-foreground hover:text-foreground transition-colors flex items-center gap-0.5">
               View all <ArrowRight className="h-3 w-3" />
-            </Button>
-          </CardHeader>
-          <CardContent>
+            </button>
+          </div>
+          <div className="divide-y">
             {data.recentImports.length === 0 ? (
               <EmptyState icon={UploadIcon} title="No imports yet" description="Upload a student CSV or bank statement to get started." />
             ) : (
-              <ScrollArea className="max-h-64">
-                <div className="space-y-2">
-                  {data.recentImports.map(imp => (
-                    <div key={imp.id} className="flex items-center justify-between gap-2 rounded-md border p-2.5 text-sm">
-                      <div className="min-w-0 flex items-center gap-2">
-                        <UploadIcon className="h-4 w-4 text-muted-foreground shrink-0" />
-                        <div className="min-w-0">
-                          <p className="font-medium truncate">{imp.fileName || imp.type}</p>
-                          <p className="text-xs text-muted-foreground">{fmtDate(imp.createdAt)} · {imp.committedRows}/{imp.totalRows} rows</p>
-                        </div>
-                      </div>
-                      <StatusBadge status={imp.status} />
+              data.recentImports.slice(0, 5).map(imp => (
+                <div key={imp.id} className="flex items-center justify-between gap-2 px-4 py-2.5 hover:bg-muted/30 transition-colors">
+                  <div className="min-w-0 flex items-center gap-2.5">
+                    <UploadIcon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium truncate">{imp.fileName || imp.type}</p>
+                      <p className="text-[10px] text-muted-foreground">{fmtDate(imp.createdAt)} · {imp.committedRows}/{imp.totalRows} rows</p>
                     </div>
-                  ))}
+                  </div>
+                  <StatusBadge status={imp.status} size="sm" />
                 </div>
-              </ScrollArea>
+              ))
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
 
-        <Card>
-          <CardHeader className="pb-3 flex-row items-center justify-between space-y-0">
-            <div>
-              <CardTitle className="text-base">Recent Corrections</CardTitle>
-              <CardDescription className="text-xs">Latest financial actions (audit).</CardDescription>
-            </div>
-            <Button variant="ghost" size="sm" className="gap-1 text-xs" onClick={() => onNavigate('audit')}>
+        {/* Recent activity */}
+        <div className="rounded-lg border bg-card">
+          <div className="flex items-center justify-between px-4 py-3 border-b">
+            <h2 className="text-sm font-medium">Recent Activity</h2>
+            <button onClick={() => onNavigate('audit')} className="text-[11px] text-muted-foreground hover:text-foreground transition-colors flex items-center gap-0.5">
               View all <ArrowRight className="h-3 w-3" />
-            </Button>
-          </CardHeader>
-          <CardContent>
+            </button>
+          </div>
+          <div className="divide-y">
             {data.recentCorrections.length === 0 ? (
-              <EmptyState icon={ScrollText} title="No actions yet" description="Match a payment to see it logged here." />
+              <EmptyState icon={ScrollText} title="No activity yet" description="Match a payment to see it logged here." />
             ) : (
-              <ScrollArea className="max-h-64">
-                <div className="space-y-2">
-                  {data.recentCorrections.map(a => (
-                    <div key={a.id} className="flex items-center justify-between gap-2 rounded-md border p-2.5 text-sm">
-                      <div className="min-w-0 flex items-center gap-2">
-                        <div className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
-                        <div className="min-w-0">
-                          <p className="font-medium truncate">{a.action.replace(/_/g, ' ')}</p>
-                          <p className="text-xs text-muted-foreground">{a.actorName} · {fmtDate(a.createdAt)}</p>
-                        </div>
-                      </div>
-                      <code className="text-[10px] text-muted-foreground truncate max-w-[100px]">{a.entityId?.slice(-8) || '—'}</code>
+              data.recentCorrections.slice(0, 5).map(a => (
+                <div key={a.id} className="flex items-center justify-between gap-2 px-4 py-2.5 hover:bg-muted/30 transition-colors">
+                  <div className="min-w-0 flex items-center gap-2.5">
+                    <div className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium truncate">{a.action.split('.').pop()?.replace(/_/g, ' ') || a.action}</p>
+                      <p className="text-[10px] text-muted-foreground">{a.actorName} · {timeAgo(a.createdAt)}</p>
                     </div>
-                  ))}
+                  </div>
+                  <code className="text-[10px] text-muted-foreground font-mono truncate max-w-[80px]">{a.entityId?.slice(-8) || '—'}</code>
                 </div>
-              </ScrollArea>
+              ))
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
     </div>
-  )
-}
-
-function QuickActionCard({
-  icon: Icon, label, description, onClick, accent,
-}: {
-  icon: React.ComponentType<{ className?: string }>
-  label: string
-  description: string
-  onClick: () => void
-  accent?: 'default' | 'emerald' | 'amber' | 'blue'
-}) {
-  const accentMap = {
-    default: 'bg-muted/60 text-muted-foreground group-hover:bg-muted',
-    emerald: 'bg-emerald-50 text-emerald-600 group-hover:bg-emerald-100 dark:bg-emerald-950/30 dark:group-hover:bg-emerald-950/50',
-    amber: 'bg-amber-50 text-amber-600 group-hover:bg-amber-100 dark:bg-amber-950/30 dark:group-hover:bg-amber-950/50',
-    blue: 'bg-blue-50 text-blue-600 group-hover:bg-blue-100 dark:bg-blue-950/30 dark:group-hover:bg-blue-950/50',
-  }
-  return (
-    <button onClick={onClick} className="group text-left">
-      <Card className="overflow-hidden transition-all duration-200 hover:shadow-md hover:border-muted-foreground/30 hover:-translate-y-0.5">
-        <CardContent className="p-4 flex items-center gap-3">
-          <div className={cn('rounded-lg p-2.5 shrink-0 transition-colors', accentMap[accent || 'default'])}>
-            <Icon className="h-5 w-5" />
-          </div>
-          <div className="min-w-0">
-            <p className="text-sm font-semibold">{label}</p>
-            <p className="text-[11px] text-muted-foreground truncate">{description}</p>
-          </div>
-          <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all ml-auto shrink-0" />
-        </CardContent>
-      </Card>
-    </button>
   )
 }

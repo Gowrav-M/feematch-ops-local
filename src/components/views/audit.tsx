@@ -2,12 +2,10 @@
 import { Fragment, useEffect, useState, useMemo, useCallback } from 'react'
 import { api, fmtDateTime } from '@/lib/api'
 import { EmptyState, LoadingState, ErrorState, TableSkeleton } from '@/components/shared/states'
-import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table'
@@ -152,17 +150,17 @@ export function AuditView() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight">Audit Log</h1>
-          <p className="text-sm text-muted-foreground">Append-only record of every financial and system action.</p>
+          <h1 className="text-lg font-semibold tracking-tight">Audit Log</h1>
+          <p className="text-xs text-muted-foreground mt-0.5">Append-only record of every financial and system action.</p>
         </div>
         <Button
           variant="outline"
           size="sm"
-          className="gap-2"
+          className="gap-1.5 h-8 text-xs"
           onClick={() => exportCsv(filtered)}
           disabled={filtered.length === 0}
         >
@@ -170,63 +168,63 @@ export function AuditView() {
         </Button>
       </div>
 
-      {/* Immutable note */}
-      <Alert>
-        <Lock className="h-4 w-4" />
-        <AlertTitle>Immutable record</AlertTitle>
-        <AlertDescription>
-          This log is immutable. Every match confirmation, split, waiver, refund, import, settings change,
-          and webhook event is recorded here.
-        </AlertDescription>
-      </Alert>
+      {/* Immutable note — flat info panel */}
+      <div className="rounded-md border bg-muted/20 px-4 py-3 flex items-start gap-3">
+        <Lock className="h-4 w-4 text-muted-foreground shrink-0 mt-0.5" />
+        <div className="min-w-0">
+          <p className="text-xs font-semibold">Immutable record</p>
+          <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
+            This log is immutable. Every match confirmation, split, waiver, refund, import, settings change,
+            and webhook event is recorded here.
+          </p>
+        </div>
+      </div>
 
       {/* Filter bar */}
-      <Card>
-        <CardContent className="p-3">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-2">
-            <div className="md:col-span-4">
-              <Select value={actionFilter} onValueChange={setActionFilter}>
-                <SelectTrigger className="w-full h-9 text-xs"><SelectValue placeholder="Action" /></SelectTrigger>
-                <SelectContent>
-                  {ACTION_FILTERS.map((f) => (
-                    <SelectItem key={f.value} value={f.value} className="text-xs">{f.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="md:col-span-4">
-              <Select value={entityFilter} onValueChange={setEntityFilter}>
-                <SelectTrigger className="w-full h-9 text-xs"><SelectValue placeholder="Entity type" /></SelectTrigger>
-                <SelectContent>
-                  {ENTITY_FILTERS.map((f) => (
-                    <SelectItem key={f.value} value={f.value} className="text-xs">{f.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="md:col-span-4 relative">
-              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
-              <Input
-                placeholder="Search actor or entity id…"
-                className="h-9 pl-8 text-xs"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
+      <div className="rounded-lg border bg-card p-3">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-2">
+          <div className="md:col-span-4">
+            <Select value={actionFilter} onValueChange={setActionFilter}>
+              <SelectTrigger className="w-full h-8 text-xs"><SelectValue placeholder="Action" /></SelectTrigger>
+              <SelectContent>
+                {ACTION_FILTERS.map((f) => (
+                  <SelectItem key={f.value} value={f.value} className="text-xs font-mono">{f.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
-        </CardContent>
-      </Card>
+          <div className="md:col-span-4">
+            <Select value={entityFilter} onValueChange={setEntityFilter}>
+              <SelectTrigger className="w-full h-8 text-xs"><SelectValue placeholder="Entity type" /></SelectTrigger>
+              <SelectContent>
+                {ENTITY_FILTERS.map((f) => (
+                  <SelectItem key={f.value} value={f.value} className="text-xs font-mono">{f.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="md:col-span-4 relative">
+            <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+            <Input
+              placeholder="Search actor or entity id…"
+              className="h-8 pl-8 text-xs"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+        </div>
+      </div>
 
       {/* Table */}
-      <Card>
-        <CardContent
+      <div className="rounded-lg border bg-card">
+        <div
           className={cn(
             'p-0',
             // Target the shadcn Table's internal wrapper div so it becomes the
             // scroll container — enables the sticky header + styled scrollbar.
-            '[&_[data-slot=table-container]]:max-h-[calc(100vh-280px)]',
+            '[&_[data-slot=table-container]]:max-h-[calc(100vh-320px)]',
             '[&_[data-slot=table-container]]:overflow-auto',
-            '[&_[data-slot=table-container]::-webkit-scrollbar]:w-2.5',
+            '[&_[data-slot=table-container]::-webkit-scrollbar]:w-2',
             '[&_[data-slot=table-container]::-webkit-scrollbar-track]:bg-transparent',
             '[&_[data-slot=table-container]::-webkit-scrollbar-thumb]:rounded-full',
             '[&_[data-slot=table-container]::-webkit-scrollbar-thumb]:bg-muted-foreground/30',
@@ -245,14 +243,14 @@ export function AuditView() {
             />
           ) : (
             <Table>
-              <TableHeader className="sticky top-0 z-10 bg-card shadow-sm">
+              <TableHeader className="sticky top-0 z-10 bg-card">
                 <TableRow>
-                  <TableHead className="text-xs w-[140px]">Timestamp</TableHead>
-                  <TableHead className="text-xs">Actor</TableHead>
-                  <TableHead className="text-xs">Action</TableHead>
-                  <TableHead className="text-xs hidden md:table-cell">Entity Type</TableHead>
-                  <TableHead className="text-xs">Entity ID</TableHead>
-                  <TableHead className="text-xs w-10 text-right">Details</TableHead>
+                  <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground w-[160px]">Timestamp</TableHead>
+                  <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground">Actor</TableHead>
+                  <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground">Action</TableHead>
+                  <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground hidden md:table-cell">Entity Type</TableHead>
+                  <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground">Entity ID</TableHead>
+                  <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground w-10 text-right">Details</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -262,32 +260,32 @@ export function AuditView() {
                   const after = prettyJson(r.after)
                   return (
                     <Fragment key={r.id}>
-                      <TableRow>
-                        <TableCell className="text-xs text-muted-foreground whitespace-nowrap align-top">
+                      <TableRow className="border-b">
+                        <TableCell className="text-[13px] text-muted-foreground tabular-nums whitespace-nowrap align-top">
                           {fmtDateTime(r.createdAt)}
                         </TableCell>
-                        <TableCell className="text-xs align-top">
+                        <TableCell className="text-[13px] align-top">
                           <div className="flex flex-col gap-1">
                             <span className="font-medium text-foreground">{r.actorName || 'System'}</span>
                             {r.actorRole && (
-                              <Badge variant="outline" className={cn('text-[10px] px-1 py-0 w-fit capitalize', roleBadgeClass(r.actorRole))}>
+                              <Badge variant="outline" className={cn('text-[10px] px-1.5 py-0 h-5 w-fit capitalize', roleBadgeClass(r.actorRole))}>
                                 {r.actorRole.replace(/_/g, ' ')}
                               </Badge>
                             )}
                           </div>
                         </TableCell>
-                        <TableCell className="text-xs align-top">
+                        <TableCell className="text-[13px] align-top">
                           <div className="flex items-center gap-1.5">
-                            <span className={cn('h-2 w-2 rounded-full shrink-0 mt-0.5', actionDotColor(r.action))} />
+                            <span className={cn('h-1.5 w-1.5 rounded-full shrink-0 mt-0.5', actionDotColor(r.action))} />
                             <code className="font-mono text-[11px]">{r.action}</code>
                           </div>
                         </TableCell>
-                        <TableCell className="text-xs hidden md:table-cell align-top">
+                        <TableCell className="text-[13px] hidden md:table-cell align-top">
                           <code className="font-mono text-[11px] text-muted-foreground">{r.entityType}</code>
                         </TableCell>
-                        <TableCell className="text-xs align-top">
+                        <TableCell className="text-[13px] align-top">
                           {r.entityId ? (
-                            <code className="font-mono text-[11px] text-muted-foreground" title={r.entityId}>
+                            <code className="font-mono text-[11px] text-muted-foreground tabular-nums" title={r.entityId}>
                               …{r.entityId.slice(-12)}
                             </code>
                           ) : (
@@ -308,24 +306,24 @@ export function AuditView() {
                         </TableCell>
                       </TableRow>
                       {isOpen && (
-                        <TableRow className="bg-muted/30 hover:bg-muted/30">
-                          <TableCell colSpan={6} className="p-3">
+                        <TableRow className="bg-muted/20 border-b">
+                          <TableCell colSpan={6} className="p-4">
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                               <div>
-                                <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-1">Before</p>
+                                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">Before</p>
                                 <pre className="text-[11px] leading-relaxed font-mono bg-background border rounded-md p-2.5 overflow-auto max-h-64 whitespace-pre-wrap break-all">
                                   {before || '—'}
                                 </pre>
                               </div>
                               <div>
-                                <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground mb-1">After</p>
+                                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-1.5">After</p>
                                 <pre className="text-[11px] leading-relaxed font-mono bg-background border rounded-md p-2.5 overflow-auto max-h-64 whitespace-pre-wrap break-all">
                                   {after || '—'}
                                 </pre>
                               </div>
                             </div>
                             {r.ipAddress && (
-                              <p className="text-[10px] text-muted-foreground mt-2">
+                              <p className="text-[10px] text-muted-foreground mt-2.5">
                                 Source IP: <code className="font-mono">{r.ipAddress}</code>
                               </p>
                             )}
@@ -338,12 +336,12 @@ export function AuditView() {
               </TableBody>
             </Table>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Count footer */}
       {!loading && !error && filtered.length > 0 && (
-        <p className="text-xs text-muted-foreground text-center">
+        <p className="text-xs text-muted-foreground text-center tabular-nums">
           Showing {filtered.length} {filtered.length === 1 ? 'entry' : 'entries'}
           {search && filtered.length !== rows.length ? ` of ${rows.length} (filtered by search)` : ''}
         </p>
