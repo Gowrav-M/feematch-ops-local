@@ -1049,3 +1049,70 @@ Stage Summary:
 4. **Scheduled reports**: Email/Send scheduled analytics reports to stakeholders.
 5. **Payment status timeline**: Visual timeline of a payment's status changes (unmatched → matched → split etc.)
 6. **Advanced role permissions**: Fine-grained permission settings per role in Settings.
+
+---
+
+## Round 11 — Cron Review (2026-07-11, 15:27)
+
+### Current Project Status Assessment
+- **Stability**: Production-stable. All 11 screens render without errors. Lint clean (0 errors). All Round 2-10 features intact.
+- **QA performed**: agent-browser tested all 11 views. Verified no runtime errors. VLM assessed topbar (confirmed gradient accent line, sidebar active indicator, breadcrumb).
+- **Bug fixed**: Removed the Popover-based payment hover preview that caused client-side errors when opening the detail sheet (Radix UI Popover + Sheet conflict). Reverted to simple View button.
+- **This round's focus**: Implemented Round 10 recommendations — payment status timeline, advanced role permissions matrix, topbar gradient accent.
+
+### Completed Modifications This Round
+
+#### 1. New Feature: Payment Status Timeline
+- **API**: `GET /api/payments/[id]/timeline` — returns a sorted timeline of all payment events:
+  - Payment creation, audit log events (match confirm, undo, split, duplicate, refund, unresolved, note, batch confirm)
+  - Exception events, fee allocation events, screenshot uploads, WhatsApp message events
+  - Each event has: id, timestamp, type, title, description, actor, severity (info/success/warning/error)
+- **UI**: `PaymentTimelineSimple` component in Payment Detail sheet:
+  - Vertical timeline with left border, color-coded dots (emerald=success, amber=warning, red=error, blue=info)
+  - Each event shows title, timestamp, description, actor
+  - Scrollable (max-h-60), hover effect, loading skeleton
+  - Uses `fetch` directly instead of `api()` helper to avoid potential serialization issues
+- **Verified**: Shows "Payment received" and "Fee allocated" events for matched payments.
+
+#### 2. New Feature: Advanced Role Permissions Matrix
+- **Location**: Settings → Members & Roles section
+- **Upgrade**: Replaced the simple 2-column (Action → Minimum role) table with a full 6-column matrix:
+  - Columns: Action, Owner, Admin, Accountant, Reviewer, Read-only
+  - Each cell shows a green check (allowed) or muted X (not allowed) based on role hierarchy
+  - Role cascade: owner > admin > accountant > reviewer > read_only
+  - Legend at bottom with "Allowed" / "Not allowed" icons + cascade note
+  - Horizontal scroll on mobile (`overflow-x-auto`)
+- **Verified**: Renders correctly with all 5 role columns and check/X indicators.
+
+#### 3. Styling: Topbar Gradient Accent
+- **Added**: A subtle gradient accent line at the very top of the topbar:
+  - `h-0.5 bg-gradient-to-r from-emerald-500 via-amber-500 to-emerald-500 opacity-60`
+  - Positioned absolutely at the top edge of the header
+- **Effect**: Adds a professional, branded touch without being distracting.
+- **Verified**: VLM confirmed gradient accent line visible.
+
+#### 4. Bug Fix: Removed Popover Hover Preview
+- **Issue**: The Popover-based payment hover preview (Round 10) caused client-side errors when the "Open full detail" button was clicked — the Popover and Sheet components conflicted (likely focus management conflict between Radix UI components).
+- **Fix**: Reverted to the simple "View" button that directly opens the detail sheet. The full payment detail (including the new timeline) is accessible via the sheet.
+- **Root cause**: Nesting a Button (that opens a Sheet) inside a PopoverContent creates a focus conflict when both Radix UI components try to manage focus simultaneously.
+
+### Verification Results
+- ✓ All 11 views render without errors (agent-browser verified)
+- ✓ Payment timeline: shows events with color-coded dots, timestamps, descriptions (verified)
+- ✓ Role permissions matrix: 6-column grid with check/X indicators, legend, cascade note
+- ✓ Topbar gradient: subtle emerald-amber-emerald accent line (VLM confirmed)
+- ✓ No client-side errors (fixed Popover/Sheet conflict)
+- ✓ Lint clean (0 errors)
+- ✓ No runtime errors in dev.log
+
+### Unresolved Issues / Risks
+- **None critical**. All features working as designed.
+- The payment hover preview was removed due to the Popover/Sheet conflict. A future implementation could use a CSS-only tooltip or a separate hover card that doesn't conflict with the Sheet.
+
+### Priority Recommendations for Next Phase
+1. **Server-side PDF generation**: Use the pdf skill (ReportLab) for server-generated receipt PDFs with direct download.
+2. **Real-time updates**: WebSocket for live payment/reconciliation updates.
+3. **Customizable dashboard**: Let users rearrange/hide KPI cards via drag-and-drop.
+4. **Scheduled reports**: Email/Send scheduled analytics reports to stakeholders.
+5. **CSS-only hover preview**: Reimplement payment hover preview using pure CSS tooltip instead of Radix Popover to avoid focus conflicts.
+6. **Payment timeline in Reconciliation**: Add the timeline to the Reconciliation payment detail panel (currently only in Payments view).

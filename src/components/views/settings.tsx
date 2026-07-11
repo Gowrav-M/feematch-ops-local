@@ -356,27 +356,47 @@ export function SettingsView({ onOpenOnboarding }: { onOpenOnboarding?: () => vo
           {/* Role-permission matrix */}
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">Role permission matrix</p>
-            <div className="rounded-md border">
+            <div className="rounded-md border overflow-x-auto">
               <Table>
                 <TableHeader>
-                  <TableRow>
-                    <TableHead className="text-xs">Action</TableHead>
-                    <TableHead className="text-xs w-[140px]">Minimum role</TableHead>
+                  <TableRow className="bg-muted/40">
+                    <TableHead className="text-xs min-w-[200px]">Action</TableHead>
+                    <TableHead className="text-xs text-center w-[80px]">Owner</TableHead>
+                    <TableHead className="text-xs text-center w-[80px]">Admin</TableHead>
+                    <TableHead className="text-xs text-center w-[80px]">Accountant</TableHead>
+                    <TableHead className="text-xs text-center w-[80px]">Reviewer</TableHead>
+                    <TableHead className="text-xs text-center w-[80px]">Read-only</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {PERMISSIONS.map((p) => (
-                    <TableRow key={p.action}>
-                      <TableCell className="text-xs">{p.action}</TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className={cn('text-[10px] capitalize', roleBadgeClass(p.min))}>
-                          {p.min.replace(/_/g, ' ')}
-                        </Badge>
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                  {PERMISSIONS.map((p) => {
+                    const roleRank: Record<string, number> = { owner: 4, admin: 3, accountant: 2, reviewer: 1, read_only: 0 }
+                    const minRank = roleRank[p.min] ?? 0
+                    return (
+                      <TableRow key={p.action} className="hover:bg-muted/20">
+                        <TableCell className="text-xs font-medium">{p.action}</TableCell>
+                        {(['owner', 'admin', 'accountant', 'reviewer', 'read_only'] as const).map(role => {
+                          const allowed = roleRank[role] >= minRank
+                          return (
+                            <TableCell key={role} className="text-center">
+                              {allowed ? (
+                                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 mx-auto" />
+                              ) : (
+                                <XCircle className="h-3.5 w-3.5 text-muted-foreground/30 mx-auto" />
+                              )}
+                            </TableCell>
+                          )
+                        })}
+                      </TableRow>
+                    )
+                  })}
                 </TableBody>
               </Table>
+            </div>
+            <div className="flex items-center gap-4 mt-2 text-[11px] text-muted-foreground">
+              <span className="flex items-center gap-1"><CheckCircle2 className="h-3 w-3 text-emerald-600" /> Allowed</span>
+              <span className="flex items-center gap-1"><XCircle className="h-3 w-3 text-muted-foreground/30" /> Not allowed</span>
+              <span className="ml-auto">Roles cascade: owner {'>'} admin {'>'} accountant {'>'} reviewer {'>'} read-only</span>
             </div>
           </div>
         </CardContent>

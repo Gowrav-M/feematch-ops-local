@@ -37,7 +37,7 @@ import {
   Search, RefreshCw, Eye, CreditCard, CheckCircle2, AlertTriangle,
   FileWarning, Image as ImageIcon, Hash, Banknote, Landmark, Smartphone,
   Wallet, ShieldCheck, ChevronDown, Copy, RotateCcw, MessageSquare,
-  StickyNote, SlidersHorizontal, X, CheckSquare, Bookmark, Download, Trash2, Plus, Receipt,
+  StickyNote, SlidersHorizontal, X, CheckSquare, Bookmark, Download, Trash2, Plus, Receipt, History,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -572,48 +572,14 @@ export function PaymentsView() {
                           )}
                         </TableCell>
                         <TableCell className="text-right">
-                          <Popover>
-                            <PopoverTrigger asChild>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                className="h-7 gap-1 text-xs"
-                                onClick={() => setSelectedId(p.id)}
-                              >
-                                <Eye className="h-3 w-3" /> View
-                              </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-72 p-0" side="left" align="center">
-                              <div className="p-3 space-y-2">
-                                <div className="flex items-center justify-between border-b pb-2">
-                                  <span className="text-xs font-semibold uppercase text-muted-foreground">Quick Preview</span>
-                                  <StatusBadge status={p.status} />
-                                </div>
-                                <div className="space-y-1.5 text-xs">
-                                  <div className="flex justify-between"><span className="text-muted-foreground">Amount</span><span className="font-semibold">{inr(p.amount)}</span></div>
-                                  <div className="flex justify-between"><span className="text-muted-foreground">Paid at</span><span>{fmtDateTime(p.paidAt)}</span></div>
-                                  <div className="flex justify-between"><span className="text-muted-foreground">Source</span><span className="capitalize">{p.source?.label || p.type}</span></div>
-                                  {p.utr && <div className="flex justify-between"><span className="text-muted-foreground">UTR</span><span className="font-mono text-[11px] truncate max-w-[140px]">{p.utr}</span></div>}
-                                  {p.payerPhone && <div className="flex justify-between"><span className="text-muted-foreground">Phone</span><span className="font-mono text-[11px]">{p.payerPhone}</span></div>}
-                                </div>
-                                {confirmedMatch && (
-                                  <div className="rounded-md bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 p-2 text-xs">
-                                    <p className="text-muted-foreground">Matched to</p>
-                                    <p className="font-medium text-emerald-700 dark:text-emerald-400">{confirmedMatch.student.name}</p>
-                                    <p className="text-[11px] text-muted-foreground font-mono">{confirmedMatch.student.studentCode}</p>
-                                  </div>
-                                )}
-                                {p.exceptions?.length > 0 && (
-                                  <div className="rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 p-2 text-xs">
-                                    <p className="text-amber-700 dark:text-amber-400 font-medium">{p.exceptions.length} exception(s)</p>
-                                  </div>
-                                )}
-                                <Button size="sm" className="w-full h-7 text-xs gap-1" onClick={() => setSelectedId(p.id)}>
-                                  <Eye className="h-3 w-3" /> Open full detail
-                                </Button>
-                              </div>
-                            </PopoverContent>
-                          </Popover>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 gap-1 text-xs"
+                            onClick={() => setSelectedId(p.id)}
+                          >
+                            <Eye className="h-3 w-3" /> View
+                          </Button>
                         </TableCell>
                       </TableRow>
                     )
@@ -938,6 +904,125 @@ function PaymentDetailContent({ data }: { data: PaymentDetail }) {
           <p className="text-sm rounded-md bg-muted p-2.5 whitespace-pre-wrap">{p.notes}</p>
         </Section>
       )}
+
+      {/* Status Timeline */}
+      <Section icon={History} title="Status Timeline">
+        <PaymentTimelineSimple paymentId={p.id} />
+      </Section>
+    </div>
+  )
+}
+
+// ───────────────────────── Payment Timeline ─────────────────────────
+
+interface TimelineEvent {
+  id: string
+  timestamp: string
+  type: string
+  title: string
+  description: string
+  actor?: string
+  severity?: string
+}
+
+function PaymentTimelineSimple({ paymentId }: { paymentId: string }) {
+  const [events, setEvents] = useState<TimelineEvent[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    let active = true
+    setLoading(true)
+    fetch(`/api/payments/${paymentId}/timeline`, { credentials: 'same-origin' })
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then(d => { if (active && d.events) setEvents(d.events) })
+      .catch(() => {})
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [paymentId])
+
+  if (loading) return <div className="space-y-1.5">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-8 rounded bg-muted animate-pulse" />)}</div>
+  if (events.length === 0) return <p className="text-xs text-muted-foreground">No events recorded.</p>
+
+  const getSevColor = (sev?: string) => {
+    switch (sev) {
+      case 'success': return 'bg-emerald-500'
+      case 'warning': return 'bg-amber-500'
+      case 'error': return 'bg-red-500'
+      default: return 'bg-blue-500'
+    }
+  }
+
+  return (
+    <div className="relative border-l-2 border-muted ml-2 pl-4 space-y-2.5 max-h-60 overflow-y-auto pr-1">
+      {events.map(e => (
+        <div key={e.id} className="relative">
+          <div className={`absolute -left-[21px] top-1 h-3 w-3 rounded-full ring-2 ring-background ${getSevColor(e.severity)}`} />
+          <div className="rounded-md border p-2 text-xs hover:bg-muted/30 transition-colors">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-medium">{e.title}</span>
+              <span className="text-[10px] text-muted-foreground">{new Date(e.timestamp).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+            </div>
+            {e.description && <p className="text-muted-foreground mt-0.5 truncate">{e.description}</p>}
+            {e.actor && <p className="text-[10px] text-muted-foreground mt-0.5">by {e.actor}</p>}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function PaymentTimeline({ paymentId }: { paymentId: string }) {
+  const [events, setEvents] = useState<TimelineEvent[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    setLoading(true)
+    api<{ events: TimelineEvent[] }>(`/api/payments/${paymentId}/timeline`)
+      .then(d => setEvents(d.events))
+      .catch(() => {})
+      .finally(() => setLoading(false))
+  }, [paymentId])
+
+  if (loading) return <div className="space-y-1.5">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-8 rounded bg-muted animate-pulse" />)}</div>
+  if (events.length === 0) return <p className="text-xs text-muted-foreground">No events recorded.</p>
+
+  const getSevColor = (sev?: string) => {
+    switch (sev) {
+      case 'success': return 'bg-emerald-500'
+      case 'warning': return 'bg-amber-500'
+      case 'error': return 'bg-red-500'
+      default: return 'bg-blue-500'
+    }
+  }
+  const getSevIcon = (sev?: string) => {
+    switch (sev) {
+      case 'success': return CheckCircle2
+      case 'warning': return AlertTriangle
+      case 'error': return XCircle
+      default: return Clock
+    }
+  }
+
+  return (
+    <div className="relative border-l-2 border-muted ml-2 pl-4 space-y-3 max-h-72 overflow-y-auto pr-1">
+      {events.map(e => {
+        const Icon = getSevIcon(e.severity)
+        return (
+          <div key={e.id} className="relative">
+            <div className={`absolute -left-[21px] top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full ring-2 ring-background ${getSevColor(e.severity)}`}>
+              <Icon className="h-2 w-2 text-white" />
+            </div>
+            <div className="rounded-md border p-2 text-xs hover:bg-muted/30 transition-colors">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium">{e.title}</span>
+                <span className="text-[10px] text-muted-foreground">{new Date(e.timestamp).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+              </div>
+              {e.description && <p className="text-muted-foreground mt-0.5 truncate">{e.description}</p>}
+              {e.actor && <p className="text-[10px] text-muted-foreground mt-0.5">by {e.actor}</p>}
+            </div>
+          </div>
+        )
+      })}
     </div>
   )
 }
