@@ -10,12 +10,13 @@ import { Progress } from '@/components/ui/progress'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import {
   Wallet, CheckCircle2, AlertCircle, Clock, FileWarning, Gauge, Users, Image as ImageIcon,
-  ArrowRight, GitCompareArrows, Upload as UploadIcon, ScrollText,
+  ArrowRight, GitCompareArrows, Upload as UploadIcon, ScrollText, MessageSquare, FileBarChart, Upload,
 } from 'lucide-react'
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
   PieChart, Pie, Cell, BarChart, Bar, Legend,
 } from 'recharts'
+import { cn } from '@/lib/utils'
 
 interface OverviewData {
   kpis: {
@@ -66,13 +67,31 @@ export function OverviewView({ onNavigate, onOpenOnboarding }: { onNavigate: (v:
         </Button>
       </div>
 
-      {/* KPI grid */}
+      {/* KPI grid — clickable drill-down */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-        <KpiCard label="Total Due" value={inr(k.totalDue)} icon={Wallet} accent="default" />
-        <KpiCard label="Confirmed Collected" value={inr(k.confirmedCollected)} icon={CheckCircle2} accent="emerald" delta={`${collectionPct}% of due`} deltaPositive />
-        <KpiCard label="Overdue" value={inr(k.overdueAmount)} icon={Clock} accent="red" hint={`${k.partialCount} partial payments`} />
-        <KpiCard label="Unmatched Amount" value={inr(k.unmatchedAmount)} icon={FileWarning} accent="amber" hint={`${k.awaitingReview} awaiting review`} />
-        <KpiCard label="Exceptions" value={k.unresolvedExceptions} icon={AlertCircle} accent="amber" hint="unresolved" />
+        <button onClick={() => onNavigate('fee-ledger')} className="text-left transition-transform hover:-translate-y-0.5">
+          <KpiCard label="Total Due" value={inr(k.totalDue)} icon={Wallet} accent="default" hint="View ledger →" />
+        </button>
+        <button onClick={() => onNavigate('payments')} className="text-left transition-transform hover:-translate-y-0.5">
+          <KpiCard label="Confirmed Collected" value={inr(k.confirmedCollected)} icon={CheckCircle2} accent="emerald" delta={`${collectionPct}% of due`} deltaPositive hint="View payments →" />
+        </button>
+        <button onClick={() => onNavigate('fee-ledger')} className="text-left transition-transform hover:-translate-y-0.5">
+          <KpiCard label="Overdue" value={inr(k.overdueAmount)} icon={Clock} accent="red" hint={`${k.partialCount} partial payments`} />
+        </button>
+        <button onClick={() => onNavigate('reconciliation')} className="text-left transition-transform hover:-translate-y-0.5">
+          <KpiCard label="Unmatched Amount" value={inr(k.unmatchedAmount)} icon={FileWarning} accent="amber" hint={`${k.awaitingReview} awaiting review`} />
+        </button>
+        <button onClick={() => onNavigate('reconciliation')} className="text-left transition-transform hover:-translate-y-0.5">
+          <KpiCard label="Exceptions" value={k.unresolvedExceptions} icon={AlertCircle} accent="amber" hint="unresolved →" />
+        </button>
+      </div>
+
+      {/* Quick action cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <QuickActionCard icon={GitCompareArrows} label="Reconcile" description="Match pending payments" onClick={() => onNavigate('reconciliation')} accent="emerald" />
+        <QuickActionCard icon={Upload} label="Import" description="Upload CSV or bank statement" onClick={() => onNavigate('imports')} accent="blue" />
+        <QuickActionCard icon={MessageSquare} label="Send Reminders" description="WhatsApp due reminders" onClick={() => onNavigate('messages')} accent="amber" />
+        <QuickActionCard icon={FileBarChart} label="Reports" description="Export collection data" onClick={() => onNavigate('reports')} accent="default" />
       </div>
 
       {/* Reconciliation progress + secondary KPIs */}
@@ -257,5 +276,38 @@ export function OverviewView({ onNavigate, onOpenOnboarding }: { onNavigate: (v:
         </Card>
       </div>
     </div>
+  )
+}
+
+function QuickActionCard({
+  icon: Icon, label, description, onClick, accent,
+}: {
+  icon: React.ComponentType<{ className?: string }>
+  label: string
+  description: string
+  onClick: () => void
+  accent?: 'default' | 'emerald' | 'amber' | 'blue'
+}) {
+  const accentMap = {
+    default: 'bg-muted/60 text-muted-foreground group-hover:bg-muted',
+    emerald: 'bg-emerald-50 text-emerald-600 group-hover:bg-emerald-100 dark:bg-emerald-950/30 dark:group-hover:bg-emerald-950/50',
+    amber: 'bg-amber-50 text-amber-600 group-hover:bg-amber-100 dark:bg-amber-950/30 dark:group-hover:bg-amber-950/50',
+    blue: 'bg-blue-50 text-blue-600 group-hover:bg-blue-100 dark:bg-blue-950/30 dark:group-hover:bg-blue-950/50',
+  }
+  return (
+    <button onClick={onClick} className="group text-left">
+      <Card className="overflow-hidden transition-all duration-200 hover:shadow-md hover:border-muted-foreground/30 hover:-translate-y-0.5">
+        <CardContent className="p-4 flex items-center gap-3">
+          <div className={cn('rounded-lg p-2.5 shrink-0 transition-colors', accentMap[accent || 'default'])}>
+            <Icon className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-sm font-semibold">{label}</p>
+            <p className="text-[11px] text-muted-foreground truncate">{description}</p>
+          </div>
+          <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all ml-auto shrink-0" />
+        </CardContent>
+      </Card>
+    </button>
   )
 }

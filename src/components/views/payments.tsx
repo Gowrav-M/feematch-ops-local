@@ -28,10 +28,13 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import {
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose,
+} from '@/components/ui/dialog'
+import {
   Search, RefreshCw, Eye, CreditCard, CheckCircle2, AlertTriangle,
   FileWarning, Image as ImageIcon, Hash, Banknote, Landmark, Smartphone,
   Wallet, ShieldCheck, ChevronDown, Copy, RotateCcw, MessageSquare,
-  StickyNote, SlidersHorizontal, X, CheckSquare,
+  StickyNote, SlidersHorizontal, X, CheckSquare, Bookmark, Download, Trash2, Plus,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -122,6 +125,9 @@ export function PaymentsView() {
   const [bulkAction, setBulkAction] = useState<string | null>(null)
   const [bulkNote, setBulkNote] = useState('')
   const [bulkProcessing, setBulkProcessing] = useState(false)
+  const [savedFilters, setSavedFilters] = useState<{ name: string; filters: typeof filters }[]>([])
+  const [saveFilterOpen, setSaveFilterOpen] = useState(false)
+  const [newFilterName, setNewFilterName] = useState('')
 
   const load = useCallback(() => {
     setLoading(true); setError(null)
@@ -141,6 +147,77 @@ export function PaymentsView() {
 
 
   useEffect(() => { load() }, [load])
+
+  // Load saved filters from localStorage on mount
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem('fm_saved_payment_filters')
+      if (stored) setSavedFilters(JSON.parse(stored))
+    } catch { /* noop */ }
+  }, [])
+
+  const persistSavedFilters = (next: typeof savedFilters) => {
+    setSavedFilters(next)
+    try { localStorage.setItem('fm_saved_payment_filters', JSON.stringify(next)) } catch { /* noop */ }
+  }
+
+  const saveCurrentFilter = () => {
+    if (!newFilterName.trim()) { toast.error('Filter name is required'); return }
+    if (savedFilters.some(f => f.name === newFilterName.trim())) { toast.error('A filter with that name already exists'); return }
+    persistSavedFilters([...savedFilters, { name: newFilterName.trim(), filters: { ...filters } }])
+    toast.success(`Filter "${newFilterName.trim()}" saved`)
+    setNewFilterName('')
+    setSaveFilterOpen(false)
+  }
+
+  const applySavedFilter = (name: string) => {
+    const sf = savedFilters.find(f => f.name === name)
+    if (sf) {
+      setFilters(sf.filters)
+      toast.success(`Applied filter "${name}"`)
+    }
+  }
+
+  const deleteSavedFilter = (name: string) => {
+    persistSavedFilters(savedFilters.filter(f => f.name !== name))
+    toast.success(`Filter "${name}" deleted`)
+  }
+
+  const hasActiveFilters = filters.status !== 'all' || filters.source !== 'all' || filters.search !== '' || !!(filters.dateFrom || filters.dateTo || filters.minAmount || filters.maxAmount)
+
+  const clearAllFilters = () => {
+    setFilters({ status: 'all', source: 'all', search: '', dateFrom: '', dateTo: '', minAmount: '', maxAmount: '' })
+  }
+
+  const exportSelectedCSV = () => {
+    const selected = payments.filter(p => selectedIds.has(p.id))
+    if (selected.length === 0) { toast.error('No payments selected'); return }
+    const headers = ['Paid At', 'Payer Name', 'Payer Phone', 'Amount', 'Source', 'UTR', 'Reference', 'Status', 'Matched Student', 'Matched Student Code']
+    const rows = selected.map(p => {
+      const m = p.matches?.find(mm => mm.status === 'confirmed')
+      return [
+        fmtDateTime(p.paidAt),
+        p.payerName || '',
+        p.payerPhone || '',
+        String(p.amount),
+        p.source?.label || p.type,
+        p.utr || '',
+        p.reference || '',
+        p.status,
+        m?.student.name || '',
+        m?.student.studentCode || '',
+      ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')
+    })
+    const csv = [headers.map(h => `"${h}"`).join(','), ...rows].join('\n')
+    const blob = new Blob([csv], { type: 'text/csv' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `payments-export-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+    toast.success(`Exported ${selected.length} payment${selected.length !== 1 ? 's' : ''} to CSV`)
+  }
 
   const counts = {
     unmatched: payments.filter((p) => p.status === 'unmatched').length,
@@ -203,9 +280,57 @@ export function PaymentsView() {
             All incoming payments across bank, UPI, gateway and manual entry.
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={load} className="gap-2 self-start sm:self-auto">
-          <RefreshCw className="h-3.5 w-3.5" /> Refresh
-        </Button>
+        <div className="flex items-center gap-2 self-start sm:self-auto">
+          {/* Saved filters */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" className="gap-1.5">
+                <Bookmark className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Saved</span>
+                {savedFilters.length > 0 && <Badge variant="secondary" className="h-4 px-1 text-[10px]">{savedFilters.length}</Badge>}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-60">
+              <DropdownMenuLabel className="text-xs text-muted-foreground">Saved filter presets</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {savedFilters.length === 0 ? (
+                <div className="px-2 py-3 text-center text-xs text-muted-foreground">
+                  No saved filters yet. Apply filters and save them for quick reuse.
+                </div>
+              ) : (
+                savedFilters.map(sf => (
+                  <div key={sf.name} className="flex items-center group">
+                    <button
+                      onClick={() => applySavedFilter(sf.name)}
+                      className="flex-1 text-left px-2 py-1.5 text-sm hover:bg-muted rounded-sm truncate"
+                    >
+                      {sf.name}
+                    </button>
+                    <button
+                      onClick={() => deleteSavedFilter(sf.name)}
+                      className="opacity-0 group-hover:opacity-100 p-1 text-muted-foreground hover:text-red-600 transition-opacity"
+                      aria-label={`Delete ${sf.name}`}
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  </div>
+                ))
+              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => setSaveFilterOpen(true)} className="gap-2" disabled={!hasActiveFilters}>
+                <Plus className="h-3.5 w-3.5" /> Save current filters…
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {hasActiveFilters && (
+            <Button variant="ghost" size="sm" onClick={clearAllFilters} className="gap-1.5 text-xs">
+              <X className="h-3.5 w-3.5" /> Clear
+            </Button>
+          )}
+          <Button variant="outline" size="sm" onClick={load} className="gap-2">
+            <RefreshCw className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Refresh</span>
+          </Button>
+        </div>
       </div>
 
       {/* Filter bar */}
@@ -335,8 +460,15 @@ export function PaymentsView() {
                 <DropdownMenuItem onClick={() => setBulkAction('send_reminder')} className="gap-2 text-emerald-700">
                   <MessageSquare className="h-3.5 w-3.5" /> Send WhatsApp reminder
                 </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={exportSelectedCSV} className="gap-2">
+                  <Download className="h-3.5 w-3.5" /> Export selected as CSV
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={exportSelectedCSV}>
+              <Download className="h-3 w-3" /> Export
+            </Button>
             <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => setSelectedIds(new Set())}>
               Clear
             </Button>
@@ -388,7 +520,7 @@ export function PaymentsView() {
                     const confirmedMatch = p.matches?.find((m) => m.status === 'confirmed')
                     const isSelected = selectedIds.has(p.id)
                     return (
-                      <TableRow key={p.id} data-state={isSelected ? 'selected' : undefined} className={isSelected ? 'bg-primary/5' : ''}>
+                      <TableRow key={p.id} data-state={isSelected ? 'selected' : undefined} className={cn('transition-colors hover:bg-muted/40', isSelected ? 'bg-primary/5' : 'even:bg-muted/20')}>
                         <TableCell>
                           <Checkbox
                             checked={isSelected}
@@ -501,6 +633,35 @@ export function PaymentsView() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Save filter dialog */}
+      <Dialog open={saveFilterOpen} onOpenChange={setSaveFilterOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base"><Bookmark className="h-4 w-4" /> Save filter preset</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="filter-name" className="text-xs">Preset name</Label>
+              <Input id="filter-name" placeholder="e.g. Unmatched UPI this month" value={newFilterName} onChange={(e) => setNewFilterName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') saveCurrentFilter() }} />
+            </div>
+            <div className="rounded-md bg-muted/50 p-2.5 text-[11px] text-muted-foreground space-y-0.5">
+              <p className="font-medium text-foreground">Current filters:</p>
+              <p>Status: {filters.status}</p>
+              <p>Source: {filters.source}</p>
+              {filters.search && <p>Search: "{filters.search}"</p>}
+              {filters.dateFrom && <p>From: {filters.dateFrom}</p>}
+              {filters.dateTo && <p>To: {filters.dateTo}</p>}
+              {filters.minAmount && <p>Min: ₹{filters.minAmount}</p>}
+              {filters.maxAmount && <p>Max: ₹{filters.maxAmount}</p>}
+            </div>
+          </div>
+          <DialogFooter>
+            <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
+            <Button onClick={saveCurrentFilter} disabled={!newFilterName.trim()}>Save preset</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

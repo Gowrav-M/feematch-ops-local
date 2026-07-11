@@ -20,7 +20,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { toast } from 'sonner'
 import {
   Wallet, CheckCircle2, Clock, CircleSlash, BookPlus, MoreVertical, Ban, RotateCcw,
-  TrendingUp, RefreshCw, Search, Receipt, FileText, CalendarClock, Loader2, ArrowRight,
+  TrendingUp, RefreshCw, Search, Receipt, FileText, CalendarClock, Loader2, ArrowRight, X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -181,6 +181,27 @@ function InstancesTab({ instances, statusFilter, setStatusFilter, search, setSea
   setSearch: (v: string) => void
   onAction: (instance: FeeInstance, action: ActionKind) => void
 }) {
+  const [dateFrom, setDateFrom] = useState('')
+  const [dateTo, setDateTo] = useState('')
+  const [showDateFilter, setShowDateFilter] = useState(false)
+
+  // Apply date-range filter client-side on dueDate
+  const dateFiltered = useMemo(() => {
+    if (!dateFrom && !dateTo) return instances
+    return instances.filter(fi => {
+      const due = new Date(fi.dueDate).getTime()
+      if (dateFrom && due < new Date(dateFrom).getTime()) return false
+      if (dateTo) {
+        const end = new Date(dateTo)
+        end.setHours(23, 59, 59, 999)
+        if (due > end.getTime()) return false
+      }
+      return true
+    })
+  }, [instances, dateFrom, dateTo])
+
+  const hasDateFilter = !!(dateFrom || dateTo)
+
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -200,10 +221,37 @@ function InstancesTab({ instances, statusFilter, setStatusFilter, search, setSea
               {STATUS_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
             </SelectContent>
           </Select>
+          <Button
+            variant={showDateFilter || hasDateFilter ? 'default' : 'outline'}
+            size="sm"
+            className="h-9 gap-1.5"
+            onClick={() => setShowDateFilter(s => !s)}
+          >
+            <CalendarClock className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Due date</span>
+            {hasDateFilter && <span className="ml-0.5 flex h-1.5 w-1.5 rounded-full bg-primary-foreground" />}
+          </Button>
         </div>
+        {showDateFilter && (
+          <div className="mt-3 pt-3 border-t grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
+            <div className="space-y-1">
+              <Label className="text-[11px] text-muted-foreground">Due from</Label>
+              <Input type="date" className="h-8 text-sm" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-[11px] text-muted-foreground">Due to</Label>
+              <Input type="date" className="h-8 text-sm" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+            </div>
+            {hasDateFilter && (
+              <Button variant="ghost" size="sm" className="h-8 text-xs gap-1" onClick={() => { setDateFrom(''); setDateTo('') }}>
+                <X className="h-3 w-3" /> Clear dates
+              </Button>
+            )}
+          </div>
+        )}
       </CardHeader>
       <CardContent className="p-0">
-        {instances.length === 0 ? (
+        {dateFiltered.length === 0 ? (
           <EmptyState
             icon={Receipt}
             title="No fee instances"
@@ -225,10 +273,10 @@ function InstancesTab({ instances, statusFilter, setStatusFilter, search, setSea
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {instances.map(fi => {
+                {dateFiltered.map(fi => {
                   const discWaiver = fi.discount + fi.scholarship + fi.waiver
                   return (
-                    <TableRow key={fi.id}>
+                    <TableRow key={fi.id} className="transition-colors hover:bg-muted/40 even:bg-muted/20">
                       <TableCell>
                         <div className="min-w-0">
                           <p className="font-medium text-sm truncate">{fi.student?.name || '—'}</p>
