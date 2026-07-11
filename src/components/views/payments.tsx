@@ -7,7 +7,9 @@ import { EmptyState, LoadingState, ErrorState } from '@/components/shared/states
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Table, TableHeader, TableBody, TableRow, TableHead, TableCell,
 } from '@/components/ui/table'
@@ -18,10 +20,20 @@ import {
   Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription,
 } from '@/components/ui/sheet'
 import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+  DropdownMenuSeparator, DropdownMenuLabel,
+} from '@/components/ui/dropdown-menu'
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import {
   Search, RefreshCw, Eye, CreditCard, CheckCircle2, AlertTriangle,
   FileWarning, Image as ImageIcon, Hash, Banknote, Landmark, Smartphone,
-  Wallet, ShieldCheck,
+  Wallet, ShieldCheck, ChevronDown, Copy, RotateCcw, MessageSquare,
+  StickyNote, SlidersHorizontal, X, CheckSquare,
 } from 'lucide-react'
+import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 
 // ───────────────────────────── Types ─────────────────────────────
@@ -103,8 +115,13 @@ export function PaymentsView() {
   const [payments, setPayments] = useState<Payment[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [filters, setFilters] = useState({ status: 'all', source: 'all', search: '' })
+  const [filters, setFilters] = useState({ status: 'all', source: 'all', search: '', dateFrom: '', dateTo: '', minAmount: '', maxAmount: '' })
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [showAdvanced, setShowAdvanced] = useState(false)
+  const [bulkAction, setBulkAction] = useState<string | null>(null)
+  const [bulkNote, setBulkNote] = useState('')
+  const [bulkProcessing, setBulkProcessing] = useState(false)
 
   const load = useCallback(() => {
     setLoading(true); setError(null)
@@ -112,13 +129,17 @@ export function PaymentsView() {
     params.set('status', filters.status)
     params.set('source', filters.source)
     if (filters.search) params.set('search', filters.search)
+    if (filters.dateFrom) params.set('dateFrom', filters.dateFrom)
+    if (filters.dateTo) params.set('dateTo', filters.dateTo)
+    if (filters.minAmount) params.set('minAmount', filters.minAmount)
+    if (filters.maxAmount) params.set('maxAmount', filters.maxAmount)
     api<Payment[]>(`/api/payments?${params.toString()}`)
       .then(setPayments)
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false))
   }, [filters])
 
-   
+
   useEffect(() => { load() }, [load])
 
   const counts = {
@@ -127,6 +148,49 @@ export function PaymentsView() {
     unresolved: payments.filter((p) => p.status === 'unresolved').length,
     duplicate: payments.filter((p) => p.status === 'duplicate').length,
     refund: payments.filter((p) => p.status === 'refund').length,
+  }
+
+  const allSelected = payments.length > 0 && selectedIds.size === payments.length
+  const someSelected = selectedIds.size > 0 && !allSelected
+
+  const toggleAll = () => {
+    if (allSelected) setSelectedIds(new Set())
+    else setSelectedIds(new Set(payments.map(p => p.id)))
+  }
+  const toggleOne = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  const hasActiveAdvanced = !!(filters.dateFrom || filters.dateTo || filters.minAmount || filters.maxAmount)
+
+  const clearAdvanced = () => {
+    setFilters(f => ({ ...f, dateFrom: '', dateTo: '', minAmount: '', maxAmount: '' }))
+  }
+
+  const runBulkAction = async () => {
+    if (!bulkAction || selectedIds.size === 0) return
+    setBulkProcessing(true)
+    try {
+      const res = await api<{ ok: boolean; affected: number; errors: string[] }>('/api/payments/bulk', {
+        method: 'POST',
+        body: JSON.stringify({ action: bulkAction, paymentIds: Array.from(selectedIds), note: bulkNote || undefined }),
+      })
+      toast.success(`Bulk action complete: ${res.affected} payment${res.affected !== 1 ? 's' : ''} affected`)
+      if (res.errors?.length) toast.warning(`${res.errors.length} items skipped (see audit log)`)
+      setSelectedIds(new Set())
+      setBulkAction(null)
+      setBulkNote('')
+      load()
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setBulkProcessing(false)
+    }
   }
 
   return (
@@ -189,18 +253,95 @@ export function PaymentsView() {
                 <SelectItem value="manual">Manual</SelectItem>
               </SelectContent>
             </Select>
+            <Button
+              variant={showAdvanced || hasActiveAdvanced ? 'default' : 'outline'}
+              size="sm"
+              className="h-9 gap-1.5"
+              onClick={() => setShowAdvanced(s => !s)}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Filters</span>
+              {hasActiveAdvanced && <span className="ml-0.5 flex h-1.5 w-1.5 rounded-full bg-primary-foreground" />}
+            </Button>
           </div>
+          {/* Advanced filters */}
+          {showAdvanced && (
+            <div className="mt-3 pt-3 border-t grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+              <div className="space-y-1">
+                <Label className="text-[11px] text-muted-foreground">Date from</Label>
+                <Input type="date" className="h-8 text-sm" value={filters.dateFrom} onChange={(e) => setFilters(f => ({ ...f, dateFrom: e.target.value }))} />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[11px] text-muted-foreground">Date to</Label>
+                <Input type="date" className="h-8 text-sm" value={filters.dateTo} onChange={(e) => setFilters(f => ({ ...f, dateTo: e.target.value }))} />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[11px] text-muted-foreground">Min amount (₹)</Label>
+                <Input type="number" className="h-8 text-sm" placeholder="0" value={filters.minAmount} onChange={(e) => setFilters(f => ({ ...f, minAmount: e.target.value }))} />
+              </div>
+              <div className="space-y-1">
+                <Label className="text-[11px] text-muted-foreground">Max amount (₹)</Label>
+                <Input type="number" className="h-8 text-sm" placeholder="100000" value={filters.maxAmount} onChange={(e) => setFilters(f => ({ ...f, maxAmount: e.target.value }))} />
+              </div>
+              {hasActiveAdvanced && (
+                <div className="sm:col-span-2 lg:col-span-4 flex justify-end">
+                  <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" onClick={clearAdvanced}>
+                    <X className="h-3 w-3" /> Clear advanced filters
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
 
-      {/* KPI summary chips */}
-      <div className="flex flex-wrap gap-2">
+      {/* KPI summary chips + bulk action bar */}
+      <div className="flex flex-wrap items-center gap-2">
         <StatChip label="Unmatched" value={counts.unmatched} color="amber" />
         <StatChip label="Matched" value={counts.matched} color="emerald" />
         <StatChip label="Unresolved" value={counts.unresolved} color="orange" />
         <StatChip label="Duplicate" value={counts.duplicate} color="purple" />
         <StatChip label="Refund" value={counts.refund} color="pink" />
         <StatChip label="Total" value={payments.length} color="slate" />
+
+        {/* Bulk actions */}
+        {selectedIds.size > 0 && (
+          <div className="ml-auto flex items-center gap-2 animate-in fade-in slide-in-from-right-4 duration-200">
+            <Badge variant="outline" className="bg-primary/10 text-primary border-primary/30 gap-1">
+              <CheckSquare className="h-3 w-3" /> {selectedIds.size} selected
+            </Badge>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="sm" className="h-8 gap-1.5">
+                  Bulk action <ChevronDown className="h-3.5 w-3.5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel className="text-xs text-muted-foreground">Apply to {selectedIds.size} payment{selectedIds.size !== 1 ? 's' : ''}</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => setBulkAction('mark_duplicate')} className="gap-2 text-purple-700">
+                  <Copy className="h-3.5 w-3.5" /> Mark as duplicate
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setBulkAction('mark_refund')} className="gap-2 text-pink-700">
+                  <RotateCcw className="h-3.5 w-3.5" /> Mark as refund
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setBulkAction('mark_unresolved')} className="gap-2 text-orange-700">
+                  <AlertTriangle className="h-3.5 w-3.5" /> Mark unresolved
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => setBulkAction('add_note')} className="gap-2">
+                  <StickyNote className="h-3.5 w-3.5" /> Add note
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setBulkAction('send_reminder')} className="gap-2 text-emerald-700">
+                  <MessageSquare className="h-3.5 w-3.5" /> Send WhatsApp reminder
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => setSelectedIds(new Set())}>
+              Clear
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Table / states */}
@@ -224,7 +365,14 @@ export function PaymentsView() {
             <div className="max-h-[calc(100vh-260px)] overflow-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-muted-foreground/30 [&::-webkit-scrollbar-track]:bg-transparent">
               <Table>
                 <TableHeader>
-                  <TableRow className="bg-muted/40">
+                  <TableRow className="bg-muted/40 sticky top-0 z-10">
+                    <TableHead className="w-[40px]">
+                      <Checkbox
+                        checked={allSelected ? true : someSelected ? 'indeterminate' : false}
+                        onCheckedChange={toggleAll}
+                        aria-label="Select all"
+                      />
+                    </TableHead>
                     <TableHead className="min-w-[150px]">Paid At</TableHead>
                     <TableHead className="min-w-[170px]">Payer</TableHead>
                     <TableHead className="min-w-[120px] text-right">Amount (INR)</TableHead>
@@ -238,8 +386,16 @@ export function PaymentsView() {
                 <TableBody>
                   {payments.map((p) => {
                     const confirmedMatch = p.matches?.find((m) => m.status === 'confirmed')
+                    const isSelected = selectedIds.has(p.id)
                     return (
-                      <TableRow key={p.id}>
+                      <TableRow key={p.id} data-state={isSelected ? 'selected' : undefined} className={isSelected ? 'bg-primary/5' : ''}>
+                        <TableCell>
+                          <Checkbox
+                            checked={isSelected}
+                            onCheckedChange={() => toggleOne(p.id)}
+                            aria-label={`Select payment ${p.utr || p.id}`}
+                          />
+                        </TableCell>
                         <TableCell className="text-sm text-muted-foreground">
                           {fmtDateTime(p.paidAt)}
                         </TableCell>
@@ -302,6 +458,49 @@ export function PaymentsView() {
 
       {/* Detail sheet */}
       <PaymentDetailSheet paymentId={selectedId} onClose={() => setSelectedId(null)} />
+
+      {/* Bulk action confirmation dialog */}
+      <AlertDialog open={!!bulkAction} onOpenChange={(o) => !o && setBulkAction(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {bulkAction === 'mark_duplicate' && `Mark ${selectedIds.size} payment(s) as duplicate?`}
+              {bulkAction === 'mark_refund' && `Mark ${selectedIds.size} payment(s) as refund?`}
+              {bulkAction === 'mark_unresolved' && `Mark ${selectedIds.size} payment(s) as unresolved?`}
+              {bulkAction === 'add_note' && `Add note to ${selectedIds.size} payment(s)?`}
+              {bulkAction === 'send_reminder' && `Send WhatsApp reminder for ${selectedIds.size} payment(s)?`}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {bulkAction === 'mark_duplicate' && 'This will flag each payment as a duplicate and raise critical exceptions for verification. The fee ledger will not be debited.'}
+              {bulkAction === 'mark_refund' && 'This will flag each payment for refund verification and raise high-severity exceptions.'}
+              {bulkAction === 'mark_unresolved' && 'This will mark each payment as unresolved for further investigation.'}
+              {bulkAction === 'add_note' && 'A note will be appended to each selected payment\'s notes field.'}
+              {bulkAction === 'send_reminder' && 'A WhatsApp "remaining amount" reminder will be queued for each matched student with granted consent. Students without consent or matched payment will be skipped.'}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {(bulkAction === 'add_note' || bulkAction === 'mark_unresolved') && (
+            <div className="py-2">
+              <Label htmlFor="bulk-note" className="text-xs">Note</Label>
+              <Input id="bulk-note" className="mt-1" placeholder="Enter a note…" value={bulkNote} onChange={(e) => setBulkNote(e.target.value)} />
+            </div>
+          )}
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={bulkProcessing}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => { e.preventDefault(); runBulkAction() }}
+              disabled={bulkProcessing || ((bulkAction === 'add_note') && !bulkNote.trim())}
+              className={cn(
+                bulkAction === 'mark_duplicate' && 'bg-purple-600 hover:bg-purple-700',
+                bulkAction === 'mark_refund' && 'bg-pink-600 hover:bg-pink-700',
+                bulkAction === 'mark_unresolved' && 'bg-orange-600 hover:bg-orange-700',
+                bulkAction === 'send_reminder' && 'bg-emerald-600 hover:bg-emerald-700',
+              )}
+            >
+              {bulkProcessing ? 'Processing…' : 'Confirm'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

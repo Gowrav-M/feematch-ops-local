@@ -23,7 +23,7 @@ import {
 import { toast } from 'sonner'
 import {
   Search, RefreshCw, UserPlus, Users, Phone, MessageCircle, Plus,
-  IdCard, GraduationCap, AlertTriangle, Send,
+  IdCard, GraduationCap, AlertTriangle, Send, History, CreditCard, Receipt,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -650,6 +650,11 @@ function StudentDetailDialog({
               </div>
             </DetailSection>
 
+            {/* Payment timeline */}
+            <DetailSection icon={History} title="Payment Timeline">
+              <PaymentTimeline studentId={student.id} />
+            </DetailSection>
+
             {/* Consent + WhatsApp hint */}
             <DetailSection icon={MessageCircle} title="WhatsApp Consent">
               <div className="flex items-center justify-between rounded border p-2.5 text-sm">
@@ -715,6 +720,82 @@ function DetailSection({
         <Icon className="h-3.5 w-3.5" /> {title}
       </h4>
       {children}
+    </div>
+  )
+}
+
+// ───────────────────────────── Payment Timeline ─────────────────────────────
+
+interface TimelinePayment {
+  id: string
+  amount: number
+  payerName: string | null
+  utr: string | null
+  paidAt: string
+  status: string
+  type: string
+  source?: { label: string; type: string } | null
+}
+
+interface PaymentWithMatches extends TimelinePayment {
+  matches?: { studentId: string; status: string }[]
+}
+
+function PaymentTimeline({ studentId }: { studentId: string }) {
+  const [matched, setMatched] = useState<PaymentWithMatches[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    setLoading(true); setError(null)
+    api<PaymentWithMatches[]>('/api/payments?status=all')
+      .then(all => {
+        setMatched(all.filter(p => p.matches?.some(m => m.studentId === studentId && m.status === 'confirmed')))
+      })
+      .catch(e => setError(e.message))
+      .finally(() => setLoading(false))
+  }, [studentId])
+
+  if (loading) return <div className="space-y-1.5">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-8 rounded bg-muted animate-pulse" />)}</div>
+  if (error) return <p className="text-xs text-red-600">{error}</p>
+  if (matched.length === 0) {
+    return (
+      <div className="rounded border border-dashed p-3 text-center">
+        <Receipt className="h-5 w-5 text-muted-foreground mx-auto mb-1.5" />
+        <p className="text-xs text-muted-foreground">No payments matched yet.</p>
+      </div>
+    )
+  }
+
+  const sorted = [...matched].sort((a, b) => new Date(b.paidAt).getTime() - new Date(a.paidAt).getTime())
+  const totalPaid = sorted.reduce((s, p) => s + p.amount, 0)
+
+  return (
+    <div className="space-y-1.5">
+      <div className="flex items-center justify-between rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 px-3 py-2 mb-2">
+        <span className="text-xs font-medium text-emerald-800 dark:text-emerald-300">Total received ({sorted.length} payment{sorted.length !== 1 ? 's' : ''})</span>
+        <span className="text-sm font-bold tabular-nums text-emerald-700 dark:text-emerald-400">{inr(totalPaid)}</span>
+      </div>
+      <div className="relative border-l-2 border-muted ml-2 pl-4 space-y-2.5 max-h-48 overflow-y-auto pr-1">
+        {sorted.map(p => (
+          <div key={p.id} className="relative">
+            <div className="absolute -left-[21px] top-1 flex h-3 w-3 items-center justify-center rounded-full bg-emerald-500 ring-2 ring-background" />
+            <div className="rounded-md border p-2 text-xs hover:bg-muted/40 transition-colors">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium">{inr(p.amount)}</span>
+                <StatusBadge status={p.status} />
+              </div>
+              <div className="text-[11px] text-muted-foreground mt-0.5 flex flex-wrap gap-x-2">
+                <span>{fmtDate(p.paidAt)}</span>
+                <span>·</span>
+                <span className="capitalize">{p.source?.label || p.type}</span>
+                {p.utr && <><span>·</span><span className="font-mono truncate max-w-[100px]">{p.utr}</span></>}
+              </div>
+              {p.payerName && <div className="text-[11px] text-muted-foreground mt-0.5">from {p.payerName}</div>}
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

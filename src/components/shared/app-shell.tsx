@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/sheet'
 import { NotificationsBell } from '@/components/shared/notifications-bell'
 import { CommandPalette } from '@/components/shared/command-palette'
+import { ThemeToggle } from '@/components/shared/theme-toggle'
 
 const NAV: { key: ViewKey; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -184,6 +185,9 @@ export function AppShell({
 
             {/* Notifications bell */}
             <NotificationsBell onNavigate={onNavigate} />
+
+            {/* Theme toggle */}
+            <ThemeToggle />
 
             {/* Tenant switcher */}
             <DropdownMenu>

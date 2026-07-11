@@ -12,10 +12,34 @@ export async function GET(req: Request) {
   const source = url.searchParams.get('source')
   const search = url.searchParams.get('search')
   const branchId = url.searchParams.get('branchId')
+  const dateFrom = url.searchParams.get('dateFrom')
+  const dateTo = url.searchParams.get('dateTo')
+  const minAmount = url.searchParams.get('minAmount')
+  const maxAmount = url.searchParams.get('maxAmount')
 
   const where: Record<string, unknown> = { organizationId: orgId }
   if (status && status !== 'all') where.status = status
   if (source && source !== 'all') where.type = source
+
+  // Date range filter on paidAt
+  if (dateFrom || dateTo) {
+    const paidAt: Record<string, Date> = {}
+    if (dateFrom) paidAt.gte = new Date(dateFrom)
+    if (dateTo) {
+      const end = new Date(dateTo)
+      end.setHours(23, 59, 59, 999)
+      paidAt.lte = end
+    }
+    where.paidAt = paidAt
+  }
+
+  // Amount range filter
+  if (minAmount || maxAmount) {
+    const amount: Record<string, number> = {}
+    if (minAmount) amount.gte = Number(minAmount)
+    if (maxAmount) amount.lte = Number(maxAmount)
+    where.amount = amount
+  }
 
   let payments = await db.payment.findMany({
     where,
@@ -26,7 +50,7 @@ export async function GET(req: Request) {
       screenshots: true,
     },
     orderBy: { paidAt: 'desc' },
-    take: 200,
+    take: 500,
   })
 
   // Branch filtering requires student join (via matches)

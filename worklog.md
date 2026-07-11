@@ -497,3 +497,68 @@ Stage Summary:
 4. **Advanced filtering**: Add date-range pickers to Payments and Fee Ledger.
 5. **Export enhancements**: Add PDF export for receipts and reports.
 6. **Dashboard customisation**: Let users pin/arrange KPI cards.
+
+---
+
+## Round 3 — Cron Review (2026-07-11, 14:16)
+
+### Current Project Status Assessment
+- **Stability**: Production-stable. All 10 screens render without errors. Lint clean (0 errors). All acceptance tests pass.
+- **QA performed**: agent-browser tested all 10 views on desktop. Verified Round 2 features (command palette ⌘K, notifications bell, G+key shortcuts) still functional. No runtime bugs found.
+- **This round's focus**: Implemented recommendations from Round 2 — bulk actions, advanced filtering, dark mode, student payment timeline, and styling polish.
+
+### Completed Modifications This Round
+
+#### 1. New Feature: Bulk Actions on Payments Table
+- **API**: `POST /api/payments/bulk` — supports 5 actions:
+  - `mark_duplicate` (accountant+) — marks payments as duplicate + raises critical exceptions
+  - `mark_refund` (accountant+) — marks for refund verification + raises high-severity exceptions
+  - `mark_unresolved` (reviewer+) — marks as unresolved
+  - `add_note` (accountant+) — appends a note to each selected payment
+  - `send_reminder` (accountant+) — queues WhatsApp "remaining amount" reminder for matched students with consent (skips denied/no-match)
+  - All bulk actions are tenant-isolated (verifies orgId), role-gated, audit-logged, and capped at 100 payments.
+- **UI**: Multi-select checkboxes in Payments table (select-all with indeterminate state), bulk action bar appears when selections exist with count badge + dropdown menu + clear button. Each action opens an AlertDialog confirmation with contextual description and color-coded action button.
+
+#### 2. New Feature: Advanced Date-Range + Amount Filtering
+- **API**: Updated `GET /api/payments` to accept `dateFrom`, `dateTo`, `minAmount`, `maxAmount` query params. Date filter applies to `paidAt` (dateTo inclusive to end of day). Amount filter supports `gte`/`lte` ranges.
+- **UI**: "Filters" button in Payments filter bar toggles an advanced filter panel (date from, date to, min amount, max amount). Button shows active-state highlight + indicator dot when advanced filters are applied. "Clear advanced filters" button resets them.
+- **Verified**: July 2026 date filter → 28 payments; ₹6000 amount filter → 24 payments.
+
+#### 3. New Feature: Dark Mode Toggle
+- **Setup**: Added `next-themes` ThemeProvider to root layout (attribute="class", defaultTheme="light", enableSystem). Created `theme-provider.tsx` wrapper.
+- **Component**: `ThemeToggle` dropdown in topbar with Light/Dark/System options. Sun/Moon icons with smooth rotate-scale transition. Handles SSR mount state.
+- **Verified**: Dark mode renders with proper dark backgrounds, light text, no contrast issues (VLM confirmed).
+
+#### 4. New Feature: Student Payment Timeline
+- **Component**: `PaymentTimeline` sub-component in Students detail dialog. Fetches all payments and filters to those confirmed-matched to the student.
+- **Visual**: Vertical timeline with emerald dots on a left border, each entry showing amount, status badge, date, source, UTR, payer name. Total received summary card at top with emerald accent. Empty state with Receipt icon. Loading skeleton.
+- **Verified**: Shows ₹6,000 total received for student with matched payments.
+
+#### 5. Styling Polish
+- Payments table header is now sticky (z-10) during scroll.
+- Selected rows show `bg-primary/5` highlight + `data-state="selected"`.
+- Bulk action bar uses `animate-in fade-in slide-in-from-right-4` entrance animation.
+- All new components include dark mode color variants (`dark:bg-emerald-950/30`, etc.).
+- Updated layout.tsx metadata to reflect FeeMatch Ops branding.
+
+### Verification Results
+- ✓ All 10 views render without errors (agent-browser verified)
+- ✓ Bulk actions: API tested (add_note → affected:1, notes updated), UI dropdown shows all 5 actions with confirmation dialogs
+- ✓ Advanced filters: date-range (28 results) + amount-range (24 results) both work via API
+- ✓ Dark mode: toggle works, VLM confirms proper styling, no contrast issues
+- ✓ Payment timeline: appears in student detail dialog, shows total + vertical timeline
+- ✓ Round 2 features intact: command palette (⌘K), notifications bell, G+key nav, onboarding wizard
+- ✓ Lint clean (0 errors)
+- ✓ No runtime errors in dev.log
+
+### Unresolved Issues / Risks
+- **None critical**. The PaymentTimeline fetches all payments client-side and filters — acceptable for MVP (≤200 payments) but could be optimized with a dedicated `/api/students/:id/payments` endpoint for larger datasets.
+- Dark mode relies on the existing `globals.css` `.dark` class which was already defined — no additional CSS was needed, confirming the original design system was dark-mode-ready.
+
+### Priority Recommendations for Next Phase
+1. **Dedicated student payments API**: `GET /api/students/:id/payments` for efficient timeline loading (avoids fetching all payments).
+2. **Bulk export**: Add CSV export of selected payments from the bulk action menu.
+3. **Saved filters**: Let users save and name filter presets for reuse.
+4. **Fee Ledger date filters**: Apply the same date-range + advanced filter pattern to Fee Ledger view.
+5. **Real-time updates**: WebSocket for live payment/reconciliation updates.
+6. **Receipt PDF generation**: Add PDF export for individual payment receipts.
