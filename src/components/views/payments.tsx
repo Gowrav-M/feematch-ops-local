@@ -34,7 +34,7 @@ import {
   Search, RefreshCw, Eye, CreditCard, CheckCircle2, AlertTriangle,
   FileWarning, Image as ImageIcon, Hash, Banknote, Landmark, Smartphone,
   Wallet, ShieldCheck, ChevronDown, Copy, RotateCcw, MessageSquare,
-  StickyNote, SlidersHorizontal, X, CheckSquare, Bookmark, Download, Trash2, Plus,
+  StickyNote, SlidersHorizontal, X, CheckSquare, Bookmark, Download, Trash2, Plus, Receipt,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -728,9 +728,21 @@ function PaymentDetailSheet({
     <Sheet open={!!paymentId} onOpenChange={(o) => { if (!o) onClose() }}>
       <SheetContent side="right" className="w-full sm:max-w-lg gap-0 flex flex-col">
         <SheetHeader className="p-4 border-b shrink-0">
-          <SheetTitle className="text-base flex items-center gap-2">
-            <CreditCard className="h-4 w-4" /> Payment Detail
-          </SheetTitle>
+          <div className="flex items-center justify-between gap-2">
+            <SheetTitle className="text-base flex items-center gap-2">
+              <CreditCard className="h-4 w-4" /> Payment Detail
+            </SheetTitle>
+            {data?.payment && (data.payment.status === 'matched' || data.payment.status === 'split') && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 gap-1.5 text-xs"
+                onClick={() => window.open(`/api/receipts/${data.payment.id}`, '_blank')}
+              >
+                <Receipt className="h-3 w-3" /> Receipt
+              </Button>
+            )}
+          </div>
           <SheetDescription>
             Full record — verify against bank statement before confirming matches.
           </SheetDescription>

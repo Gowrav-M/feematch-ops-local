@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Switch } from '@/components/ui/switch'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import {
@@ -20,10 +21,19 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription,
   DialogFooter, DialogClose,
 } from '@/components/ui/dialog'
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+  DropdownMenuSeparator, DropdownMenuLabel,
+} from '@/components/ui/dropdown-menu'
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { toast } from 'sonner'
 import {
   Search, RefreshCw, UserPlus, Users, Phone, MessageCircle, Plus,
   IdCard, GraduationCap, AlertTriangle, Send, History, CreditCard, Receipt,
+  ChevronDown, Download, CheckSquare, MessageSquare,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -95,6 +105,81 @@ export function StudentsView() {
   const [activeOnly, setActiveOnly] = useState(true)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [addOpen, setAddOpen] = useState(false)
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+  const [bulkAction, setBulkAction] = useState<string | null>(null)
+  const [bulkProcessing, setBulkProcessing] = useState(false)
+
+  const allSelected = students.length > 0 && selectedIds.size === students.length
+  const someSelected = selectedIds.size > 0 && !allSelected
+
+  const toggleAll = () => {
+    if (allSelected) setSelectedIds(new Set())
+    else setSelectedIds(new Set(students.map(s => s.id)))
+  }
+  const toggleOne = (id: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  const exportSelectedCSV = () => {
+    const selected = students.filter(s => selectedIds.has(s.id))
+    if (selected.length === 0) { toast.error('No students selected'); return }
+    const headers = ['Student Code', 'Name', 'Batch', 'Branch', 'Active', 'Open Balance', 'Parent Contact', 'Consent']
+    const rows = selected.map(s => {
+      const c = s.contacts.find(cc => cc.isPrimary) || s.contacts[0]
+      const consent = s.consents.find(cc => cc.channel === 'whatsapp')
+      return [
+        s.studentCode,
+        s.name,
+        s.batch?.name || '',
+        s.branch?.name || '',
+        s.active ? 'Yes' : 'No',
+        String(s.openBalance),
+        c ? `${c.name} (${c.phone})` : '',
+        consent?.status || 'pending',
+      ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')
+    })
+    const csv = [headers.map(h => `"${h}"`).join(','), ...rows].join('\n')
+    const blob = new Blob([csv], { type: 'text/csv' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `students-export-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+    toast.success(`Exported ${selected.length} student${selected.length !== 1 ? 's' : ''} to CSV`)
+  }
+
+  const bulkSendReminder = async () => {
+    setBulkProcessing(true)
+    let sent = 0
+    let skipped = 0
+    try {
+      for (const s of students.filter(st => selectedIds.has(st.id))) {
+        const consent = s.consents.find(c => c.channel === 'whatsapp')
+        if (!consent || consent.status !== 'granted') { skipped++; continue }
+        if (s.openBalance <= 0) { skipped++; continue }
+        try {
+          await api('/api/messages/send', {
+            method: 'POST',
+            body: JSON.stringify({ studentId: s.id, templateKey: 'remaining' }),
+          })
+          sent++
+        } catch { skipped++ }
+      }
+      toast.success(`Sent ${sent} reminder${sent !== 1 ? 's' : ''}${skipped > 0 ? ` · ${skipped} skipped (no consent/balance)` : ''}`)
+      setSelectedIds(new Set())
+      setBulkAction(null)
+    } catch (e) {
+      toast.error((e as Error).message)
+    } finally {
+      setBulkProcessing(false)
+    }
+  }
 
   const load = useCallback(() => {
     setLoading(true); setError(null)
@@ -206,10 +291,47 @@ export function StudentsView() {
       ) : (
         <Card>
           <CardContent className="p-0">
+            {selectedIds.size > 0 && (
+              <div className="flex items-center gap-2 border-b bg-primary/5 px-3 py-2 animate-in fade-in slide-in-from-top-2 duration-200">
+                <Badge variant="outline" className="bg-primary/10 text-primary border-primary/30 gap-1">
+                  <CheckSquare className="h-3 w-3" /> {selectedIds.size} selected
+                </Badge>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button size="sm" className="h-7 gap-1.5 text-xs">
+                      Bulk action <ChevronDown className="h-3 w-3" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-52">
+                    <DropdownMenuLabel className="text-xs text-muted-foreground">Apply to {selectedIds.size} student{selectedIds.size !== 1 ? 's' : ''}</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => setBulkAction('send_reminder')} className="gap-2 text-emerald-700">
+                      <MessageSquare className="h-3.5 w-3.5" /> Send WhatsApp reminder
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={exportSelectedCSV} className="gap-2">
+                      <Download className="h-3.5 w-3.5" /> Export as CSV
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <Button variant="outline" size="sm" className="h-7 gap-1.5 text-xs" onClick={exportSelectedCSV}>
+                  <Download className="h-3 w-3" /> Export
+                </Button>
+                <Button variant="ghost" size="sm" className="h-7 text-xs ml-auto" onClick={() => setSelectedIds(new Set())}>
+                  Clear
+                </Button>
+              </div>
+            )}
             <div className="max-h-[calc(100vh-260px)] overflow-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-muted-foreground/30 [&::-webkit-scrollbar-track]:bg-transparent">
               <Table>
                 <TableHeader>
-                  <TableRow className="bg-muted/40">
+                  <TableRow className="bg-muted/40 sticky top-0 z-10">
+                    <TableHead className="w-[40px]">
+                      <Checkbox
+                        checked={allSelected ? true : someSelected ? 'indeterminate' : false}
+                        onCheckedChange={toggleAll}
+                        aria-label="Select all students"
+                      />
+                    </TableHead>
                     <TableHead className="min-w-[120px]">Student Code</TableHead>
                     <TableHead className="min-w-[160px]">Name</TableHead>
                     <TableHead className="min-w-[140px]">Batch</TableHead>
@@ -224,12 +346,20 @@ export function StudentsView() {
                   {students.map((s) => {
                     const primaryContact = s.contacts.find((c) => c.isPrimary) || s.contacts[0]
                     const consent = s.consents.find((c) => c.channel === 'whatsapp')
+                    const isSelected = selectedIds.has(s.id)
                     return (
                       <TableRow
                         key={s.id}
-                        className="cursor-pointer"
+                        className={cn('cursor-pointer transition-colors hover:bg-muted/40 even:bg-muted/20', isSelected && 'bg-primary/5')}
                         onClick={() => setSelectedId(s.id)}
                       >
+                        <TableCell onClick={(e) => e.stopPropagation()}>
+                          <Checkbox
+                            checked={isSelected}
+                            onCheckedChange={() => toggleOne(s.id)}
+                            aria-label={`Select ${s.name}`}
+                          />
+                        </TableCell>
                         <TableCell className="font-mono text-xs">{s.studentCode}</TableCell>
                         <TableCell><span className="font-medium">{s.name}</span></TableCell>
                         <TableCell className="text-sm text-muted-foreground">
@@ -286,6 +416,30 @@ export function StudentsView() {
         onClose={() => setSelectedId(null)}
         onChanged={load}
       />
+
+      {/* Bulk action confirmation dialog */}
+      <AlertDialog open={!!bulkAction} onOpenChange={(o) => !o && setBulkAction(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {bulkAction === 'send_reminder' && `Send WhatsApp reminder to ${selectedIds.size} student(s)?`}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {bulkAction === 'send_reminder' && 'A "remaining amount" reminder will be sent to each selected student with granted WhatsApp consent and an outstanding balance. Students without consent or balance will be skipped.'}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={bulkProcessing}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => { e.preventDefault(); bulkSendReminder() }}
+              disabled={bulkProcessing}
+              className="bg-emerald-600 hover:bg-emerald-700"
+            >
+              {bulkProcessing ? 'Sending…' : 'Confirm & Send'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }
