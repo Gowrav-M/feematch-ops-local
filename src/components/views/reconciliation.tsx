@@ -530,6 +530,39 @@ function PaymentDetailPanel({ paymentId, onChanged }: { paymentId: string; onCha
             {/* Extracted / source fields */}
             <div>
               <h4 className="text-xs font-semibold uppercase text-muted-foreground mb-2 flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5" /> Payment Record</h4>
+              {/* Source-of-truth classification */}
+              <div className="mb-2 flex items-center gap-1.5">
+                {p.type === 'gateway' && (
+                  <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700">
+                    <CheckCircle2 className="h-2.5 w-2.5" /> Gateway verified
+                  </span>
+                )}
+                {p.type === 'bank' && p.bankTransactions?.length > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700">
+                    <CheckCircle2 className="h-2.5 w-2.5" /> Bank-import verified
+                  </span>
+                )}
+                {p.type === 'bank' && (!p.bankTransactions || p.bankTransactions.length === 0) && (
+                  <span className="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700">
+                    <Clock className="h-2.5 w-2.5" /> Bank import pending
+                  </span>
+                )}
+                {p.type === 'manual' && (
+                  <span className="inline-flex items-center gap-1 rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-medium text-blue-700">
+                    <ShieldCheck className="h-2.5 w-2.5" /> Manually verified
+                  </span>
+                )}
+                {p.screenshots?.length > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+                    <ImageIcon className="h-2.5 w-2.5" /> Screenshot only
+                  </span>
+                )}
+                {!p.utr && p.type !== 'gateway' && p.type !== 'manual' && (
+                  <span className="inline-flex items-center gap-1 rounded-md border border-red-200 bg-red-50 px-2 py-0.5 text-[10px] font-medium text-red-700">
+                    <AlertTriangle className="h-2.5 w-2.5" /> Unverified
+                  </span>
+                )}
+              </div>
               <div className="grid grid-cols-2 gap-2 text-sm">
                 <Field label="UTR / Reference" value={p.utr || p.reference || '—'} mono />
                 <Field label="Payer phone" value={p.payerPhone || '—'} mono />

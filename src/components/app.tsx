@@ -16,15 +16,15 @@ import { SettingsView } from '@/components/views/settings'
 import { AnalyticsView } from '@/components/views/analytics'
 
 export function App({ initialSession }: { initialSession: SessionInfo }) {
-  const [view, setView] = useState<ViewKey>(() => {
-    if (typeof window !== 'undefined') {
-      const params = new URLSearchParams(window.location.search)
-      const v = params.get('view') as ViewKey | null
-      if (v) return v
-    }
-    return 'overview'
-  })
+  const [view, setView] = useState<ViewKey>('overview')
   const [onboardingOpen, setOnboardingOpen] = useState(false)
+
+  // Read view from URL on client mount (avoids SSR hydration mismatch)
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const v = params.get('view') as ViewKey | null
+    if (v) setView(v)
+  }, [])
 
   useEffect(() => {
     const url = new URL(window.location.href)
