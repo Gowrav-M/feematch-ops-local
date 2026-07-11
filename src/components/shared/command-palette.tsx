@@ -7,7 +7,7 @@ import {
 import {
   LayoutDashboard, GitCompareArrows, CreditCard, Users, BookOpen,
   Upload, MessageSquare, FileBarChart, ScrollText, Settings as SettingsIcon,
-  Search, ArrowRight, Zap, Bell, Plus, FileDown, RefreshCw, Hash, Receipt,
+  Search, ArrowRight, Zap, Bell, Plus, FileDown, RefreshCw, Hash, Receipt, Activity,
 } from 'lucide-react'
 import type { ViewKey } from '@/lib/api'
 import { api } from '@/lib/api'
@@ -28,6 +28,7 @@ const NAV_ITEMS: { key: ViewKey; label: string; icon: React.ComponentType<{ clas
   { key: 'imports', label: 'Imports', icon: Upload, desc: 'Import centre', shortcut: 'G I' },
   { key: 'messages', label: 'Messages', icon: MessageSquare, desc: 'WhatsApp templates', shortcut: 'G M' },
   { key: 'reports', label: 'Reports', icon: FileBarChart, desc: 'Export reports', shortcut: 'G B' },
+  { key: 'analytics', label: 'Analytics', icon: Activity, desc: 'Trends & performance', shortcut: 'G N' },
   { key: 'audit', label: 'Audit Log', icon: ScrollText, desc: 'Append-only log', shortcut: 'G A' },
   { key: 'settings', label: 'Settings', icon: SettingsIcon, desc: 'Org & security', shortcut: 'G ,' },
 ]

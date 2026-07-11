@@ -3,7 +3,7 @@
 export type Role = 'owner' | 'admin' | 'accountant' | 'reviewer' | 'read_only'
 export type ViewKey =
   | 'overview' | 'reconciliation' | 'payments' | 'students' | 'fee-ledger'
-  | 'imports' | 'messages' | 'reports' | 'audit' | 'settings' | 'onboarding'
+  | 'imports' | 'messages' | 'reports' | 'audit' | 'settings' | 'onboarding' | 'analytics'
 
 export interface SessionInfo {
   sessionId: string

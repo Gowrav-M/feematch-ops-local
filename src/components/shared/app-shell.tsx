@@ -8,7 +8,7 @@ import {
   LayoutDashboard, GitCompareArrows, CreditCard, Users, BookOpen,
   Upload, MessageSquare, FileBarChart, ScrollText, Settings as SettingsIcon,
   Menu, X, ChevronDown, ShieldCheck, Building2, Crown, Eye, Calculator, CheckSquare,
-  AlertTriangle, Sparkles, Search, Command as CommandIcon,
+  AlertTriangle, Sparkles, Search, Command as CommandIcon, Activity,
 } from 'lucide-react'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
@@ -30,6 +30,7 @@ const NAV: { key: ViewKey; label: string; icon: React.ComponentType<{ className?
   { key: 'imports', label: 'Imports', icon: Upload },
   { key: 'messages', label: 'Messages', icon: MessageSquare },
   { key: 'reports', label: 'Reports', icon: FileBarChart },
+  { key: 'analytics', label: 'Analytics', icon: Activity },
   { key: 'audit', label: 'Audit Log', icon: ScrollText },
   { key: 'settings', label: 'Settings', icon: SettingsIcon },
 ]
@@ -81,7 +82,7 @@ export function AppShell({
       if (gPressed) {
         const map: Record<string, ViewKey> = {
           o: 'overview', r: 'reconciliation', p: 'payments', s: 'students',
-          f: 'fee-ledger', i: 'imports', m: 'messages', b: 'reports', a: 'audit',
+          f: 'fee-ledger', i: 'imports', m: 'messages', b: 'reports', a: 'audit', n: 'analytics',
         }
         const v = map[e.key.toLowerCase()]
         if (v) { e.preventDefault(); onNavigate(v); gPressed = false; return }

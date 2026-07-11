@@ -13,6 +13,7 @@ import { MessagesView } from '@/components/views/messages'
 import { ReportsView } from '@/components/views/reports'
 import { AuditView } from '@/components/views/audit'
 import { SettingsView } from '@/components/views/settings'
+import { AnalyticsView } from '@/components/views/analytics'
 
 export function App({ initialSession }: { initialSession: SessionInfo }) {
   const [view, setView] = useState<ViewKey>(() => {
@@ -64,6 +65,7 @@ export function App({ initialSession }: { initialSession: SessionInfo }) {
         {view === 'imports' && <ImportsView />}
         {view === 'messages' && <MessagesView />}
         {view === 'reports' && <ReportsView />}
+        {view === 'analytics' && <AnalyticsView />}
         {view === 'audit' && <AuditView />}
         {view === 'settings' && <SettingsView onOpenOnboarding={() => setOnboardingOpen(true)} />}
       </AppShell>

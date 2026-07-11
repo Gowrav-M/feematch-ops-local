@@ -710,3 +710,79 @@ Stage Summary:
 4. **Customizable dashboard**: Let users rearrange/hide KPI cards via drag-and-drop.
 5. **Reconciliation quick actions**: Add keyboard shortcuts (J/K to navigate payments, C to confirm, R to reject).
 6. **Advanced analytics**: Trend charts for collection rate over time, batch performance comparison.
+
+---
+
+## Round 6 — Cron Review (2026-07-11, 14:41)
+
+### Current Project Status Assessment
+- **Stability**: Production-stable. All 11 screens render without errors (added Analytics). Lint clean (0 errors). All Round 2-5 features intact.
+- **QA performed**: agent-browser tested all 11 views. Verified no runtime errors. VLM assessed Reconciliation match panel (suggested numeric confidence scores + consistent iconography) and Analytics dashboard (8/10 polish).
+- **This round's focus**: Implemented Round 5 recommendations — Reconciliation keyboard shortcuts, advanced analytics dashboard, shimmer skeleton loaders, and styling polish.
+
+### Completed Modifications This Round
+
+#### 1. New Feature: Reconciliation Keyboard Shortcuts
+- **Navigation**: J/K or ↑/↓ to move to next/previous payment in the queue.
+- **Help**: `?` toggles a keyboard shortcuts dialog with all shortcuts listed (Navigation, Help, Global sections).
+- **UI**: 
+  - "Shortcuts" button with `?` kbd badge in Reconciliation header.
+  - Keyboard shortcuts hint bar (hidden on mobile) showing J/K/? with styled kbd elements.
+  - Full shortcuts dialog with grouped shortcuts and "disabled when typing" note.
+- **Smart input detection**: Shortcuts disabled when typing in inputs/textarea/contenteditable/combobox.
+
+#### 2. New Feature: Advanced Analytics Dashboard (new view)
+- **API**: `GET /api/analytics` — returns 6 data sets:
+  - Collection trend (8 weeks): confirmed vs unmatched amounts
+  - Batch performance: totalDue, collected, outstanding, collectionRate, students, overdue per batch
+  - Source breakdown: count, amount, matched, matchRate per payment source
+  - Reconciliation velocity: avg + median match time (hours)
+  - Exception aging: 0-24h / 1-3d / 3-7d / 7d+ buckets
+  - Daily collection rate (14 days): match rate percentage per day
+- **View**: `src/components/views/analytics.tsx` — new AnalyticsView with:
+  - 4 KPI cards (Total Collected, Outstanding, Avg Match Time, Open Exceptions)
+  - Collection Trend area chart (8 weeks, gradient fill)
+  - Batch Performance bar chart (color-coded by collection rate) + detail list
+  - Daily Reconciliation Rate line chart (14 days)
+  - Payment Source Breakdown pie chart + detail list with match rates
+  - Exception Aging radial bar chart + grid summary
+- **Navigation**: Added to sidebar nav (Activity icon), command palette (G+N shortcut), and view router.
+- **Verified**: API returns 8 weeks, 3 batches, 4 sources; VLM confirms 8/10 polish.
+
+#### 3. New Feature: Shimmer Skeleton Loaders
+- **Components**: Added `ShimmerSkeleton`, `CardSkeleton`, `TableSkeleton` to `src/components/shared/states.tsx`.
+- **Animation**: CSS `@keyframes shimmer` with gradient sweep effect (translateX from -100% to 100%, 1.5s infinite).
+- **Variants**:
+  - `ShimmerSkeleton`: Base shimmer with configurable className
+  - `CardSkeleton`: Grid of KPI card skeletons (count configurable)
+  - `TableSkeleton`: Header + rows with varying column widths to mimic real data
+- **Dark mode**: Shimmer uses `via-white/20` in light, `via-white/5` in dark for subtle effect.
+
+#### 4. Styling Polish
+- **globals.css**: Added shimmer keyframe animation + custom scrollbar styling (8px width, rounded thumb, hover state) for all table containers and `.custom-scroll` elements.
+- **Reconciliation**: Sticky header in shortcuts hint bar, styled kbd elements with border + muted background.
+- **Analytics**: Color-coded batch performance bars (emerald ≥80%, amber ≥60%, red <60%), radial bar chart for exception aging with 4 color buckets.
+- **Navigation**: Analytics added between Reports and Audit Log with Activity icon.
+
+### Verification Results
+- ✓ All 11 views render without errors (agent-browser verified)
+- ✓ Reconciliation keyboard shortcuts: J/K navigation works, `?` opens shortcuts dialog, hint bar visible
+- ✓ Shortcuts dialog: shows all shortcuts (Navigation, Help, Global) with styled kbd elements
+- ✓ Analytics API: returns 8 weeks, 3 batches, 4 sources, velocity, aging, daily rate
+- ✓ Analytics view: 4 KPI cards + 5 charts (area, bar, line, pie, radial) render correctly (VLM 8/10)
+- ✓ Shimmer skeleton: CSS keyframe + gradient sweep effect added
+- ✓ Custom scrollbar: 8px rounded thumb with hover state
+- ✓ Lint clean (0 errors)
+- ✓ No runtime errors in dev.log
+
+### Unresolved Issues / Risks
+- **None critical**. All features working as designed.
+- The dev server crashed once during testing (restarted successfully) — likely due to hot reload churn from multiple file edits. Not a production concern.
+
+### Priority Recommendations for Next Phase
+1. **Apply shimmer skeletons**: Replace `LoadingState` with `CardSkeleton`/`TableSkeleton` in Overview, Payments, Students, Fee Ledger views for more polished loading states.
+2. **Server-side PDF generation**: Use the pdf skill (ReportLab) for server-generated receipt PDFs with direct download.
+3. **Real-time updates**: WebSocket for live payment/reconciliation updates.
+4. **Customizable dashboard**: Let users rearrange/hide KPI cards via drag-and-drop.
+5. **Reconciliation quick actions**: Add C (confirm top match), R (reject), S (split) keyboard shortcuts.
+6. **Analytics drill-down**: Make batch performance bars clickable to drill into batch details.

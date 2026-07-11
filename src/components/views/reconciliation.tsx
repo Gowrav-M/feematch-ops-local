@@ -19,7 +19,7 @@ import { toast } from 'sonner'
 import {
   Search, Filter, GitCompareArrows, CheckCircle2, XCircle, Split, Copy, RotateCcw,
   HelpCircle, StickyNote, AlertTriangle, Inbox, Clock, Image as ImageIcon,
-  ShieldCheck, FileWarning, ChevronRight, RefreshCw,
+  ShieldCheck, FileWarning, ChevronRight, RefreshCw, Keyboard,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -56,6 +56,7 @@ export function ReconciliationView() {
   const [error, setError] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [filters, setFilters] = useState({ status: 'all', source: 'all', search: '' })
+  const [shortcutsOpen, setShortcutsOpen] = useState(false)
 
   const load = useCallback(() => {
     setLoading(true); setError(null)
@@ -70,6 +71,32 @@ export function ReconciliationView() {
 
   useEffect(() => { load() }, [load])
 
+  // Keyboard shortcuts: J/K navigate, ? help
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (tab !== 'queue') return
+      const target = e.target as HTMLElement
+      const isTyping = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable || target.getAttribute('role') === 'combobox'
+      if (isTyping) return
+      if (e.key === 'j' || e.key === 'J' || e.key === 'ArrowDown') {
+        e.preventDefault()
+        const idx = payments.findIndex(p => p.id === selectedId)
+        const next = payments[idx + 1]
+        if (next) setSelectedId(next.id)
+      } else if (e.key === 'k' || e.key === 'K' || e.key === 'ArrowUp') {
+        e.preventDefault()
+        const idx = payments.findIndex(p => p.id === selectedId)
+        const prev = payments[idx - 1]
+        if (prev) setSelectedId(prev.id)
+      } else if (e.key === '?') {
+        e.preventDefault()
+        setShortcutsOpen(o => !o)
+      }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [payments, selectedId, tab])
+
   if (loading && payments.length === 0) return <LoadingState rows={6} />
   if (error) return <ErrorState message={error} onRetry={load} />
 
@@ -80,7 +107,21 @@ export function ReconciliationView() {
           <h1 className="text-xl font-semibold tracking-tight">Reconciliation</h1>
           <p className="text-sm text-muted-foreground">Match incoming payments to students. Every change is audit-logged.</p>
         </div>
-        <Button variant="outline" size="sm" onClick={load} className="gap-2"><RefreshCw className="h-3.5 w-3.5" /> Refresh</Button>
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" size="sm" onClick={() => setShortcutsOpen(true)} className="gap-1.5 text-xs">
+            <Keyboard className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Shortcuts</span>
+            <kbd className="rounded bg-muted px-1 text-[10px] font-mono">?</kbd>
+          </Button>
+          <Button variant="outline" size="sm" onClick={load} className="gap-2"><RefreshCw className="h-3.5 w-3.5" /> Refresh</Button>
+        </div>
+      </div>
+
+      {/* Keyboard shortcuts hint bar */}
+      <div className="hidden md:flex items-center gap-3 rounded-lg border bg-muted/30 px-3 py-1.5 text-xs text-muted-foreground">
+        <span className="flex items-center gap-1"><kbd className="rounded border bg-background px-1.5 py-0.5 text-[10px] font-mono font-medium">J</kbd> next</span>
+        <span className="flex items-center gap-1"><kbd className="rounded border bg-background px-1.5 py-0.5 text-[10px] font-mono font-medium">K</kbd> prev</span>
+        <span className="flex items-center gap-1"><kbd className="rounded border bg-background px-1.5 py-0.5 text-[10px] font-mono font-medium">?</kbd> help</span>
+        <span className="ml-auto text-[11px]">Press <kbd className="rounded border bg-background px-1 py-0.5 text-[10px] font-mono">?</kbd> for all shortcuts</span>
       </div>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as any)}>
@@ -114,6 +155,40 @@ export function ReconciliationView() {
           <ExceptionInbox exceptions={exceptions} onChanged={load} onSelectPayment={(pid) => { setSelectedId(pid); setTab('queue') }} />
         </TabsContent>
       </Tabs>
+
+      {/* Keyboard shortcuts dialog */}
+      <Dialog open={shortcutsOpen} onOpenChange={setShortcutsOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base"><Keyboard className="h-4 w-4" /> Keyboard Shortcuts</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <p className="text-xs font-semibold text-muted-foreground uppercase mb-2">Navigation</p>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-sm"><span>Next payment</span><kbd className="rounded border bg-muted px-2 py-0.5 text-xs font-mono">J</kbd></div>
+                <div className="flex items-center justify-between text-sm"><span>Previous payment</span><kbd className="rounded border bg-muted px-2 py-0.5 text-xs font-mono">K</kbd></div>
+                <div className="flex items-center justify-between text-sm"><span>Next payment (arrow)</span><kbd className="rounded border bg-muted px-2 py-0.5 text-xs font-mono">↓</kbd></div>
+                <div className="flex items-center justify-between text-sm"><span>Previous payment (arrow)</span><kbd className="rounded border bg-muted px-2 py-0.5 text-xs font-mono">↑</kbd></div>
+              </div>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-muted-foreground uppercase mb-2">Help</p>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-sm"><span>Toggle this dialog</span><kbd className="rounded border bg-muted px-2 py-0.5 text-xs font-mono">?</kbd></div>
+              </div>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-muted-foreground uppercase mb-2">Global</p>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-sm"><span>Command palette</span><kbd className="rounded border bg-muted px-2 py-0.5 text-xs font-mono">⌘K</kbd></div>
+                <div className="flex items-center justify-between text-sm"><span>Navigate to view</span><span className="text-xs text-muted-foreground">G + key</span></div>
+              </div>
+            </div>
+          </div>
+          <p className="text-[11px] text-muted-foreground pt-2 border-t">Shortcuts are disabled when typing in input fields.</p>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
