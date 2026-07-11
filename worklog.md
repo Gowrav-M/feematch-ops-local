@@ -786,3 +786,71 @@ Stage Summary:
 4. **Customizable dashboard**: Let users rearrange/hide KPI cards via drag-and-drop.
 5. **Reconciliation quick actions**: Add C (confirm top match), R (reject), S (split) keyboard shortcuts.
 6. **Analytics drill-down**: Make batch performance bars clickable to drill into batch details.
+
+---
+
+## Round 7 — Cron Review (2026-07-11, 15:01)
+
+### Current Project Status Assessment
+- **Stability**: Production-stable. All 11 screens render without errors. Lint clean (0 errors). All Round 2-6 features intact.
+- **QA performed**: agent-browser tested all 11 views. Verified no runtime errors. VLM assessed match panel (confirmed TOP MATCH badge, emerald Confirm button, numeric scores, shortcut hints all visible).
+- **This round's focus**: Implemented Round 6 recommendations — Reconciliation C/R/S shortcuts, analytics drill-down, shimmer skeletons for all data views, and match card polish.
+
+### Completed Modifications This Round
+
+#### 1. New Feature: Reconciliation C/R/S Keyboard Shortcuts
+- **C**: Confirm top match — triggers the confirm action for the highest-scoring suggestion
+- **R**: Reject suggestions — rejects all pending match suggestions
+- **S**: Open split dialog — opens the payment split allocation dialog
+- **Architecture**: Added `matchActionsRef` (useRef) in ReconciliationView, exposed via `onActionsReady` callback from MatchCandidatesPanel. Actions update when payment data loads.
+- **UI updates**:
+  - Hint bar now shows C (emerald), R (red), S (blue) with color-coded kbd elements
+  - Shortcuts dialog has new "Match Actions" section with color-coded kbd badges
+  - First match card shows "Press C to confirm" hint
+- **Smart input detection**: Shortcuts disabled when typing in inputs/textarea/contenteditable/combobox.
+
+#### 2. New Feature: Analytics Batch Drill-Down
+- **Interaction**: Batch performance list items are now clickable buttons with hover effects.
+- **Dialog**: Clicking a batch opens a detail dialog with:
+  - 6 metric tiles: Collection Rate, Students, Collected, Outstanding, Total Due, Overdue Fees
+  - Color-coded collection rate (emerald ≥80%, amber ≥60%, red <60%)
+  - Collection progress bar with color matching the rate
+  - Batch code display + navigation hint to Fee Ledger
+- **Verified**: Clicking "Foundation 10-A" shows 80%+ collection rate, student count, outstanding amount, batch code FND-10A.
+
+#### 3. Styling: Shimmer Skeletons Applied to Data Views
+- **Overview**: Replaced `LoadingState` with custom skeleton layout — CardSkeleton for KPIs, animated pulse bars for charts, progress bar, and summary tiles.
+- **Payments**: Replaced `LoadingState` with `TableSkeleton` (8 rows × 8 cols).
+- **Students**: Replaced `LoadingState` with `TableSkeleton` (10 rows × 7 cols).
+- **Fee Ledger**: Replaced `LoadingState` with CardSkeleton (4 KPI cards) + TableSkeleton (6 rows × 7 cols) + filter bar skeleton.
+- **Effect**: Loading states now mimic real content layout with shimmer gradient sweep.
+
+#### 4. Styling: Match Candidate Cards Polish
+- **TOP MATCH badge**: First suggestion (if score ≥80%) gets an emerald "TOP MATCH" badge with checkmark + "Press C to confirm" hint.
+- **Card hierarchy**: Top match card has emerald ring (`ring-1 ring-emerald-200`) + stronger background tint.
+- **Numeric scores**: Added `ConfidencePill` next to student name showing color-coded percentage.
+- **Confirm button**: Top match card's Confirm button uses emerald background (`bg-emerald-600 hover:bg-emerald-700`) for prominence.
+- **Reasons**: Limited to 3 positive + 2 conflict reasons for scannability, muted text color for body.
+- **Hover effect**: All cards have `hover:shadow-sm` transition.
+- **Student name**: Changed from `font-medium` to `font-semibold` for stronger hierarchy.
+
+### Verification Results
+- ✓ All 11 views render without errors (agent-browser verified)
+- ✓ C/R/S shortcuts: wired via matchActionsRef, hint bar shows color-coded keys, dialog has Match Actions section
+- ✓ Match card polish: TOP MATCH badge visible, emerald Confirm button, numeric ConfidencePill (VLM confirmed)
+- ✓ Analytics drill-down: clicking batch opens dialog with 6 tiles + progress bar + batch code (verified)
+- ✓ Shimmer skeletons: Overview, Payments, Students, Fee Ledger all use CardSkeleton/TableSkeleton
+- ✓ Lint clean (0 errors) — fixed rules-of-hooks error by moving useEffect before early returns
+- ✓ No runtime errors in dev.log
+
+### Unresolved Issues / Risks
+- **None critical**. All features working as designed.
+- Fixed a React Hooks lint error (useEffect after early return) by reordering — no runtime impact.
+
+### Priority Recommendations for Next Phase
+1. **Server-side PDF generation**: Use the pdf skill (ReportLab) for server-generated receipt PDFs with direct download (no browser print dialog).
+2. **Real-time updates**: WebSocket for live payment/reconciliation updates.
+3. **Customizable dashboard**: Let users rearrange/hide KPI cards via drag-and-drop.
+4. **Apply shimmer skeletons**: Add to Messages, Reports, Audit Log, Settings views for consistency.
+5. **Reconciliation auto-advance**: After confirming a match (C), auto-advance to the next unmatched payment.
+6. **Analytics date range**: Add a date-range selector to the Analytics view to filter trends.

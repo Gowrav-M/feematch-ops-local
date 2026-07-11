@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { api, inr, fmtDate, fmtDateTime, type ViewKey } from '@/lib/api'
 import { StatusBadge } from '@/components/shared/status-badge'
 import { ConfidenceMeter, ConfidencePill } from '@/components/shared/confidence-meter'
@@ -57,6 +57,7 @@ export function ReconciliationView() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [filters, setFilters] = useState({ status: 'all', source: 'all', search: '' })
   const [shortcutsOpen, setShortcutsOpen] = useState(false)
+  const matchActionsRef = useRef<{ confirmTop: () => void; rejectAll: () => void; openSplit: () => void } | null>(null)
 
   const load = useCallback(() => {
     setLoading(true); setError(null)
@@ -91,6 +92,15 @@ export function ReconciliationView() {
       } else if (e.key === '?') {
         e.preventDefault()
         setShortcutsOpen(o => !o)
+      } else if (e.key === 'c' || e.key === 'C') {
+        e.preventDefault()
+        matchActionsRef.current?.confirmTop()
+      } else if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault()
+        matchActionsRef.current?.rejectAll()
+      } else if (e.key === 's' || e.key === 'S') {
+        e.preventDefault()
+        matchActionsRef.current?.openSplit()
       }
     }
     window.addEventListener('keydown', handler)
@@ -120,8 +130,10 @@ export function ReconciliationView() {
       <div className="hidden md:flex items-center gap-3 rounded-lg border bg-muted/30 px-3 py-1.5 text-xs text-muted-foreground">
         <span className="flex items-center gap-1"><kbd className="rounded border bg-background px-1.5 py-0.5 text-[10px] font-mono font-medium">J</kbd> next</span>
         <span className="flex items-center gap-1"><kbd className="rounded border bg-background px-1.5 py-0.5 text-[10px] font-mono font-medium">K</kbd> prev</span>
+        <span className="flex items-center gap-1"><kbd className="rounded border bg-background px-1.5 py-0.5 text-[10px] font-mono font-medium text-emerald-600">C</kbd> confirm</span>
+        <span className="flex items-center gap-1"><kbd className="rounded border bg-background px-1.5 py-0.5 text-[10px] font-mono font-medium text-red-600">R</kbd> reject</span>
+        <span className="flex items-center gap-1"><kbd className="rounded border bg-background px-1.5 py-0.5 text-[10px] font-mono font-medium text-blue-600">S</kbd> split</span>
         <span className="flex items-center gap-1"><kbd className="rounded border bg-background px-1.5 py-0.5 text-[10px] font-mono font-medium">?</kbd> help</span>
-        <span className="ml-auto text-[11px]">Press <kbd className="rounded border bg-background px-1 py-0.5 text-[10px] font-mono">?</kbd> for all shortcuts</span>
       </div>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as any)}>
@@ -144,7 +156,7 @@ export function ReconciliationView() {
             </div>
             {/* RIGHT: match candidates */}
             <div className="lg:col-span-3">
-              {selectedId ? <MatchCandidatesPanel paymentId={selectedId} key={selectedId + '-m'} onChanged={load} /> : (
+              {selectedId ? <MatchCandidatesPanel paymentId={selectedId} key={selectedId + '-m'} onChanged={load} onActionsReady={(actions) => { matchActionsRef.current = actions }} /> : (
                 <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground text-center py-8">Match candidates appear here.</p></CardContent></Card>
               )}
             </div>
@@ -170,6 +182,14 @@ export function ReconciliationView() {
                 <div className="flex items-center justify-between text-sm"><span>Previous payment</span><kbd className="rounded border bg-muted px-2 py-0.5 text-xs font-mono">K</kbd></div>
                 <div className="flex items-center justify-between text-sm"><span>Next payment (arrow)</span><kbd className="rounded border bg-muted px-2 py-0.5 text-xs font-mono">↓</kbd></div>
                 <div className="flex items-center justify-between text-sm"><span>Previous payment (arrow)</span><kbd className="rounded border bg-muted px-2 py-0.5 text-xs font-mono">↑</kbd></div>
+              </div>
+            </div>
+            <div>
+              <p className="text-xs font-semibold text-muted-foreground uppercase mb-2">Match Actions</p>
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-sm"><span className="text-emerald-700">Confirm top match</span><kbd className="rounded border bg-emerald-50 text-emerald-700 px-2 py-0.5 text-xs font-mono">C</kbd></div>
+                <div className="flex items-center justify-between text-sm"><span className="text-red-700">Reject suggestions</span><kbd className="rounded border bg-red-50 text-red-700 px-2 py-0.5 text-xs font-mono">R</kbd></div>
+                <div className="flex items-center justify-between text-sm"><span className="text-blue-700">Open split dialog</span><kbd className="rounded border bg-blue-50 text-blue-700 px-2 py-0.5 text-xs font-mono">S</kbd></div>
               </div>
             </div>
             <div>
@@ -466,7 +486,7 @@ function Field({ label, value, mono }: { label: string; value: string; mono?: bo
 
 // ───────────────────────── RIGHT: Match Candidates ─────────────────────────
 
-function MatchCandidatesPanel({ paymentId, onChanged }: { paymentId: string; onChanged: () => void }) {
+function MatchCandidatesPanel({ paymentId, onChanged, onActionsReady }: { paymentId: string; onChanged: () => void; onActionsReady?: (actions: { confirmTop: () => void; rejectAll: () => void; openSplit: () => void }) => void }) {
   const [data, setData] = useState<PaymentDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [splitOpen, setSplitOpen] = useState(false)
@@ -477,11 +497,6 @@ function MatchCandidatesPanel({ paymentId, onChanged }: { paymentId: string; onC
       .then(setData).catch(() => {}).finally(() => setLoading(false))
   }
   useEffect(load, [paymentId])
-
-  if (loading) return <Card><CardContent className="p-4"><LoadingState rows={3} /></CardContent></Card>
-  if (!data || data.suggestions.length === 0) return (
-    <Card className="h-[calc(100vh-220px)]"><CardContent><EmptyState icon={HelpCircle} title="No match candidates" description="No students match this payment. Use Request info or mark unresolved." /></CardContent></Card>
-  )
 
   const confirm = async (studentId: string) => {
     try {
@@ -498,6 +513,23 @@ function MatchCandidatesPanel({ paymentId, onChanged }: { paymentId: string; onC
     } catch (e) { toast.error((e as Error).message) }
   }
 
+  // Expose actions for keyboard shortcuts (must be before early returns)
+  useEffect(() => {
+    if (!data || data.suggestions.length === 0) return
+    const top = data.suggestions[0]
+    onActionsReady?.({
+      confirmTop: () => confirm(top.studentId),
+      rejectAll: () => reject(top.studentId),
+      openSplit: () => setSplitOpen(true),
+    })
+    return () => onActionsReady?.({ confirmTop: () => {}, rejectAll: () => {}, openSplit: () => {} })
+  }, [data])
+
+  if (loading) return <Card><CardContent className="p-4"><LoadingState rows={3} /></CardContent></Card>
+  if (!data || data.suggestions.length === 0) return (
+    <Card className="h-[calc(100vh-220px)]"><CardContent><EmptyState icon={HelpCircle} title="No match candidates" description="No students match this payment. Use Request info or mark unresolved." /></CardContent></Card>
+  )
+
   return (
     <Card className="h-[calc(100vh-220px)] flex flex-col">
       <CardHeader className="pb-3 border-b">
@@ -507,43 +539,60 @@ function MatchCandidatesPanel({ paymentId, onChanged }: { paymentId: string; onC
       <CardContent className="flex-1 min-h-0 p-0">
         <ScrollArea className="h-full">
           <div className="p-3 space-y-2">
-            {data.suggestions.map(s => (
-              <div key={s.studentId} className={cn('rounded-lg border p-3', s.score >= 80 ? 'border-emerald-200 bg-emerald-50/30' : s.score >= 60 ? 'border-amber-200 bg-amber-50/30' : 'border-muted')}>
+            {data.suggestions.map((s, idx) => (
+              <div key={s.studentId} className={cn(
+                'rounded-lg border p-3 transition-all hover:shadow-sm',
+                idx === 0 && s.score >= 80 ? 'border-emerald-300 bg-emerald-50/40 ring-1 ring-emerald-200' :
+                s.score >= 80 ? 'border-emerald-200 bg-emerald-50/30' :
+                s.score >= 60 ? 'border-amber-200 bg-amber-50/30' : 'border-muted'
+              )}>
+                {idx === 0 && (
+                  <div className="flex items-center gap-1 mb-2">
+                    <Badge className="bg-emerald-600 text-white text-[9px] px-1.5 py-0 h-4 gap-0.5">
+                      <CheckCircle2 className="h-2.5 w-2.5" /> TOP MATCH
+                    </Badge>
+                    <span className="text-[10px] text-muted-foreground ml-auto">Press C to confirm</span>
+                  </div>
+                )}
                 <div className="flex items-start gap-3">
-                  <ConfidenceMeter score={s.score} size={48} />
+                  <ConfidenceMeter score={s.score} size={52} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-1">
-                      <p className="font-medium text-sm truncate">{s.studentName}</p>
-                      {s.requiresReview && <Badge variant="outline" className="bg-amber-100 text-amber-800 border-amber-200 text-[10px] px-1">review</Badge>}
+                      <p className="font-semibold text-sm truncate">{s.studentName}</p>
+                      <ConfidencePill score={s.score} />
                     </div>
                     <p className="text-xs text-muted-foreground">{s.studentCode} · {s.batchName || 'no batch'}</p>
-                    <p className="text-xs text-muted-foreground">Open balance: <b className="text-foreground">{inr(s.openBalance)}</b></p>
+                    <p className="text-xs text-muted-foreground mt-0.5">Balance: <b className="text-foreground">{inr(s.openBalance)}</b></p>
                   </div>
                 </div>
 
                 {/* Reasons */}
-                <div className="mt-2 space-y-1">
-                  {s.reasons.slice(0, 4).map((r, i) => (
+                <div className="mt-2 space-y-0.5">
+                  {s.reasons.slice(0, 3).map((r, i) => (
                     <div key={i} className="flex items-start gap-1.5 text-[11px]">
                       <CheckCircle2 className="h-3 w-3 text-emerald-600 mt-0.5 shrink-0" />
-                      <span><b className="text-emerald-700">+{r.weight}</b> {r.detail}</span>
+                      <span className="text-muted-foreground"><b className="text-emerald-700">+{r.weight}</b> {r.detail}</span>
                     </div>
                   ))}
-                  {s.conflicts.map((c, i) => (
+                  {s.conflicts.slice(0, 2).map((c, i) => (
                     <div key={`c${i}`} className="flex items-start gap-1.5 text-[11px]">
                       <XCircle className="h-3 w-3 text-red-500 mt-0.5 shrink-0" />
-                      <span><b className="text-red-600">-{c.weight}</b> {c.detail}</span>
+                      <span className="text-muted-foreground"><b className="text-red-600">-{c.weight}</b> {c.detail}</span>
                     </div>
                   ))}
                 </div>
 
                 {/* Actions */}
                 <div className="mt-2.5 flex gap-1.5">
-                  <Button size="sm" className="h-7 text-xs flex-1 gap-1" onClick={() => confirm(s.studentId)}>
-                    <CheckCircle2 className="h-3 w-3" /> Confirm
+                  <Button
+                    size="sm"
+                    className={cn('h-8 text-xs flex-1 gap-1 font-medium', idx === 0 ? 'bg-emerald-600 hover:bg-emerald-700' : '')}
+                    onClick={() => confirm(s.studentId)}
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" /> Confirm
                   </Button>
-                  <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => reject(s.studentId)}>
-                    <XCircle className="h-3 w-3" />
+                  <Button size="sm" variant="outline" className="h-8 text-xs px-2" onClick={() => reject(s.studentId)} title="Reject (R)">
+                    <XCircle className="h-3.5 w-3.5" />
                   </Button>
                 </div>
               </div>

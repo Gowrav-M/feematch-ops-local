@@ -3,7 +3,7 @@ import { useEffect, useState, useMemo, useCallback } from 'react'
 import { api, inr, fmtDate } from '@/lib/api'
 import { KpiCard } from '@/components/shared/kpi-card'
 import { StatusBadge } from '@/components/shared/status-badge'
-import { EmptyState, LoadingState, ErrorState } from '@/components/shared/states'
+import { EmptyState, LoadingState, ErrorState, CardSkeleton, TableSkeleton } from '@/components/shared/states'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -115,7 +115,19 @@ export function FeeLedgerView() {
     return { totalDue, collected, overdue, waivedRefunded }
   }, [instances])
 
-  if (loading && instances.length === 0 && plans.length === 0) return <LoadingState rows={6} />
+  if (loading && instances.length === 0 && plans.length === 0) return (
+    <div className="space-y-6">
+      <div>
+        <div className="h-7 w-40 rounded-md bg-muted/60 animate-pulse mb-2" />
+        <div className="h-4 w-72 rounded-md bg-muted/40 animate-pulse" />
+      </div>
+      <CardSkeleton count={4} />
+      <div className="rounded-lg border p-4">
+        <div className="h-9 w-full rounded bg-muted/40 animate-pulse mb-4" />
+        <TableSkeleton rows={6} cols={7} />
+      </div>
+    </div>
+  )
   if (error) return <ErrorState message={error} onRetry={load} />
 
   return (

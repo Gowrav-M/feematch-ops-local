@@ -3,7 +3,7 @@ import { useEffect, useState, useCallback } from 'react'
 import { api, inr, fmtDate, fmtDateTime } from '@/lib/api'
 import { StatusBadge } from '@/components/shared/status-badge'
 import { ConfidencePill } from '@/components/shared/confidence-meter'
-import { EmptyState, LoadingState, ErrorState } from '@/components/shared/states'
+import { EmptyState, LoadingState, ErrorState, TableSkeleton } from '@/components/shared/states'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -478,7 +478,7 @@ export function PaymentsView() {
 
       {/* Table / states */}
       {loading && payments.length === 0 ? (
-        <Card><CardContent className="p-4"><LoadingState rows={8} /></CardContent></Card>
+        <Card><CardContent className="p-4"><TableSkeleton rows={8} cols={8} /></CardContent></Card>
       ) : error ? (
         <Card><CardContent className="p-4"><ErrorState message={error} onRetry={load} /></CardContent></Card>
       ) : payments.length === 0 ? (
