@@ -1,0 +1,706 @@
+     1→'use client'
+     2→import { useEffect, useState, useCallback } from 'react'
+     3→import { api, inr, fmtDate, fmtDateTime, type ViewKey } from '@/lib/api'
+     4→import { StatusBadge } from '@/components/shared/status-badge'
+     5→import { ConfidenceMeter, ConfidencePill } from '@/components/shared/confidence-meter'
+     6→import { EmptyState, LoadingState, ErrorState } from '@/components/shared/states'
+     7→import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+     8→import { Button } from '@/components/ui/button'
+     9→import { Input } from '@/components/ui/input'
+    10→import { Label } from '@/components/ui/label'
+    11→import { Textarea } from '@/components/ui/textarea'
+    12→import { Badge } from '@/components/ui/badge'
+    13→import { ScrollArea } from '@/components/ui/scroll-area'
+    14→import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+    15→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+    16→import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogTrigger, DialogClose } from '@/components/ui/dialog'
+    17→import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
+    18→import { toast } from 'sonner'
+    19→import {
+    20→  Search, Filter, GitCompareArrows, CheckCircle2, XCircle, Split, Copy, RotateCcw,
+    21→  HelpCircle, StickyNote, AlertTriangle, Inbox, Clock, Image as ImageIcon,
+    22→  ShieldCheck, FileWarning, ChevronRight, RefreshCw,
+    23→} from 'lucide-react'
+    24→import { cn } from '@/lib/utils'
+    25→
+    26→interface Payment {
+    27→  id: string; type: string; amount: number; payerName: string | null; payerPhone: string | null
+    28→  utr: string | null; reference: string | null; paidAt: string; status: string; notes: string | null
+    29→  source?: { id: string; label: string; type: string } | null
+    30→  matches?: { id: string; status: string; student: { id: string; name: string; studentCode: string } }[]
+    31→  exceptions?: { id: string; type: string; severity: string; status: string; suggestedAction: string | null }[]
+    32→  screenshots?: { id: string; storagePath: string; status: string; extracted: { field: string; value: string; confidence: number; verified: boolean }[] }[]
+    33→}
+    34→
+    35→interface Suggestion {
+    36→  studentId: string; studentName: string; studentCode: string; batchName: string | null; branchName: string | null
+    37→  score: number; requiresReview: boolean; openBalance: number
+    38→  reasons: { rule: string; weight: number; detail: string; positive: boolean }[]
+    39→  conflicts: { rule: string; weight: number; detail: string; positive: boolean }[]
+    40→  suggestionId: string
+    41→}
+    42→
+    43→interface PaymentDetail {
+    44→  payment: Payment & {
+    45→    bankTransactions?: { id: string; amount: number; payerName: string | null; utr: string | null; date: string; reconciled: boolean }[]
+    46→    messageLogs?: { id: string; templateKey: string; body: string; deliveryState: string }[]
+    47→  }
+    48→  suggestions: Suggestion[]
+    49→}
+    50→
+    51→export function ReconciliationView() {
+    52→  const [tab, setTab] = useState<'queue' | 'exceptions'>('queue')
+    53→  const [payments, setPayments] = useState<Payment[]>([])
+    54→  const [exceptions, setExceptions] = useState<any[]>([])
+    55→  const [loading, setLoading] = useState(true)
+    56→  const [error, setError] = useState<string | null>(null)
+    57→  const [selectedId, setSelectedId] = useState<string | null>(null)
+    58→  const [filters, setFilters] = useState({ status: 'all', source: 'all', search: '' })
+    59→
+    60→  const load = useCallback(() => {
+    61→    setLoading(true); setError(null)
+    62→    Promise.all([
+    63→      api<Payment[]>(`/api/payments?status=${filters.status}&source=${filters.source}&search=${encodeURIComponent(filters.search)}`),
+    64→      api<any[]>(`/api/exceptions`),
+    65→    ]).then(([p, e]) => {
+    66→      setPayments(p); setExceptions(e)
+    67→      if (!selectedId && p.length) setSelectedIdId(p[0].id)
+    68→    }).catch(e => setError(e.message)).finally(() => setLoading(false))
+    69→  }, [filters, selectedId])
+    70→
+    71→  // avoid circular dep
+    72→  const setSelectedIdId = (id: string) => setSelectedId(id)
+    73→
+    74→  useEffect(() => { load() }, [load])
+    75→
+    76→  if (loading && payments.length === 0) return <LoadingState rows={6} />
+    77→  if (error) return <ErrorState message={error} onRetry={load} />
+    78→
+    79→  return (
+    80→    <div className="space-y-4">
+    81→      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    82→        <div>
+    83→          <h1 className="text-xl font-semibold tracking-tight">Reconciliation</h1>
+    84→          <p className="text-sm text-muted-foreground">Match incoming payments to students. Every change is audit-logged.</p>
+    85→        </div>
+    86→        <Button variant="outline" size="sm" onClick={load} className="gap-2"><RefreshCw className="h-3.5 w-3.5" /> Refresh</Button>
+    87→      </div>
+    88→
+    89→      <Tabs value={tab} onValueChange={(v) => setTab(v as any)}>
+    90→        <TabsList>
+    91→          <TabsTrigger value="queue" className="gap-1.5"><GitCompareArrows className="h-3.5 w-3.5" /> Payment Queue ({payments.length})</TabsTrigger>
+    92→          <TabsTrigger value="exceptions" className="gap-1.5"><Inbox className="h-3.5 w-3.5" /> Exceptions ({exceptions.filter(e => e.status !== 'closed' && e.status !== 'resolved').length})</TabsTrigger>
+    93→        </TabsList>
+    94→
+    95→        <TabsContent value="queue" className="mt-4">
+    96→          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+    97→            {/* LEFT: payment queue */}
+    98→            <div className="lg:col-span-4 xl:col-span-3">
+    99→              <PaymentQueue payments={payments} filters={filters} setFilters={setFilters} selectedId={selectedId} onSelect={setSelectedId} />
+   100→            </div>
+   101→            {/* CENTRE: payment detail */}
+   102→            <div className="lg:col-span-5 xl:col-span-6">
+   103→              {selectedId ? <PaymentDetailPanel paymentId={selectedId} key={selectedId} onChanged={load} /> : (
+   104→                <Card><CardContent><EmptyState icon={GitCompareArrows} title="Select a payment" description="Choose a payment from the left to review its details and suggested matches." /></CardContent></Card>
+   105→              )}
+   106→            </div>
+   107→            {/* RIGHT: match candidates */}
+   108→            <div className="lg:col-span-3">
+   109→              {selectedId ? <MatchCandidatesPanel paymentId={selectedId} key={selectedId + '-m'} onChanged={load} /> : (
+   110→                <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground text-center py-8">Match candidates appear here.</p></CardContent></Card>
+   111→              )}
+   112→            </div>
+   113→          </div>
+   114→        </TabsContent>
+   115→
+   116→        <TabsContent value="exceptions" className="mt-4">
+   117→          <ExceptionInbox exceptions={exceptions} onChanged={load} onSelectPayment={(pid) => { setSelectedId(pid); setTab('queue') }} />
+   118→        </TabsContent>
+   119→      </Tabs>
+   120→    </div>
+   121→  )
+   122→}
+   123→
+   124→// ───────────────────────── LEFT: Payment Queue ─────────────────────────
+   125→
+   126→function PaymentQueue({ payments, filters, setFilters, selectedId, onSelect }: {
+   127→  payments: Payment[]
+   128→  filters: { status: string; source: string; search: string }
+   129→  setFilters: (f: any) => void
+   130→  selectedId: string | null
+   131→  onSelect: (id: string) => void
+   132→}) {
+   133→  return (
+   134→    <Card className="h-[calc(100vh-220px)] flex flex-col">
+   135→      <CardHeader className="pb-3 space-y-2">
+   136→        <CardTitle className="text-sm">Incoming Payments</CardTitle>
+   137→        <div className="space-y-2">
+   138→          <div className="relative">
+   139→            <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+   140→            <Input
+   141→              placeholder="Search payer, UTR, ref…"
+   142→              className="h-8 pl-8 text-xs"
+   143→              value={filters.search}
+   144→              onChange={(e) => setFilters({ ...filters, search: e.target.value })}
+   145→            />
+   146→          </div>
+   147→          <div className="grid grid-cols-2 gap-1.5">
+   148→            <Select value={filters.status} onValueChange={(v) => setFilters({ ...filters, status: v })}>
+   149→              <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Status" /></SelectTrigger>
+   150→              <SelectContent>
+   151→                <SelectItem value="all">All status</SelectItem>
+   152→                <SelectItem value="unmatched">Unmatched</SelectItem>
+   153→                <SelectItem value="matched">Matched</SelectItem>
+   154→                <SelectItem value="split">Split</SelectItem>
+   155→                <SelectItem value="unresolved">Unresolved</SelectItem>
+   156→                <SelectItem value="duplicate">Duplicate</SelectItem>
+   157→                <SelectItem value="refund">Refund</SelectItem>
+   158→              </SelectContent>
+   159→            </Select>
+   160→            <Select value={filters.source} onValueChange={(v) => setFilters({ ...filters, source: v })}>
+   161→              <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Source" /></SelectTrigger>
+   162→              <SelectContent>
+   163→                <SelectItem value="all">All sources</SelectItem>
+   164→                <SelectItem value="bank">Bank</SelectItem>
+   165→                <SelectItem value="upi">UPI</SelectItem>
+   166→                <SelectItem value="gateway">Gateway</SelectItem>
+   167→                <SelectItem value="manual">Manual</SelectItem>
+   168→              </SelectContent>
+   169→            </Select>
+   170→          </div>
+   171→        </div>
+   172→      </CardHeader>
+   173→      <CardContent className="flex-1 min-h-0 p-0">
+   174→        <ScrollArea className="h-full">
+   175→          {payments.length === 0 ? (
+   176→            <EmptyState icon={Filter} title="No payments" description="No payments match these filters." />
+   177→          ) : (
+   178→            <div className="divide-y">
+   179→              {payments.map(p => (
+   180→                <button
+   181→                  key={p.id}
+   182→                  onClick={() => onSelect(p.id)}
+   183→                  className={cn(
+   184→                    'w-full text-left p-3 hover:bg-muted/50 transition-colors',
+   185→                    selectedId === p.id && 'bg-muted'
+   186→                  )}
+   187→                >
+   188→                  <div className="flex items-center justify-between gap-2">
+   189→                    <div className="min-w-0 flex-1">
+   190→                      <p className="text-sm font-medium truncate">{p.payerName || 'Unknown payer'}</p>
+   191→                      <p className="text-xs text-muted-foreground truncate">{inr(p.amount)} · {fmtDate(p.paidAt)}</p>
+   192→                      {p.matches?.[0]?.student && (
+   193→                        <p className="text-[11px] text-emerald-700 truncate mt-0.5">→ {p.matches[0].student.name} ({p.matches[0].student.studentCode})</p>
+   194→                      )}
+   195→                    </div>
+   196→                    <div className="flex flex-col items-end gap-1 shrink-0">
+   197→                      <StatusBadge status={p.status} />
+   198→                      {p.exceptions?.length ? <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200 text-[10px] px-1"><AlertTriangle className="h-2.5 w-2.5 mr-0.5" />{p.exceptions.length}</Badge> : null}
+   199→                    </div>
+   200→                  </div>
+   201→                </button>
+   202→              ))}
+   203→            </div>
+   204→          )}
+   205→        </ScrollArea>
+   206→      </CardContent>
+   207→    </Card>
+   208→  )
+   209→}
+   210→
+   211→// ───────────────────────── CENTRE: Payment Detail ─────────────────────────
+   212→
+   213→function PaymentDetailPanel({ paymentId, onChanged }: { paymentId: string; onChanged: () => void }) {
+   214→  const [data, setData] = useState<PaymentDetail | null>(null)
+   215→  const [loading, setLoading] = useState(true)
+   216→  const [error, setError] = useState<string | null>(null)
+   217→  const [note, setNote] = useState('')
+   218→
+   219→  const load = () => {
+   220→    setLoading(true); setError(null)
+   221→    api<PaymentDetail>(`/api/payments/${paymentId}`)
+   222→      .then(setData).catch(e => setError(e.message)).finally(() => setLoading(false))
+   223→  }
+   224→  useEffect(load, [paymentId])
+   225→
+   226→  if (loading) return <Card><CardContent><LoadingState rows={4} /></CardContent></Card>
+   227→  if (error) return <Card><CardContent><ErrorState message={error} onRetry={load} /></CardContent></Card>
+   228→  if (!data) return null
+   229→
+   230→  const { payment: p } = data
+   231→  const screenshot = p.screenshots?.[0]
+   232→
+   233→  const act = async (action: string, body?: any) => {
+   234→    try {
+   235→      await api(`/api/payments/${paymentId}/action`, { method: 'POST', body: JSON.stringify({ action, ...body }) })
+   236→      toast.success(`Action "${action}" recorded`)
+   237→      onChanged(); load()
+   238→    } catch (e) { toast.error((e as Error).message) }
+   239→  }
+   240→
+   241→  const addNote = async () => {
+   242→    if (!note.trim()) return
+   243→    await act('note', { note })
+   244→    setNote('')
+   245→  }
+   246→
+   247→  return (
+   248→    <Card className="h-[calc(100vh-220px)] flex flex-col">
+   249→      <CardHeader className="pb-3 border-b">
+   250→        <div className="flex items-start justify-between gap-2">
+   251→          <div className="min-w-0">
+   252→            <CardTitle className="text-base flex items-center gap-2">
+   253→              {p.payerName || 'Unknown payer'}
+   254→              <StatusBadge status={p.status} />
+   255→            </CardTitle>
+   256→            <p className="text-xs text-muted-foreground mt-0.5">
+   257→              {inr(p.amount)} · {p.type} · {fmtDateTime(p.paidAt)}
+   258→              {p.source && <> · {p.source.label}</>}
+   259→            </p>
+   260→          </div>
+   261→        </div>
+   262→      </CardHeader>
+   263→      <CardContent className="flex-1 min-h-0 overflow-hidden p-0">
+   264→        <ScrollArea className="h-full">
+   265→          <div className="p-4 space-y-4">
+   266→            {/* Extracted / source fields */}
+   267→            <div>
+   268→              <h4 className="text-xs font-semibold uppercase text-muted-foreground mb-2 flex items-center gap-1.5"><ShieldCheck className="h-3.5 w-3.5" /> Payment Record</h4>
+   269→              <div className="grid grid-cols-2 gap-2 text-sm">
+   270→                <Field label="UTR / Reference" value={p.utr || p.reference || '—'} mono />
+   271→                <Field label="Payer phone" value={p.payerPhone || '—'} mono />
+   272→                <Field label="Source" value={p.source?.label || p.type} />
+   273→                <Field label="Received" value={fmtDateTime(p.paidAt)} />
+   274→              </div>
+   275→            </div>
+   276→
+   277→            {/* Bank transaction row */}
+   278→            {p.bankTransactions && p.bankTransactions.length > 0 && (
+   279→              <div>
+   280→                <h4 className="text-xs font-semibold uppercase text-muted-foreground mb-2 flex items-center gap-1.5"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> Bank Statement Match</h4>
+   281→                <div className="rounded-md border border-emerald-200 bg-emerald-50/50 p-2.5 text-xs space-y-1">
+   282→                  {p.bankTransactions.map(bt => (
+   283→                    <div key={bt.id} className="flex justify-between">
+   284→                      <span>₹{bt.amount} · {bt.payerName} · {fmtDate(bt.date)}</span>
+   285→                      <Badge variant="outline" className="bg-emerald-100 text-emerald-800 border-emerald-200 text-[10px]">reconciled</Badge>
+   286→                    </div>
+   287→                  ))}
+   288→                </div>
+   289→              </div>
+   290→            )}
+   291→
+   292→            {/* Exceptions on this payment */}
+   293→            {p.exceptions && p.exceptions.length > 0 && (
+   294→              <div>
+   295→                <h4 className="text-xs font-semibold uppercase text-muted-foreground mb-2 flex items-center gap-1.5"><FileWarning className="h-3.5 w-3.5 text-amber-600" /> Exceptions</h4>
+   296→                <div className="space-y-1.5">
+   297→                  {p.exceptions.map(ex => (
+   298→                    <div key={ex.id} className="rounded-md border border-amber-200 bg-amber-50/50 p-2.5 text-xs">
+   299→                      <div className="flex items-center justify-between gap-2">
+   300→                        <span className="font-medium capitalize">{ex.type.replace(/_/g, ' ')}</span>
+   301→                        <StatusBadge status={ex.severity} />
+   302→                      </div>
+   303→                      {ex.suggestedAction && <p className="text-muted-foreground mt-1">{ex.suggestedAction}</p>}
+   304→                    </div>
+   305→                  ))}
+   306→                </div>
+   307→              </div>
+   308→            )}
+   309→
+   310→            {/* Screenshot + extracted fields */}
+   311→            {screenshot && (
+   312→              <div>
+   313→                <h4 className="text-xs font-semibold uppercase text-muted-foreground mb-2 flex items-center gap-1.5"><ImageIcon className="h-3.5 w-3.5" /> Screenshot &amp; Extracted Fields</h4>
+   314→                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+   315→                  <div className="rounded-md border overflow-hidden bg-muted/30">
+   316→                    {/* eslint-disable-next-line @next/next/no-img-element */}
+   317→                    <img src={screenshot.storagePath} alt="Payment screenshot" className="w-full h-auto max-h-48 object-contain" />
+   318→                    <p className="text-[10px] text-muted-foreground p-1.5 border-t bg-amber-50/50">
+   319→                      <AlertTriangle className="h-3 w-3 inline mr-1 text-amber-600" />
+   320→                      Screenshot is evidence — not confirmation. Verify against bank records.
+   321→                    </p>
+   322→                  </div>
+   323→                  <div className="space-y-1.5">
+   324→                    {screenshot.extracted.map(f => (
+   325→                      <div key={f.field} className="flex items-center justify-between gap-2 rounded border p-1.5 text-xs">
+   326→                        <div className="min-w-0">
+   327→                          <p className="text-muted-foreground capitalize">{f.field}</p>
+   328→                          <p className="font-medium truncate">{f.value}</p>
+   329→                        </div>
+   330→                        <div className="flex items-center gap-1 shrink-0">
+   331→                          <ConfidencePill score={Math.round(f.confidence * 100)} />
+   332→                          {f.verified ? <CheckCircle2 className="h-3 w-3 text-emerald-600" /> : <Clock className="h-3 w-3 text-amber-500" />}
+   333→                        </div>
+   334→                      </div>
+   335→                    ))}
+   336→                  </div>
+   337→                </div>
+   338→              </div>
+   339→            )}
+   340→
+   341→            {/* Notes */}
+   342→            {p.notes && (
+   343→              <div>
+   344→                <h4 className="text-xs font-semibold uppercase text-muted-foreground mb-2">Notes</h4>
+   345→                <p className="text-sm rounded-md bg-muted p-2.5 whitespace-pre-wrap">{p.notes}</p>
+   346→              </div>
+   347→            )}
+   348→
+   349→            {/* Actions */}
+   350→            <div>
+   351→              <h4 className="text-xs font-semibold uppercase text-muted-foreground mb-2">Actions</h4>
+   352→              <div className="grid grid-cols-2 gap-1.5">
+   353→                <Button variant="outline" size="sm" className="gap-1.5 justify-start" onClick={() => act('request_info', { note: 'Requested UTR/details from payer' })}><HelpCircle className="h-3.5 w-3.5" /> Request info</Button>
+   354→                <Button variant="outline" size="sm" className="gap-1.5 justify-start" onClick={() => act('unresolved', { note: 'Left unresolved pending info' })}><Clock className="h-3.5 w-3.5" /> Leave unresolved</Button>
+   355→                <AlertDialog>
+   356→                  <AlertDialogTrigger asChild>
+   357→                    <Button variant="outline" size="sm" className="gap-1.5 justify-start text-purple-700"><Copy className="h-3.5 w-3.5" /> Mark duplicate</Button>
+   358→                  </AlertDialogTrigger>
+   359→                  <AlertDialogContent>
+   360→                    <AlertDialogHeader><AlertDialogTitle>Mark as duplicate?</AlertDialogTitle><AlertDialogDescription>This will flag the payment as a duplicate and raise a critical exception. The fee ledger will not be debited.</AlertDialogDescription></AlertDialogHeader>
+   361→                    <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => act('duplicate')}>Mark duplicate</AlertDialogAction></AlertDialogFooter>
+   362→                  </AlertDialogContent>
+   363→                </AlertDialog>
+   364→                <AlertDialog>
+   365→                  <AlertDialogTrigger asChild>
+   366→                    <Button variant="outline" size="sm" className="gap-1.5 justify-start text-pink-700"><RotateCcw className="h-3.5 w-3.5" /> Mark refund</Button>
+   367→                  </AlertDialogTrigger>
+   368→                  <AlertDialogContent>
+   369→                    <AlertDialogHeader><AlertDialogTitle>Mark as refund?</AlertDialogTitle><AlertDialogDescription>This flags the payment as a possible refund and raises an exception for verification with the bank.</AlertDialogDescription></AlertDialogHeader>
+   370→                    <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={() => act('refund')}>Mark refund</AlertDialogAction></AlertDialogFooter>
+   371→                  </AlertDialogContent>
+   372→                </AlertDialog>
+   373→              </div>
+   374→              <div className="mt-2 flex gap-1.5">
+   375→                <Textarea placeholder="Add a note…" className="text-xs min-h-[36px]" value={note} onChange={(e) => setNote(e.target.value)} />
+   376→                <Button variant="outline" size="sm" onClick={addNote} className="gap-1.5 shrink-0"><StickyNote className="h-3.5 w-3.5" /> Add</Button>
+   377→              </div>
+   378→            </div>
+   379→          </div>
+   380→        </ScrollArea>
+   381→      </CardContent>
+   382→    </Card>
+   383→  )
+   384→}
+   385→
+   386→function Field({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+   387→  return (
+   388→    <div>
+   389→      <p className="text-xs text-muted-foreground">{label}</p>
+   390→      <p className={cn('font-medium', mono && 'font-mono text-xs')}>{value}</p>
+   391→    </div>
+   392→  )
+   393→}
+   394→
+   395→// ───────────────────────── RIGHT: Match Candidates ─────────────────────────
+   396→
+   397→function MatchCandidatesPanel({ paymentId, onChanged }: { paymentId: string; onChanged: () => void }) {
+   398→  const [data, setData] = useState<PaymentDetail | null>(null)
+   399→  const [loading, setLoading] = useState(true)
+   400→  const [splitOpen, setSplitOpen] = useState(false)
+   401→
+   402→  const load = () => {
+   403→    setLoading(true)
+   404→    api<PaymentDetail>(`/api/payments/${paymentId}`)
+   405→      .then(setData).catch(() => {}).finally(() => setLoading(false))
+   406→  }
+   407→  useEffect(load, [paymentId])
+   408→
+   409→  if (loading) return <Card><CardContent className="p-4"><LoadingState rows={3} /></CardContent></Card>
+   410→  if (!data || data.suggestions.length === 0) return (
+   411→    <Card className="h-[calc(100vh-220px)]"><CardContent><EmptyState icon={HelpCircle} title="No match candidates" description="No students match this payment. Use Request info or mark unresolved." /></CardContent></Card>
+   412→  )
+   413→
+   414→  const confirm = async (studentId: string) => {
+   415→    try {
+   416→      await api(`/api/payments/${paymentId}/match`, { method: 'POST', body: JSON.stringify({ studentId }) })
+   417→      toast.success('Payment matched to student')
+   418→      onChanged(); load()
+   419→    } catch (e) { toast.error((e as Error).message) }
+   420→  }
+   421→  const reject = async (studentId: string) => {
+   422→    try {
+   423→      await api(`/api/payments/${paymentId}/action`, { method: 'POST', body: JSON.stringify({ action: 'reject_match' }) })
+   424→      toast.success('Suggestions rejected')
+   425→      load()
+   426→    } catch (e) { toast.error((e as Error).message) }
+   427→  }
+   428→
+   429→  return (
+   430→    <Card className="h-[calc(100vh-220px)] flex flex-col">
+   431→      <CardHeader className="pb-3 border-b">
+   432→        <CardTitle className="text-sm">Suggested Matches</CardTitle>
+   433→        <p className="text-[11px] text-muted-foreground">AI suggests; humans confirm. Scores are explainable.</p>
+   434→      </CardHeader>
+   435→      <CardContent className="flex-1 min-h-0 p-0">
+   436→        <ScrollArea className="h-full">
+   437→          <div className="p-3 space-y-2">
+   438→            {data.suggestions.map(s => (
+   439→              <div key={s.studentId} className={cn('rounded-lg border p-3', s.score >= 80 ? 'border-emerald-200 bg-emerald-50/30' : s.score >= 60 ? 'border-amber-200 bg-amber-50/30' : 'border-muted')}>
+   440→                <div className="flex items-start gap-3">
+   441→                  <ConfidenceMeter score={s.score} size={48} />
+   442→                  <div className="min-w-0 flex-1">
+   443→                    <div className="flex items-center justify-between gap-1">
+   444→                      <p className="font-medium text-sm truncate">{s.studentName}</p>
+   445→                      {s.requiresReview && <Badge variant="outline" className="bg-amber-100 text-amber-800 border-amber-200 text-[10px] px-1">review</Badge>}
+   446→                    </div>
+   447→                    <p className="text-xs text-muted-foreground">{s.studentCode} · {s.batchName || 'no batch'}</p>
+   448→                    <p className="text-xs text-muted-foreground">Open balance: <b className="text-foreground">{inr(s.openBalance)}</b></p>
+   449→                  </div>
+   450→                </div>
+   451→
+   452→                {/* Reasons */}
+   453→                <div className="mt-2 space-y-1">
+   454→                  {s.reasons.slice(0, 4).map((r, i) => (
+   455→                    <div key={i} className="flex items-start gap-1.5 text-[11px]">
+   456→                      <CheckCircle2 className="h-3 w-3 text-emerald-600 mt-0.5 shrink-0" />
+   457→                      <span><b className="text-emerald-700">+{r.weight}</b> {r.detail}</span>
+   458→                    </div>
+   459→                  ))}
+   460→                  {s.conflicts.map((c, i) => (
+   461→                    <div key={`c${i}`} className="flex items-start gap-1.5 text-[11px]">
+   462→                      <XCircle className="h-3 w-3 text-red-500 mt-0.5 shrink-0" />
+   463→                      <span><b className="text-red-600">-{c.weight}</b> {c.detail}</span>
+   464→                    </div>
+   465→                  ))}
+   466→                </div>
+   467→
+   468→                {/* Actions */}
+   469→                <div className="mt-2.5 flex gap-1.5">
+   470→                  <Button size="sm" className="h-7 text-xs flex-1 gap-1" onClick={() => confirm(s.studentId)}>
+   471→                    <CheckCircle2 className="h-3 w-3" /> Confirm
+   472→                  </Button>
+   473→                  <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => reject(s.studentId)}>
+   474→                    <XCircle className="h-3 w-3" />
+   475→                  </Button>
+   476→                </div>
+   477→              </div>
+   478→            ))}
+   479→
+   480→            <Button variant="outline" size="sm" className="w-full gap-1.5 mt-2" onClick={() => setSplitOpen(true)}>
+   481→              <Split className="h-3.5 w-3.5" /> Split payment across fees
+   482→            </Button>
+   483→          </div>
+   484→        </ScrollArea>
+   485→      </CardContent>
+   486→      <SplitDialog open={splitOpen} onOpenChange={setSplitOpen} paymentId={paymentId} amount={data.payment.amount} suggestions={data.suggestions} onDone={() => { onChanged(); load() }} />
+   487→    </Card>
+   488→  )
+   489→}
+   490→
+   491→function SplitDialog({ open, onOpenChange, paymentId, amount, suggestions, onDone }: {
+   492→  open: boolean; onOpenChange: (o: boolean) => void; paymentId: string; amount: number; suggestions: Suggestion[]; onDone: () => void
+   493→}) {
+   494→  const [studentId, setStudentId] = useState(suggestions[0]?.studentId || '')
+   495→  const [allocations, setAllocations] = useState<{ feeInstanceId: string; amount: number }[]>([])
+   496→  const [feeInstances, setFeeInstances] = useState<any[]>([])
+   497→  const [loading, setLoading] = useState(false)
+   498→
+   499→  useEffect(() => {
+   500→    if (studentId) {
+   501→      api<any>(`/api/fee-instances?studentId=${studentId}`).then(fis => {
+   502→        setFeeInstances(fis.filter((f: any) => f.status !== 'paid' && f.status !== 'waived' && f.status !== 'refunded'))
+   503→        setAllocations(fis.filter((f: any) => f.status !== 'paid').slice(0, 2).map((f: any) => ({ feeInstanceId: f.id, amount: Math.round(amount / 2) })))
+   504→      })
+   505→    }
+   506→  }, [studentId, amount])
+   507→
+   508→  const total = allocations.reduce((s, a) => s + a.amount, 0)
+   509→  const submit = async () => {
+   510→    if (Math.abs(total - amount) > 1) { toast.error(`Allocations (₹${total}) must equal payment (₹${amount})`); return }
+   511→    setLoading(true)
+   512→    try {
+   513→      await api(`/api/payments/${paymentId}/split`, { method: 'POST', body: JSON.stringify({ studentId, allocations }) })
+   514→      toast.success('Payment split across fee instances')
+   515→      onOpenChange(false); onDone()
+   516→    } catch (e) { toast.error((e as Error).message) } finally { setLoading(false) }
+   517→  }
+   518→
+   519→  return (
+   520→    <Dialog open={open} onOpenChange={onOpenChange}>
+   521→      <DialogContent className="max-w-lg">
+   522→        <DialogHeader><DialogTitle>Split payment</DialogTitle></DialogHeader>
+   523→        <div className="space-y-3">
+   524→          <div>
+   525→            <Label className="text-xs">Student</Label>
+   526→            <Select value={studentId} onValueChange={setStudentId}>
+   527→              <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
+   528→              <SelectContent>
+   529→                {suggestions.map(s => <SelectItem key={s.studentId} value={s.studentId}>{s.studentName} ({s.studentCode})</SelectItem>)}
+   530→              </SelectContent>
+   531→            </Select>
+   532→          </div>
+   533→          <div className="text-xs text-muted-foreground">Payment amount: <b className="text-foreground">{inr(amount)}</b></div>
+   534→          <div className="space-y-2">
+   535→            {feeInstances.map(fi => {
+   536→              const alloc = allocations.find(a => a.feeInstanceId === fi.id)
+   537→              return (
+   538→                <div key={fi.id} className="flex items-center gap-2 text-sm">
+   539→                  <input type="checkbox" checked={!!alloc} onChange={(e) => {
+   540→                    if (e.target.checked) setAllocations([...allocations, { feeInstanceId: fi.id, amount: 0 }])
+   541→                    else setAllocations(allocations.filter(a => a.feeInstanceId !== fi.id))
+   542→                  }} />
+   543→                  <span className="flex-1 truncate">{fi.description} <span className="text-xs text-muted-foreground">(due {inr(fi.amount - fi.paidAmount - fi.discount - fi.scholarship - fi.waiver)})</span></span>
+   544→                  {alloc && <Input type="number" className="h-7 w-24 text-xs" value={alloc.amount} onChange={(e) => setAllocations(allocations.map(a => a.feeInstanceId === fi.id ? { ...a, amount: Number(e.target.value) } : a))} />}
+   545→                </div>
+   546→              )
+   547→            })}
+   548→          </div>
+   549→          <div className="flex justify-between text-sm font-medium border-t pt-2">
+   550→            <span>Allocated</span>
+   551→            <span className={cn(total !== amount && 'text-red-600')}>{inr(total)} / {inr(amount)}</span>
+   552→          </div>
+   553→        </div>
+   554→        <DialogFooter>
+   555→          <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
+   556→          <Button onClick={submit} disabled={loading}>Confirm split</Button>
+   557→        </DialogFooter>
+   558→      </DialogContent>
+   559→    </Dialog>
+   560→  )
+   561→}
+   562→
+   563→// ───────────────────────── Exception Inbox ─────────────────────────
+   564→
+   565→function ExceptionInbox({ exceptions, onChanged, onSelectPayment }: { exceptions: any[]; onChanged: () => void; onSelectPayment: (pid: string) => void }) {
+   566→  const [filter, setFilter] = useState('all')
+   567→  const [selected, setSelected] = useState<string | null>(null)
+   568→  const [comment, setComment] = useState('')
+   569→
+   570→  const filtered = exceptions.filter(e => filter === 'all' || e.status === filter || e.severity === filter)
+   571→  const selectedEx = exceptions.find(e => e.id === selected)
+   572→
+   573→  const resolve = async (id: string) => {
+   574→    try {
+   575→      await api(`/api/exceptions/${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'resolved' }) })
+   576→      toast.success('Exception resolved')
+   577→      onChanged()
+   578→    } catch (e) { toast.error((e as Error).message) }
+   579→  }
+   580→  const addComment = async () => {
+   581→    if (!selected || !comment.trim()) return
+   582→    try {
+   583→      await api(`/api/exceptions/${selected}/comments`, { method: 'POST', body: JSON.stringify({ body: comment }) })
+   584→      setComment(''); onChanged()
+   585→    } catch (e) { toast.error((e as Error).message) }
+   586→  }
+   587→
+   588→  return (
+   589→    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+   590→      <div className="lg:col-span-5">
+   591→        <Card>
+   592→          <CardHeader className="pb-3">
+   593→            <div className="flex items-center justify-between">
+   594→              <CardTitle className="text-sm">Exceptions ({filtered.length})</CardTitle>
+   595→              <Select value={filter} onValueChange={setFilter}>
+   596→                <SelectTrigger className="h-7 w-36 text-xs"><SelectValue /></SelectTrigger>
+   597→                <SelectContent>
+   598→                  <SelectItem value="all">All</SelectItem>
+   599→                  <SelectItem value="open">Open</SelectItem>
+   600→                  <SelectItem value="in_progress">In progress</SelectItem>
+   601→                  <SelectItem value="resolved">Resolved</SelectItem>
+   602→                  <SelectItem value="critical">Critical</SelectItem>
+   603→                  <SelectItem value="high">High</SelectItem>
+   604→                  <SelectItem value="medium">Medium</SelectItem>
+   605→                </SelectContent>
+   606→              </Select>
+   607→            </div>
+   608→          </CardHeader>
+   609→          <CardContent className="p-0">
+   610→            <ScrollArea className="max-h-[calc(100vh-300px)]">
+   611→              {filtered.length === 0 ? <EmptyState icon={Inbox} title="No exceptions" description="All clear." /> : (
+   612→                <div className="divide-y">
+   613→                  {filtered.map(e => (
+   614→                    <button key={e.id} onClick={() => setSelected(e.id)} className={cn('w-full text-left p-3 hover:bg-muted/50', selected === e.id && 'bg-muted')}>
+   615→                      <div className="flex items-center justify-between gap-2">
+   616→                        <div className="min-w-0">
+   617→                          <p className="text-sm font-medium capitalize">{e.type.replace(/_/g, ' ')}</p>
+   618→                          <p className="text-xs text-muted-foreground truncate">{e.suggestedAction || '—'}</p>
+   619→                          <p className="text-[11px] text-muted-foreground mt-0.5">{e.ageHours}h old · {e.payment?.payerName || 'no payment'}</p>
+   620→                        </div>
+   621→                        <div className="flex flex-col items-end gap-1">
+   622→                          <StatusBadge status={e.severity} />
+   623→                          <StatusBadge status={e.status} />
+   624→                        </div>
+   625→                      </div>
+   626→                    </button>
+   627→                  ))}
+   628→                </div>
+   629→              )}
+   630→            </ScrollArea>
+   631→          </CardContent>
+   632→        </Card>
+   633→      </div>
+   634→
+   635→      <div className="lg:col-span-7">
+   636→        {selectedEx ? (
+   637→          <Card>
+   638→            <CardHeader className="pb-3 border-b">
+   639→              <div className="flex items-start justify-between gap-2">
+   640→                <div>
+   641→                  <CardTitle className="text-base capitalize">{selectedEx.type.replace(/_/g, ' ')}</CardTitle>
+   642→                  <p className="text-xs text-muted-foreground mt-0.5">
+   643→                    Severity: <StatusBadge status={selectedEx.severity} /> · Age: {selectedEx.ageHours}h · Status: <StatusBadge status={selectedEx.status} />
+   644→                  </p>
+   645→                </div>
+   646→                <div className="flex gap-1.5">
+   647→                  {selectedEx.paymentId && <Button size="sm" variant="outline" onClick={() => onSelectPayment(selectedEx.paymentId!)}>Open payment <ChevronRight className="h-3 w-3" /></Button>}
+   648→                  <Button size="sm" onClick={() => resolve(selectedEx.id)} className="gap-1.5"><CheckCircle2 className="h-3.5 w-3.5" /> Resolve</Button>
+   649→                </div>
+   650→              </div>
+   651→            </CardHeader>
+   652→            <CardContent className="p-4 space-y-3">
+   653→              {selectedEx.suggestedAction && (
+   654→                <div className="rounded-md border border-amber-200 bg-amber-50/50 p-3 text-sm">
+   655→                  <p className="text-xs font-semibold text-amber-800 uppercase mb-1">Suggested action</p>
+   656→                  <p>{selectedEx.suggestedAction}</p>
+   657→                </div>
+   658→              )}
+   659→              {selectedEx.payment && (
+   660→                <div>
+   661→                  <p className="text-xs font-semibold uppercase text-muted-foreground mb-1.5">Related payment</p>
+   662→                  <div className="rounded-md border p-2.5 text-sm">
+   663→                    {selectedEx.payment.payerName} · {inr(selectedEx.payment.amount)} · {selectedEx.payment.utr || 'no UTR'}
+   664→                    {selectedEx.payment.matches?.[0]?.student && <span className="text-emerald-700"> → {selectedEx.payment.matches[0].student.name}</span>}
+   665→                  </div>
+   666→                </div>
+   667→              )}
+   668→              {selectedEx.screenshot && (
+   669→                <div>
+   670→                  <p className="text-xs font-semibold uppercase text-muted-foreground mb-1.5">Screenshot extracted fields</p>
+   671→                  <div className="grid grid-cols-2 gap-1.5">
+   672→                    {selectedEx.screenshot.extracted.map((f: any) => (
+   673→                      <div key={f.field} className="rounded border p-1.5 text-xs">
+   674→                        <p className="text-muted-foreground capitalize">{f.field}</p>
+   675→                        <p className="font-medium truncate">{f.value}</p>
+   676→                      </div>
+   677→                    ))}
+   678→                  </div>
+   679→                </div>
+   680→              )}
+   681→              <div>
+   682→                <p className="text-xs font-semibold uppercase text-muted-foreground mb-1.5">Resolution history ({selectedEx.comments?.length || 0})</p>
+   683→                <div className="space-y-1.5 max-h-40 overflow-y-auto">
+   684→                  {(selectedEx.comments || []).map((c: any) => (
+   685→                    <div key={c.id} className="rounded border p-2 text-xs">
+   686→                      <p className="font-medium">{c.authorName} · {fmtDateTime(c.createdAt)}</p>
+   687→                      <p className="text-muted-foreground mt-0.5">{c.body}</p>
+   688→                    </div>
+   689→                  ))}
+   690→                  {(selectedEx.comments?.length || 0) === 0 && <p className="text-xs text-muted-foreground">No comments yet.</p>}
+   691→                </div>
+   692→                <div className="mt-2 flex gap-1.5">
+   693→                  <Input placeholder="Add resolution note…" className="text-xs h-8" value={comment} onChange={(e) => setComment(e.target.value)} />
+   694→                  <Button size="sm" onClick={addComment}>Add</Button>
+   695→                </div>
+   696→              </div>
+   697→            </CardContent>
+   698→          </Card>
+   699→        ) : (
+   700→          <Card><CardContent><EmptyState icon={Inbox} title="Select an exception" description="Choose an exception from the left to view details and resolve it." /></CardContent></Card>
+   701→        )}
+   702→      </div>
+   703→    </div>
+   704→  )
+   705→}
+   706→

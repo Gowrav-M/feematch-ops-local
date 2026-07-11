@@ -1,0 +1,644 @@
+// FeeMatch Ops — Prisma schema
+// Multi-tenant fee reconciliation for Indian coaching institutes.
+// Every tenant-owned table carries organizationId and is indexed on it.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────── Global tables ─────────────────────────
+
+model Organization {
+  id            String   @id @default(cuid())
+  name          String
+  city          String?
+  currency      String   @default("INR")
+  timezone      String   @default("Asia/Kolkata")
+  contactPerson String?
+  isDemo        Boolean  @default(false)
+  retentionDays Int      @default(365)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  branches             Branch[]
+  members              OrganizationMember[]
+  students             Student[]
+  batches              Batch[]
+  feePlans             FeePlan[]
+  feeInstances         FeeInstance[]
+  payments             Payment[]
+  paymentSources       PaymentSource[]
+  bankImports          BankImport[]
+  bankTransactions     BankTransaction[]
+  screenshots          ScreenshotDocument[]
+  extractedFields      ExtractedPaymentField[]
+  matchSuggestions     MatchSuggestion[]
+  paymentMatches       PaymentMatch[]
+  paymentAllocations   PaymentAllocation[]
+  exceptions           Exception[]
+  exceptionComments    ExceptionComment[]
+  messageTemplates     MessageTemplate[]
+  messageLogs          MessageLog[]
+  consents             Consent[]
+  imports              Import[]
+  importRows           ImportRow[]
+  auditLogs            AuditLog[]
+  subscriptions        Subscription[]
+  usageRecords         UsageRecord[]
+  sessions             Session[]
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  memberships OrganizationMember[]
+  sessions    Session[]
+}
+
+model Session {
+  id              String   @id @default(cuid())
+  userId          String
+  organizationId  String
+  role            String   @default("read_only")
+  createdAt       DateTime @default(now())
+  expiresAt       DateTime
+  active          Boolean  @default(true)
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([organizationId])
+}
+
+// ───────────────────────── Tenancy & access ─────────────────────────
+
+model OrganizationMember {
+  id             String   @id @default(cuid())
+  organizationId String
+  userId         String
+  role           String   @default("read_only") // owner|admin|accountant|reviewer|read_only
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, userId])
+  @@index([organizationId])
+}
+
+model Branch {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  city           String?
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  students     Student[]
+  batches      Batch[]
+  feeInstances FeeInstance[]
+
+  @@index([organizationId])
+}
+
+model Profile {
+  // Per-org user profile metadata (display name within org, etc.)
+  id             String   @id @default(cuid())
+  organizationId String
+  userId         String
+  displayName    String?
+  createdAt      DateTime @default(now())
+
+  @@index([organizationId])
+}
+
+// ───────────────────────── Students ─────────────────────────
+
+model Student {
+  id             String   @id @default(cuid())
+  organizationId String
+  studentCode    String   // institute's own student ID
+  name           String
+  branchId       String?
+  batchId        String?
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch      Branch?        @relation(fields: [branchId], references: [id])
+  batch       Batch?         @relation(fields: [batchId], references: [id])
+  contacts    StudentContact[]
+  aliases     PayerAlias[]
+  feeInstances FeeInstance[]
+  matchSuggestions MatchSuggestion[]
+  paymentMatches  PaymentMatch[]
+  messageLogs MessageLog[]
+  consents    Consent[]
+
+  @@unique([organizationId, studentCode])
+  @@index([organizationId])
+  @@index([branchId])
+  @@index([batchId])
+}
+
+model StudentContact {
+  id             String   @id @default(cuid())
+  organizationId String
+  studentId      String
+  relation       String   // parent|guardian|self
+  name           String
+  phone          String   // E.164-ish, validated
+  isPrimary      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([studentId])
+}
+
+model PayerAlias {
+  id             String   @id @default(cuid())
+  organizationId String
+  studentId      String
+  aliasName      String   // historical payer name variant
+  aliasPhone     String?
+  source         String   // bank|upi|gateway|manual
+  createdAt      DateTime @default(now())
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([studentId])
+}
+
+model Batch {
+  id             String   @id @default(cuid())
+  organizationId String
+  branchId       String?
+  name           String
+  code           String
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  branch       Branch?        @relation(fields: [branchId], references: [id])
+  students     Student[]
+  feeInstances FeeInstance[]
+
+  @@unique([organizationId, code])
+  @@index([organizationId])
+}
+
+// ───────────────────────── Fee ledger ─────────────────────────
+
+model FeePlan {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  frequency      String   // monthly|quarterly|one_time|instalment
+  amount         Float
+  currency       String   @default("INR")
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  instances    FeeInstance[]
+
+  @@index([organizationId])
+}
+
+model FeeInstance {
+  id             String   @id @default(cuid())
+  organizationId String
+  studentId      String
+  feePlanId      String?
+  branchId       String?
+  batchId        String?
+  description    String
+  amount         Float    // original charge
+  paidAmount     Float    @default(0)
+  discount       Float    @default(0)
+  scholarship    Float    @default(0)
+  waiver         Float    @default(0)
+  lateFee        Float    @default(0)
+  refundAmount   Float    @default(0)
+  currency       String   @default("INR")
+  dueDate        DateTime
+  status         String   @default("draft") // draft|due|partial|paid|overdue|waived|refunded
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  student      Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  feePlan      FeePlan?     @relation(fields: [feePlanId], references: [id])
+  branch       Branch?      @relation(fields: [branchId], references: [id])
+  batch        Batch?       @relation(fields: [batchId], references: [id])
+  allocations  PaymentAllocation[]
+  exceptions   Exception[]
+
+  @@index([organizationId])
+  @@index([studentId])
+  @@index([status])
+}
+
+// ───────────────────────── Payments & matching ─────────────────────────
+
+model PaymentSource {
+  id             String   @id @default(cuid())
+  organizationId String
+  label          String   // bank account label only
+  type           String   // bank|upi|gateway|cash|manual
+  provider       String?  // razorpay|cashfree|null
+  webhookSecret  String?  // stored server-side only
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  payments     Payment[]
+
+  @@index([organizationId])
+}
+
+model Payment {
+  id             String   @id @default(cuid())
+  organizationId String
+  sourceId       String?
+  type           String   // bank|upi|gateway|cash|manual
+  amount         Float
+  currency       String   @default("INR")
+  payerName      String?
+  payerPhone     String?
+  utr            String?
+  reference      String?
+  paidAt         DateTime
+  receivedAt     DateTime @default(now())
+  status         String   @default("unmatched") // unmatched|matched|split|duplicate|refund|unresolved
+  bankTransactionId String?
+  screenshotId   String?
+  gatewayEventId String?  // idempotency key for webhooks
+  notes          String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  source       PaymentSource?    @relation(fields: [sourceId], references: [id])
+  matches      PaymentMatch[]
+  allocations  PaymentAllocation[]
+  exceptions   Exception[]
+  messageLogs  MessageLog[]
+  bankTransactions BankTransaction[]
+  screenshots      ScreenshotDocument[]
+  matchSuggestions MatchSuggestion[]
+
+  @@index([organizationId])
+  @@index([status])
+  @@index([utr])
+  @@index([gatewayEventId])
+}
+
+model BankImport {
+  id             String   @id @default(cuid())
+  organizationId String
+  sourceId       String?
+  fileName       String
+  rowCount       Int      @default(0)
+  status         String   @default("pending") // pending|processing|complete|failed
+  createdAt      DateTime @default(now())
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  transactions BankTransaction[]
+
+  @@index([organizationId])
+}
+
+model BankTransaction {
+  id             String   @id @default(cuid())
+  organizationId String
+  bankImportId   String
+  paymentId      String?
+  amount         Float
+  payerName      String?
+  payerAccount   String?  // masked
+  utr            String?
+  reference      String?
+  date           DateTime
+  reconciled     Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  bankImport  BankImport    @relation(fields: [bankImportId], references: [id], onDelete: Cascade)
+  payment     Payment?      @relation(fields: [paymentId], references: [id])
+
+  @@index([organizationId])
+  @@index([bankImportId])
+  @@index([utr])
+}
+
+model ScreenshotDocument {
+  id             String   @id @default(cuid())
+  organizationId String
+  fileName       String
+  storagePath    String   // tokenised path
+  mimeType       String   @default("image/png")
+  sizeBytes      Int      @default(0)
+  uploadedBy     String?
+  linkedPaymentId String?
+  status         String   @default("uploaded") // uploaded|extracted|verified|rejected
+  createdAt      DateTime @default(now())
+
+  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  extracted   ExtractedPaymentField[]
+  payment     Payment?                @relation(fields: [linkedPaymentId], references: [id])
+  exceptions  Exception[]
+
+  @@index([organizationId])
+}
+
+model ExtractedPaymentField {
+  id             String   @id @default(cuid())
+  organizationId String
+  screenshotId   String
+  field          String   // payerName|amount|date|utr|recipient|status
+  value          String
+  confidence     Float    @default(0) // 0..1
+  verified       Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  screenshot   ScreenshotDocument @relation(fields: [screenshotId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([screenshotId])
+}
+
+model MatchSuggestion {
+  id             String   @id @default(cuid())
+  organizationId String
+  paymentId      String
+  studentId      String
+  score          Float    // 0..100
+  reasons        String   // JSON string of {reason, weight}[]
+  conflicts      String   // JSON string
+  status         String   @default("pending") // pending|confirmed|rejected|superseded
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  payment     Payment       @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  student     Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([paymentId])
+}
+
+model PaymentMatch {
+  id             String   @id @default(cuid())
+  organizationId String
+  paymentId      String
+  studentId      String
+  confirmedBy    String?  // userId
+  confirmedRole  String?
+  confirmedAt    DateTime?
+  status         String   @default("pending") // pending|confirmed|rejected|split
+  note           String?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  payment     Payment       @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  student     Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  allocations PaymentAllocation[]
+
+  @@index([organizationId])
+  @@index([paymentId])
+  @@index([studentId])
+}
+
+model PaymentAllocation {
+  id             String   @id @default(cuid())
+  organizationId String
+  paymentId      String
+  paymentMatchId String?
+  feeInstanceId  String
+  amount         Float
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  payment      Payment       @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  paymentMatch PaymentMatch? @relation(fields: [paymentMatchId], references: [id], onDelete: Cascade)
+  feeInstance  FeeInstance   @relation(fields: [feeInstanceId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([paymentId])
+  @@index([feeInstanceId])
+}
+
+// ───────────────────────── Exceptions ─────────────────────────
+
+model Exception {
+  id             String   @id @default(cuid())
+  organizationId String
+  type           String   // unknown_payer|duplicate_utr|duplicate_screenshot|amount_mismatch|underpayment|overpayment|split_payment|payment_before_fee|inactive_student|possible_refund|screenshot_not_in_bank|bank_payment_no_student
+  severity       String   @default("medium") // low|medium|high|critical
+  paymentId      String?
+  feeInstanceId  String?
+  screenshotId   String?
+  assignedTo     String?  // userId
+  status         String   @default("open") // open|in_progress|resolved|closed
+  suggestedAction String?
+  resolutionHistory String? // JSON string
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  payment     Payment?          @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  feeInstance FeeInstance?      @relation(fields: [feeInstanceId], references: [id], onDelete: Cascade)
+  screenshot  ScreenshotDocument? @relation(fields: [screenshotId], references: [id], onDelete: Cascade)
+  comments    ExceptionComment[]
+
+  @@index([organizationId])
+  @@index([status])
+  @@index([type])
+}
+
+model ExceptionComment {
+  id             String   @id @default(cuid())
+  organizationId String
+  exceptionId    String
+  authorId       String?
+  authorName     String?
+  body           String
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  exception Exception @relation(fields: [exceptionId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([exceptionId])
+}
+
+// ───────────────────────── Messaging ─────────────────────────
+
+model MessageTemplate {
+  id             String   @id @default(cuid())
+  organizationId String
+  key            String   // payment_received|not_found|send_utr|partial|remaining|upcoming|overdue|receipt|promise_to_pay
+  name           String
+  body           String   // supports {{variables}}
+  category       String   @default("transactional") // transactional|reminder
+  approved       Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  logs         MessageLog[]
+
+  @@unique([organizationId, key])
+  @@index([organizationId])
+}
+
+model MessageLog {
+  id             String   @id @default(cuid())
+  organizationId String
+  templateId     String?
+  templateKey    String
+  studentId      String?
+  paymentId      String?
+  recipientPhone String
+  body           String
+  deliveryState  String   @default("queued") // queued|sent|delivered|read|failed|opted_out
+  readState      Boolean  @default(false)
+  costCategory   String   @default("transactional") // transactional|reminder|marketing
+  sentBy         String?  // userId
+  sentAt         DateTime?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  template    MessageTemplate? @relation(fields: [templateId], references: [id])
+  student     Student?       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  payment     Payment?       @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([studentId])
+}
+
+model Consent {
+  id             String   @id @default(cuid())
+  organizationId String
+  studentId      String
+  channel        String   @default("whatsapp")
+  status         String   @default("pending") // pending|granted|denied|opted_out
+  method         String?  // import|manual|reply
+  updatedAt      DateTime @updatedAt
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  student     Student       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, studentId, channel])
+  @@index([organizationId])
+}
+
+// ───────────────────────── Imports centre ─────────────────────────
+
+model Import {
+  id             String   @id @default(cuid())
+  organizationId String
+  type           String   // students|fee_ledger|bank_statement|upi_export|screenshots|manual_payment
+  fileName       String?
+  status         String   @default("preview") // preview|validated|committed|failed|rolled_back
+  totalRows      Int      @default(0)
+  errorRows      Int      @default(0)
+  committedRows  Int      @default(0)
+  rollbackable   Boolean  @default(true)
+  createdBy      String?
+  createdAt      DateTime @default(now())
+  committedAt    DateTime?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  rows         ImportRow[]
+
+  @@index([organizationId])
+}
+
+model ImportRow {
+  id             String   @id @default(cuid())
+  organizationId String
+  importId       String
+  rowIndex       Int
+  rawData        String   // JSON
+  mappedData     String?  // JSON
+  status         String   @default("pending") // pending|valid|error|committed
+  errors         String?  // JSON string of error list
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  import Import @relation(fields: [importId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([importId])
+}
+
+// ───────────────────────── Audit & billing ─────────────────────────
+
+model AuditLog {
+  id             String   @id @default(cuid())
+  organizationId String
+  actorId        String?
+  actorName      String?
+  actorRole      String?
+  action         String   // e.g. payment.match.confirm
+  entityType     String   // payment|student|fee_instance|exception|message|import|setting
+  entityId       String?
+  before         String?  // JSON
+  after          String?  // JSON
+  ipAddress      String?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([entityType, entityId])
+  @@index([action])
+}
+
+model Subscription {
+  id             String   @id @default(cuid())
+  organizationId String
+  plan           String   @default("free")
+  status         String   @default("active")
+  studentSeats   Int      @default(50)
+  messageQuota   Int      @default(100)
+  currentPeriodEnd DateTime?
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+}
+
+model UsageRecord {
+  id             String   @id @default(cuid())
+  organizationId String
+  metric         String   // messages_sent|imports|screenshots|reconciliations
+  value          Int      @default(0)
+  bucketHour     DateTime
+  createdAt      DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, metric, bucketHour])
+  @@index([organizationId])
+}
