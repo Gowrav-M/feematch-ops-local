@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import {
   LayoutDashboard, GitCompareArrows, CreditCard, Users, BookOpen,
   Upload, MessageSquare, FileBarChart, ScrollText, Settings as SettingsIcon,
-  Menu, X, ChevronDown, ShieldCheck, Building2, Crown, Eye, Calculator, CheckSquare,
+  Menu, X, ChevronDown, ChevronRight, ShieldCheck, Building2, Crown, Eye, Calculator, CheckSquare,
   AlertTriangle, Sparkles, Search, Command as CommandIcon, Activity,
 } from 'lucide-react'
 import {
@@ -116,7 +116,7 @@ export function AppShell({
   const currentRoleMeta = ROLES.find(r => r.role === session.role)!
 
   const navContent = (
-    <nav className="flex flex-col gap-1 px-3 py-4">
+    <nav className="flex flex-col gap-0.5 px-2 py-3">
       {NAV.map(item => {
         const active = currentView === item.key
         return (
@@ -124,12 +124,21 @@ export function AppShell({
             key={item.key}
             onClick={() => { onNavigate(item.key); setMobileOpen(false) }}
             className={cn(
-              'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-              active ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+              'group relative flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-all',
+              active
+                ? 'bg-primary/10 text-primary'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground'
             )}
           >
-            <item.icon className="h-4 w-4 shrink-0" />
+            {/* Active indicator bar */}
+            {active && (
+              <span className="absolute left-0 top-1/2 -translate-y-1/2 h-6 w-1 rounded-r-full bg-primary transition-all" />
+            )}
+            <item.icon className={cn('h-4 w-4 shrink-0 transition-transform group-hover:scale-110', active && 'text-primary')} />
             <span>{item.label}</span>
+            {active && (
+              <span className="ml-auto h-1.5 w-1.5 rounded-full bg-primary" />
+            )}
           </button>
         )
       })}
@@ -271,6 +280,14 @@ export function AppShell({
 
         {/* Main content */}
         <main className="flex-1 min-w-0 flex flex-col">
+          {/* Breadcrumb bar */}
+          <div className="border-b bg-background/50 px-4 md:px-6 py-2">
+            <div className="max-w-[1600px] mx-auto flex items-center gap-2 text-xs text-muted-foreground">
+              <span className="font-medium text-foreground">{session.organizationName}</span>
+              <ChevronRight className="h-3 w-3" />
+              <span className="capitalize">{NAV.find(n => n.key === currentView)?.label || currentView}</span>
+            </div>
+          </div>
           <div className="flex-1 p-4 md:p-6 max-w-[1600px] w-full mx-auto">
             {children}
           </div>

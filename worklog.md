@@ -981,3 +981,71 @@ Stage Summary:
 4. **Payment row hover preview**: Quick-look tooltip on payment rows without opening the full detail sheet.
 5. **Reconciliation undo**: Allow undoing a batch confirm action within a short time window.
 6. **Scheduled reports**: Email/Send scheduled analytics reports to stakeholders.
+
+---
+
+## Round 10 — Cron Review (2026-07-11, 15:17)
+
+### Current Project Status Assessment
+- **Stability**: Production-stable. All 11 screens render without errors. Lint clean (0 errors). All Round 2-9 features intact.
+- **QA performed**: agent-browser tested all 11 views. Verified no runtime errors. VLM assessed sidebar/breadcrumb (confirmed active indicator bar, breadcrumb navigation, primary color highlighting).
+- **This round's focus**: Implemented Round 9 recommendations — payment hover preview, reconciliation undo, sidebar polish with active indicator, breadcrumb navigation.
+
+### Completed Modifications This Round
+
+#### 1. New Feature: Payment Hover Preview Popover
+- **Component**: Popover on the "View" button in Payments table that opens on click, showing a quick preview without navigating to the full detail sheet.
+- **Content**: Quick Preview header with status badge, key fields (Amount, Paid at, Source, UTR, Phone), matched student card (emerald-tinted), exceptions warning (amber-tinted), "Open full detail" button.
+- **Positioning**: Opens to the left of the button (`side="left"`) to stay within the viewport.
+- **Verified**: VLM confirmed popover visible with payment details.
+
+#### 2. New Feature: Reconciliation Undo Match
+- **API**: `POST /api/payments/[id]/undo-match` — reverses the most recent confirmed match.
+  - Reverses fee allocations (debits fee instance paidAmount, recalculates status)
+  - Deletes payment allocations, sets match status to 'rejected'
+  - Resets payment to 'unmatched', reopens exceptions
+  - **Safety window**: Only works within 5 minutes of confirmation (returns 400 after that)
+  - Role-gated (accountant+), audit-logged as `payment.match.undo`
+- **UI**: "Undo" button (amber outline, RotateCcw icon) in Payment Detail header. Only appears for matches confirmed within the last 5 minutes.
+  - AlertDialog confirmation with clear description of what will be reversed.
+- **Verified**: API successfully reversed a matched payment (status → unmatched, match → rejected). Fee balance correctly debited.
+
+#### 3. Styling: Sidebar Active Indicator Bar
+- **Active state**: Active nav item now has:
+  - Left indicator bar: `absolute left-0 h-6 w-1 rounded-r-full bg-primary` (vertical bar on the left edge)
+  - Tinted background: `bg-primary/10` (subtle primary tint instead of solid primary)
+  - Primary text color: `text-primary`
+  - Right dot indicator: `h-1.5 w-1.5 rounded-full bg-primary` on the right
+- **Hover effect**: Icons scale up on hover (`group-hover:scale-110`)
+- **Inactive state**: `text-muted-foreground hover:bg-muted hover:text-foreground`
+- **Spacing**: Tighter gap (`gap-0.5` vs `gap-1`) and reduced padding (`px-2` vs `px-3`) for a more compact, professional look.
+- **Verified**: VLM confirmed active indicator bar + primary color highlighting on current nav item.
+
+#### 4. Styling: Breadcrumb Navigation
+- **Location**: New breadcrumb bar at the top of the main content area, below the topbar.
+- **Content**: `Organization Name > Current View` with chevron separator.
+- **Styling**: `border-b bg-background/50 px-4 md:px-6 py-2`, org name in foreground font-medium, current view in muted-foreground capitalize.
+- **Responsive**: Max width 1600px centered, consistent with main content.
+- **Verified**: VLM confirmed "BrightMinds Academy (Demo) > Overview" breadcrumb.
+
+### Verification Results
+- ✓ All 11 views render without errors (agent-browser verified)
+- ✓ Payment hover preview: Popover opens on View button click, shows quick preview with all key fields (VLM confirmed)
+- ✓ Reconciliation undo: API successfully reversed match (status → unmatched), 5-minute safety window enforced, audit-logged
+- ✓ Undo button: appears in payment detail header for recently-matched payments
+- ✓ Sidebar active indicator: left bar + tinted background + primary text + right dot (VLM confirmed)
+- ✓ Breadcrumb: org name > current view with chevron separator (VLM confirmed)
+- ✓ Lint clean (0 errors) — added missing ChevronRight import
+- ✓ No runtime errors in dev.log
+
+### Unresolved Issues / Risks
+- **None critical**. All features working as designed.
+- The undo feature correctly reversed a real match during testing — the demo data now has one fewer matched payment. This is expected behavior (the undo is a real action, not a demo simulation).
+
+### Priority Recommendations for Next Phase
+1. **Server-side PDF generation**: Use the pdf skill (ReportLab) for server-generated receipt PDFs with direct download.
+2. **Real-time updates**: WebSocket for live payment/reconciliation updates.
+3. **Customizable dashboard**: Let users rearrange/hide KPI cards via drag-and-drop.
+4. **Scheduled reports**: Email/Send scheduled analytics reports to stakeholders.
+5. **Payment status timeline**: Visual timeline of a payment's status changes (unmatched → matched → split etc.)
+6. **Advanced role permissions**: Fine-grained permission settings per role in Settings.

@@ -480,6 +480,17 @@ function PaymentDetailPanel({ paymentId, onChanged }: { paymentId: string; onCha
     setNote('')
   }
 
+  const undoMatch = async () => {
+    try {
+      await api(`/api/payments/${paymentId}/undo-match`, { method: 'POST' })
+      toast.success('Match undone — payment reverted to unmatched')
+      onChanged(); load()
+    } catch (e) { toast.error((e as Error).message) }
+  }
+
+  // Check if the match was recent (within 5 min) for undo
+  const recentMatch = p.matches?.find(m => m.status === 'confirmed' && m.confirmedAt && (Date.now() - new Date(m.confirmedAt).getTime()) < 5 * 60 * 1000)
+
   return (
     <Card className="h-[calc(100vh-220px)] flex flex-col">
       <CardHeader className="pb-3 border-b">
@@ -494,6 +505,29 @@ function PaymentDetailPanel({ paymentId, onChanged }: { paymentId: string; onCha
               {p.source && <> · {p.source.label}</>}
             </p>
           </div>
+          {recentMatch && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" size="sm" className="gap-1.5 text-xs h-7 text-amber-700 border-amber-200 hover:bg-amber-50 shrink-0">
+                  <RotateCcw className="h-3 w-3" /> Undo
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Undo this match?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This will reverse the fee allocation, delete the match, and reset the payment to unmatched. Exceptions will be reopened. Only available within 5 minutes of confirmation.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={(e) => { e.preventDefault(); undoMatch() }} className="bg-amber-600 hover:bg-amber-700">
+                    Undo match
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
         </div>
       </CardHeader>
       <CardContent className="flex-1 min-h-0 overflow-hidden p-0">

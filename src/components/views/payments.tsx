@@ -20,6 +20,9 @@ import {
   Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription,
 } from '@/components/ui/sheet'
 import {
+  Popover, PopoverContent, PopoverTrigger,
+} from '@/components/ui/popover'
+import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
   DropdownMenuSeparator, DropdownMenuLabel,
 } from '@/components/ui/dropdown-menu'
@@ -569,14 +572,48 @@ export function PaymentsView() {
                           )}
                         </TableCell>
                         <TableCell className="text-right">
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="h-7 gap-1 text-xs"
-                            onClick={() => setSelectedId(p.id)}
-                          >
-                            <Eye className="h-3 w-3" /> View
-                          </Button>
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-7 gap-1 text-xs"
+                                onClick={() => setSelectedId(p.id)}
+                              >
+                                <Eye className="h-3 w-3" /> View
+                              </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-72 p-0" side="left" align="center">
+                              <div className="p-3 space-y-2">
+                                <div className="flex items-center justify-between border-b pb-2">
+                                  <span className="text-xs font-semibold uppercase text-muted-foreground">Quick Preview</span>
+                                  <StatusBadge status={p.status} />
+                                </div>
+                                <div className="space-y-1.5 text-xs">
+                                  <div className="flex justify-between"><span className="text-muted-foreground">Amount</span><span className="font-semibold">{inr(p.amount)}</span></div>
+                                  <div className="flex justify-between"><span className="text-muted-foreground">Paid at</span><span>{fmtDateTime(p.paidAt)}</span></div>
+                                  <div className="flex justify-between"><span className="text-muted-foreground">Source</span><span className="capitalize">{p.source?.label || p.type}</span></div>
+                                  {p.utr && <div className="flex justify-between"><span className="text-muted-foreground">UTR</span><span className="font-mono text-[11px] truncate max-w-[140px]">{p.utr}</span></div>}
+                                  {p.payerPhone && <div className="flex justify-between"><span className="text-muted-foreground">Phone</span><span className="font-mono text-[11px]">{p.payerPhone}</span></div>}
+                                </div>
+                                {confirmedMatch && (
+                                  <div className="rounded-md bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 p-2 text-xs">
+                                    <p className="text-muted-foreground">Matched to</p>
+                                    <p className="font-medium text-emerald-700 dark:text-emerald-400">{confirmedMatch.student.name}</p>
+                                    <p className="text-[11px] text-muted-foreground font-mono">{confirmedMatch.student.studentCode}</p>
+                                  </div>
+                                )}
+                                {p.exceptions?.length > 0 && (
+                                  <div className="rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 p-2 text-xs">
+                                    <p className="text-amber-700 dark:text-amber-400 font-medium">{p.exceptions.length} exception(s)</p>
+                                  </div>
+                                )}
+                                <Button size="sm" className="w-full h-7 text-xs gap-1" onClick={() => setSelectedId(p.id)}>
+                                  <Eye className="h-3 w-3" /> Open full detail
+                                </Button>
+                              </div>
+                            </PopoverContent>
+                          </Popover>
                         </TableCell>
                       </TableRow>
                     )
