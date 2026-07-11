@@ -6,28 +6,30 @@ export function ConfidenceMeter({ score, size = 64 }: { score: number; size?: nu
   const circ = 2 * Math.PI * radius
   const offset = circ - (score / 100) * circ
   const color = score >= 80 ? '#059669' : score >= 60 ? '#d97706' : score >= 40 ? '#ea580c' : '#dc2626'
+  const label = score >= 80 ? 'High' : score >= 60 ? 'Medium' : score >= 40 ? 'Low' : 'Weak'
   return (
-    <div className="relative inline-flex items-center justify-center" style={{ width: size, height: size }}>
+    <div className="relative inline-flex items-center justify-center shrink-0" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90">
         <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="currentColor" strokeWidth={4} className="text-muted" />
         <circle
           cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={color} strokeWidth={4}
           strokeDasharray={circ} strokeDashoffset={offset} strokeLinecap="round"
+          className="transition-all duration-500"
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-sm font-semibold tabular-nums" style={{ color }}>{score}</span>
-        <span className="text-[9px] text-muted-foreground uppercase">conf</span>
+        <span className="text-sm font-bold tabular-nums leading-none" style={{ color }}>{score}</span>
+        <span className="text-[8px] text-muted-foreground uppercase mt-0.5 font-medium">{label}</span>
       </div>
     </div>
   )
 }
 
 export function ConfidencePill({ score }: { score: number }) {
-  const color = score >= 80 ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
-    : score >= 60 ? 'bg-amber-100 text-amber-800 border-amber-200'
-    : score >= 40 ? 'bg-orange-100 text-orange-800 border-orange-200'
-    : 'bg-red-100 text-red-800 border-red-200'
+  const color = score >= 80 ? 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400'
+    : score >= 60 ? 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400'
+    : score >= 40 ? 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-950/40 dark:text-orange-400'
+    : 'bg-red-100 text-red-800 border-red-200 dark:bg-red-950/40 dark:text-red-400'
   return (
     <span className={cn('inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-semibold tabular-nums', color)}>
       {score}%

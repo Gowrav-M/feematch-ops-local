@@ -34,7 +34,7 @@ interface OverviewData {
 
 const PIE_COLORS = ['#059669', '#f59e0b', '#dc2626']
 
-export function OverviewView({ onNavigate }: { onNavigate: (v: ViewKey) => void }) {
+export function OverviewView({ onNavigate, onOpenOnboarding }: { onNavigate: (v: ViewKey) => void; onOpenOnboarding?: () => void }) {
   const [data, setData] = useState<OverviewData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)

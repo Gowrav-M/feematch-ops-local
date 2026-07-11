@@ -8,7 +8,7 @@ import {
   LayoutDashboard, GitCompareArrows, CreditCard, Users, BookOpen,
   Upload, MessageSquare, FileBarChart, ScrollText, Settings as SettingsIcon,
   Menu, X, ChevronDown, ShieldCheck, Building2, Crown, Eye, Calculator, CheckSquare,
-  AlertTriangle, Sparkles,
+  AlertTriangle, Sparkles, Search, Command as CommandIcon,
 } from 'lucide-react'
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
@@ -17,6 +17,8 @@ import {
 import {
   Sheet, SheetContent, SheetTrigger,
 } from '@/components/ui/sheet'
+import { NotificationsBell } from '@/components/shared/notifications-bell'
+import { CommandPalette } from '@/components/shared/command-palette'
 
 const NAV: { key: ViewKey; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -40,16 +42,54 @@ const ROLES: { role: Role; label: string; icon: React.ComponentType<{ className?
 ]
 
 export function AppShell({
-  initialSession, children, currentView, onNavigate,
+  initialSession, children, currentView, onNavigate, onOpenOnboarding,
 }: {
   initialSession: SessionInfo
   children: React.ReactNode
   currentView: ViewKey
   onNavigate: (v: ViewKey) => void
+  onOpenOnboarding?: () => void
 }) {
   const [session, setSession] = useState<SessionInfo>(initialSession)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [switching, setSwitching] = useState(false)
+  const [cmdOpen, setCmdOpen] = useState(false)
+
+  // Global keyboard shortcuts: ⌘K / Ctrl+K → command palette; G+key → navigate
+  useEffect(() => {
+    let gPressed = false
+    let gTimer: ReturnType<typeof setTimeout> | null = null
+    const handler = (e: KeyboardEvent) => {
+      // Command palette
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setCmdOpen(o => !o)
+        return
+      }
+      // Ignore when typing in inputs
+      const target = e.target as HTMLElement
+      const isTyping = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable || target.getAttribute('role') === 'combobox'
+      if (isTyping) return
+      // G + key navigation
+      if (e.key.toLowerCase() === 'g' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        gPressed = true
+        if (gTimer) clearTimeout(gTimer)
+        gTimer = setTimeout(() => { gPressed = false }, 800)
+        return
+      }
+      if (gPressed) {
+        const map: Record<string, ViewKey> = {
+          o: 'overview', r: 'reconciliation', p: 'payments', s: 'students',
+          f: 'fee-ledger', i: 'imports', m: 'messages', b: 'reports', a: 'audit',
+        }
+        const v = map[e.key.toLowerCase()]
+        if (v) { e.preventDefault(); onNavigate(v); gPressed = false; return }
+        if (e.key === ',') { e.preventDefault(); onNavigate('settings'); gPressed = false; return }
+      }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [onNavigate])
 
   const switchOrg = useCallback(async (organizationId: string) => {
     setSwitching(true)
@@ -123,12 +163,27 @@ export function AppShell({
             </div>
           </div>
 
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
             {session.isDemo && (
               <Badge variant="outline" className="hidden sm:inline-flex bg-amber-50 text-amber-800 border-amber-200 gap-1">
                 <Sparkles className="h-3 w-3" /> Demo Data
               </Badge>
             )}
+
+            {/* Command palette trigger */}
+            <Button
+              variant="ghost"
+              size="sm"
+              className="hidden md:flex gap-2 h-9 px-2.5 text-muted-foreground hover:text-foreground"
+              onClick={() => setCmdOpen(true)}
+            >
+              <Search className="h-3.5 w-3.5" />
+              <span className="text-xs">Search…</span>
+              <kbd className="ml-1 rounded bg-muted px-1.5 py-0.5 text-[10px] font-mono font-medium">⌘K</kbd>
+            </Button>
+
+            {/* Notifications bell */}
+            <NotificationsBell onNavigate={onNavigate} />
 
             {/* Tenant switcher */}
             <DropdownMenu>
@@ -217,6 +272,19 @@ export function AppShell({
           <Footer />
         </main>
       </div>
+
+      {/* Command palette (⌘K) */}
+      <CommandPalette
+        open={cmdOpen}
+        onOpenChange={setCmdOpen}
+        onNavigate={onNavigate}
+        onAction={(action) => {
+          if (action === 'new-import') onNavigate('imports')
+          else if (action === 'export-audit') onNavigate('audit')
+          else if (action === 'notifications') onNavigate('reconciliation')
+          else if (action === 'onboarding') onOpenOnboarding?.()
+        }}
+      />
     </div>
   )
 }

@@ -418,3 +418,82 @@ Stage Summary:
 - Production-quality MVP complete and verified. Core promise met: "Match every payment to the correct student without replacing your current bank account, UPI QR, Excel sheet, WhatsApp number, or ERP."
 - 30+ tenant-isolated tables, deterministic explainable matching engine, audit-logged financial actions, consent-gated WhatsApp, idempotent webhooks, real VLM screenshot extraction.
 - Demo org clearly labelled "Demo Data". No fabricated statistics/testimonials.
+
+---
+
+## Round 2 — Cron Review (2026-07-11)
+
+### Current Project Status Assessment
+- **Stability**: The MVP is production-stable. All 10 screens render without runtime errors. All 18 acceptance tests pass. Lint is clean (0 errors).
+- **QA performed**: agent-browser tested all 10 views on desktop + mobile (375px viewport). VLM visual assessment of Overview (8/10 polish), Reconciliation (3-panel works), notifications dropdown, and onboarding wizard — all confirmed functional and clean.
+- **No bugs found** in the existing codebase during this round's QA.
+
+### Completed Modifications This Round
+
+#### 1. Styling Polish (shared components)
+- **KpiCard**: Added hover states (shadow + lift + border highlight), improved accent backgrounds with tinted variants, fixed label truncation with responsive text sizing, standardized icon container sizing.
+- **ConfidenceMeter**: Replaced cryptic "CONF" label with descriptive tier labels (High/Medium/Low/Weak), added smooth transition animation on the ring, improved dark mode color variants.
+- **ConfidencePill**: Added dark mode color variants.
+
+#### 2. New Feature: Command Palette (⌘K)
+- **File**: `src/components/shared/command-palette.tsx`
+- Global ⌘K / Ctrl+K shortcut opens a search dialog with:
+  - **Navigate** group: all 10 views with G+key shortcuts (G+O, G+R, G+P, etc.)
+  - **Actions** group: refresh, new import, export audit, view notifications, run onboarding wizard
+  - **Tips** group: usage hints
+- Fuzzy search across labels and descriptions.
+
+#### 3. New Feature: Keyboard Shortcuts
+- **⌘K / Ctrl+K**: Toggle command palette
+- **G + key**: Quick navigation (G+O=Overview, G+R=Reconciliation, G+P=Payments, G+S=Students, G+F=Fee Ledger, G+I=Imports, G+M=Messages, G+B=Reports, G+A=Audit, G+,=Settings)
+- Smart input detection — shortcuts disabled when typing in inputs/textarea/contenteditable.
+
+#### 4. New Feature: Notifications Bell (topbar)
+- **File**: `src/components/shared/notifications-bell.tsx`
+- **API**: `GET /api/notifications` — returns unified feed (exceptions + audit events) + summary counts.
+- Dropdown shows:
+  - Summary badges: open exceptions (red), unmatched payments (amber), queued messages (blue)
+  - Scrollable feed with icons, titles, descriptions, timestamps ("2m ago")
+  - "Open Reconciliation" CTA at bottom
+  - "All caught up" empty state
+- Auto-polls every 30s. Pinging animation when new items arrive.
+
+#### 5. New Feature: Onboarding Wizard (5-step)
+- **File**: `src/components/shared/onboarding-wizard.tsx`
+- **API**: `POST /api/onboarding` (owner-only, audited) + `GET /api/onboarding` (status)
+- 5-step wizard as specified in the original brief:
+  1. **Institute**: name, city, contact person, currency (timezone Asia/Kolkata fixed)
+  2. **Workflow**: multi-select (Excel, Google Sheets, ERP, manual, gateway, bank, UPI screenshots)
+  3. **Students**: informational CTA → Import Centre
+  4. **Sources**: dynamic add/remove payment sources (label + type), security note about no passwords
+  5. **WhatsApp**: sender number, default consent status, 9 pre-approved templates info
+- Step indicator with checkmarks, back/continue/skip navigation.
+- Auto-shows on first visit (localStorage flag) for non-demo orgs. Accessible via Settings → "Run onboarding wizard" card and Command Palette → "Run onboarding wizard".
+
+#### 6. AppShell Enhancements
+- Added Search button (⌘K hint) in topbar for desktop.
+- Added NotificationsBell component.
+- Wired `onOpenOnboarding` prop through to Settings and Overview views.
+- Command palette integrated with onAction handler.
+
+### Verification Results
+- ✓ All 10 screens render without errors (agent-browser verified)
+- ✓ Command palette opens via ⌘K and click (verified)
+- ✓ Notifications bell shows feed with 15 items, summary counts correct (9 exceptions, 1 unmatched)
+- ✓ Onboarding wizard opens via command palette, 5-step indicator visible
+- ✓ Keyboard shortcuts: G+R navigates to Reconciliation (verified)
+- ✓ Mobile layout (375px) works with hamburger menu
+- ✓ Lint clean (0 errors)
+- ✓ No runtime errors in dev.log
+
+### Unresolved Issues / Risks
+- **Minor**: The G+key keyboard shortcut requires `agent-browser press g` then `agent-browser press r` (two separate press events) — this is expected browser behavior, not a bug.
+- **Onboarding wizard step 3** (student import) is informational only — it redirects to the Imports view rather than embedding the import flow inline. This is acceptable for MVP but could be enhanced later.
+
+### Priority Recommendations for Next Phase
+1. **Dark mode polish**: Some views may need dark-mode-specific testing and color adjustments.
+2. **Bulk actions**: Add multi-select + bulk actions (match, mark duplicate, send reminder) to Payments and Students tables.
+3. **Real-time updates**: Consider WebSocket for live payment/reconciliation updates instead of 30s polling.
+4. **Advanced filtering**: Add date-range pickers to Payments and Fee Ledger.
+5. **Export enhancements**: Add PDF export for receipts and reports.
+6. **Dashboard customisation**: Let users pin/arrange KPI cards.

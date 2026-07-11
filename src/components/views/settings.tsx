@@ -27,7 +27,7 @@ import { toast } from 'sonner'
 import {
   Building2, Users, GitBranch, CreditCard, MessageSquare, Database, Download,
   Trash2, ShieldCheck, Save, Lock, AlertTriangle, Crown, Plus, ArrowRight,
-  Webhook, CheckCircle2, XCircle,
+  Webhook, CheckCircle2, XCircle, Sparkles, ChevronRight,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -133,7 +133,7 @@ async function exportAuditCsv() {
   }
 }
 
-export function SettingsView() {
+export function SettingsView({ onOpenOnboarding }: { onOpenOnboarding?: () => void }) {
   const [data, setData] = useState<SettingsData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -209,6 +209,26 @@ export function SettingsView() {
           <p className="text-sm text-muted-foreground">Manage your organization, members, sources, retention and billing.</p>
         </div>
       </div>
+
+      {/* 0. Onboarding wizard launcher */}
+      {onOpenOnboarding && (
+        <Card className="border-emerald-200 bg-gradient-to-r from-emerald-50 to-amber-50 dark:from-emerald-950/20 dark:to-amber-950/20">
+          <CardContent className="p-4 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-600 text-white">
+                <Sparkles className="h-4 w-4" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold">Run onboarding wizard</p>
+                <p className="text-xs text-muted-foreground">Set up institute details, payment sources, and WhatsApp in ~3 minutes.</p>
+              </div>
+            </div>
+            <Button size="sm" onClick={onOpenOnboarding} className="gap-1.5 shrink-0">
+              Start wizard <ChevronRight className="h-3.5 w-3.5" />
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       {/* 1. Organization */}
       <Card>

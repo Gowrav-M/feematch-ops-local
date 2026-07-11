@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { AppShell } from '@/components/shared/app-shell'
+import { OnboardingWizard } from '@/components/shared/onboarding-wizard'
 import { type SessionInfo, type ViewKey } from '@/lib/api'
 import { OverviewView } from '@/components/views/overview'
 import { ReconciliationView } from '@/components/views/reconciliation'
@@ -22,6 +23,7 @@ export function App({ initialSession }: { initialSession: SessionInfo }) {
     }
     return 'overview'
   })
+  const [onboardingOpen, setOnboardingOpen] = useState(false)
 
   useEffect(() => {
     const url = new URL(window.location.href)
@@ -30,18 +32,48 @@ export function App({ initialSession }: { initialSession: SessionInfo }) {
     window.history.replaceState({}, '', url.toString())
   }, [view])
 
+  // Check if onboarding should auto-show (first visit, not demo)
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const dismissed = localStorage.getItem('fm_onboarding_dismissed')
+    if (!dismissed && !initialSession.isDemo) {
+      setOnboardingOpen(true)
+    }
+  }, [initialSession.isDemo])
+
+  const closeOnboarding = () => {
+    setOnboardingOpen(false)
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('fm_onboarding_dismissed', '1')
+    }
+  }
+
   return (
-    <AppShell initialSession={initialSession} currentView={view} onNavigate={setView}>
-      {view === 'overview' && <OverviewView onNavigate={setView} />}
-      {view === 'reconciliation' && <ReconciliationView />}
-      {view === 'payments' && <PaymentsView />}
-      {view === 'students' && <StudentsView />}
-      {view === 'fee-ledger' && <FeeLedgerView />}
-      {view === 'imports' && <ImportsView />}
-      {view === 'messages' && <MessagesView />}
-      {view === 'reports' && <ReportsView />}
-      {view === 'audit' && <AuditView />}
-      {view === 'settings' && <SettingsView />}
-    </AppShell>
+    <>
+      <AppShell
+        initialSession={initialSession}
+        currentView={view}
+        onNavigate={setView}
+        onOpenOnboarding={() => setOnboardingOpen(true)}
+      >
+        {view === 'overview' && <OverviewView onNavigate={setView} onOpenOnboarding={() => setOnboardingOpen(true)} />}
+        {view === 'reconciliation' && <ReconciliationView />}
+        {view === 'payments' && <PaymentsView />}
+        {view === 'students' && <StudentsView />}
+        {view === 'fee-ledger' && <FeeLedgerView />}
+        {view === 'imports' && <ImportsView />}
+        {view === 'messages' && <MessagesView />}
+        {view === 'reports' && <ReportsView />}
+        {view === 'audit' && <AuditView />}
+        {view === 'settings' && <SettingsView onOpenOnboarding={() => setOnboardingOpen(true)} />}
+      </AppShell>
+      {onboardingOpen && (
+        <OnboardingWizard
+          onClose={closeOnboarding}
+          onNavigate={setView}
+          session={initialSession}
+        />
+      )}
+    </>
   )
 }
