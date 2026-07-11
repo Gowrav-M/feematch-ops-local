@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState, useCallback } from 'react'
 import { api, fmtDate } from '@/lib/api'
-import { EmptyState, LoadingState, ErrorState } from '@/components/shared/states'
+import { EmptyState, LoadingState, ErrorState, CardSkeleton } from '@/components/shared/states'
 import {
   Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle,
 } from '@/components/ui/card'
@@ -193,7 +193,22 @@ export function SettingsView({ onOpenOnboarding }: { onOpenOnboarding?: () => vo
     toast.info('In production, this triggers a soft-delete + retention timer. (Disabled in demo.)')
   }
 
-  if (loading) return <LoadingState rows={6} />
+  if (loading) return (
+    <div className="space-y-6">
+      <div>
+        <div className="h-7 w-40 rounded-md bg-muted/60 animate-pulse mb-2" />
+        <div className="h-4 w-72 rounded-md bg-muted/40 animate-pulse" />
+      </div>
+      <CardSkeleton count={3} />
+      {Array.from({ length: 3 }).map((_, i) => (
+        <div key={i} className="rounded-lg border p-4 space-y-3">
+          <div className="h-5 w-32 rounded bg-muted/60 animate-pulse" />
+          <div className="h-4 w-full rounded bg-muted/30 animate-pulse" />
+          <div className="h-4 w-3/4 rounded bg-muted/30 animate-pulse" />
+        </div>
+      ))}
+    </div>
+  )
   if (error) return <ErrorState message={error} onRetry={load} />
   if (!data) return null
 

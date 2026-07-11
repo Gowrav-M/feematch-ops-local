@@ -8,10 +8,13 @@ export const dynamic = 'force-dynamic'
  * Advanced analytics for the analytics dashboard.
  * Returns collection trends, batch performance, source breakdown,
  * reconciliation velocity, and aging analysis.
+ * Supports ?range=7d|30d|90d|all (default 30d) for trend windows.
  */
-export async function GET() {
+export async function GET(req: Request) {
   const ctx = await requireSession()
   const orgId = tenant(ctx)
+  const url = new URL(req.url)
+  const range = url.searchParams.get('range') || '30d'
 
   const [payments, feeInstances, batches, exceptions] = await Promise.all([
     db.payment.findMany({
@@ -24,20 +27,50 @@ export async function GET() {
     db.exception.findMany({ where: { organizationId: orgId } }),
   ])
 
-  // 1. Collection trend — last 8 weeks
   const now = new Date()
-  const weeks: { label: string; collected: number; unmatched: number; count: number }[] = []
-  for (let i = 7; i >= 0; i--) {
-    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i * 7)
-    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7)
-    const inWeek = payments.filter(p => p.paidAt >= start && p.paidAt < end)
-    weeks.push({
-      label: `W${8 - i}`,
-      collected: inWeek.filter(p => p.status === 'matched' || p.status === 'split').reduce((s, p) => s + p.amount, 0),
-      unmatched: inWeek.filter(p => p.status !== 'matched' && p.status !== 'split').reduce((s, p) => s + p.amount, 0),
-      count: inWeek.length,
-    })
+
+  // Determine trend periods based on range
+  let periods: { label: string; start: Date; end: Date }[] = []
+  if (range === '7d') {
+    // 7 daily buckets
+    for (let i = 6; i >= 0; i--) {
+      const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i)
+      const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1)
+      periods.push({ label: start.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }), start, end })
+    }
+  } else if (range === '30d') {
+    // 30 daily buckets (compact labels)
+    for (let i = 29; i >= 0; i--) {
+      const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i)
+      const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 1)
+      periods.push({ label: i % 5 === 0 ? start.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) : '', start, end })
+    }
+  } else if (range === '90d') {
+    // 12 weekly buckets
+    for (let i = 11; i >= 0; i--) {
+      const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i * 7)
+      const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7)
+      periods.push({ label: `W${12 - i}`, start, end })
+    }
+  } else {
+    // all — monthly buckets for last 12 months
+    for (let i = 11; i >= 0; i--) {
+      const start = new Date(now.getFullYear(), now.getMonth() - i, 1)
+      const end = new Date(now.getFullYear(), now.getMonth() - i + 1, 1)
+      periods.push({ label: start.toLocaleDateString('en-IN', { month: 'short' }), start, end })
+    }
   }
+
+  // 1. Collection trend
+  const weeks = periods.map(p => {
+    const inPeriod = payments.filter(pp => pp.paidAt >= p.start && pp.paidAt < p.end)
+    return {
+      label: p.label,
+      collected: inPeriod.filter(pp => pp.status === 'matched' || pp.status === 'split').reduce((s, pp) => s + pp.amount, 0),
+      unmatched: inPeriod.filter(pp => pp.status !== 'matched' && pp.status !== 'split').reduce((s, pp) => s + pp.amount, 0),
+      count: inPeriod.length,
+    }
+  })
 
   // 2. Batch performance comparison
   const batchPerf = batches.map(b => {
@@ -65,7 +98,7 @@ export async function GET() {
     matchRate: v.count > 0 ? Math.round((v.matched / v.count) * 100) : 0,
   })).sort((a, b) => b.amount - a.amount)
 
-  // 4. Reconciliation velocity — avg time from payment to match (hours)
+  // 4. Reconciliation velocity
   const matchTimes: number[] = []
   for (const p of payments) {
     const m = p.matches[0]
@@ -88,7 +121,7 @@ export async function GET() {
     else agingBuckets['7d+']++
   }
 
-  // 6. Daily collection rate (last 14 days)
+  // 6. Daily collection rate (last 14 days — always 14d regardless of range)
   const dailyRate: { date: string; rate: number; collected: number; total: number }[] = []
   for (let i = 13; i >= 0; i--) {
     const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i)
@@ -104,6 +137,7 @@ export async function GET() {
   }
 
   return NextResponse.json(serialize({
+    range,
     weeks,
     batchPerf,
     sourceBreakdown,

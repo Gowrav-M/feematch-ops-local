@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState, useCallback } from 'react'
 import { api, fmtDateTime, type ViewKey } from '@/lib/api'
 import { StatusBadge } from '@/components/shared/status-badge'
-import { EmptyState, LoadingState, ErrorState } from '@/components/shared/states'
+import { EmptyState, LoadingState, ErrorState, TableSkeleton, CardSkeleton } from '@/components/shared/states'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -244,7 +244,19 @@ function SendTab() {
     }
   }
 
-  if (loading) return <LoadingState rows={4} />
+  if (loading) return (
+    <div className="space-y-4">
+      <div>
+        <div className="h-7 w-40 rounded-md bg-muted/60 animate-pulse mb-2" />
+        <div className="h-4 w-72 rounded-md bg-muted/40 animate-pulse" />
+      </div>
+      <div className="rounded-lg border bg-amber-50/50 h-12 animate-pulse" />
+      <div className="rounded-lg border p-4 space-y-3">
+        <div className="h-9 w-full rounded bg-muted/40 animate-pulse" />
+        <div className="h-32 w-full rounded bg-muted/30 animate-pulse" />
+      </div>
+    </div>
+  )
   if (error) return <ErrorState message={error} onRetry={load} />
 
   return (

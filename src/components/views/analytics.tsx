@@ -14,6 +14,7 @@ import {
   BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, Legend, RadialBarChart, RadialBar,
 } from 'recharts'
 import { TrendingUp, Clock, AlertCircle, Wallet, Activity, Zap, Trophy, X, Users } from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 interface AnalyticsData {
   weeks: { label: string; collected: number; unmatched: number; count: number }[]
@@ -33,15 +34,16 @@ export function AnalyticsView() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [selectedBatch, setSelectedBatch] = useState<typeof data.batchPerf[0] | null>(null)
+  const [range, setRange] = useState<'7d' | '30d' | '90d' | 'all'>('30d')
 
   const load = () => {
     setLoading(true); setError(null)
-    api<AnalyticsData>('/api/analytics')
+    api<AnalyticsData>(`/api/analytics?range=${range}`)
       .then(setData)
       .catch(e => setError(e.message))
       .finally(() => setLoading(false))
   }
-  useEffect(load, [])
+  useEffect(load, [range])
 
   if (loading) return <LoadingState rows={8} />
   if (error) return <ErrorState message={error} onRetry={load} />
@@ -55,11 +57,33 @@ export function AnalyticsView() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-xl font-semibold tracking-tight flex items-center gap-2">
-          <Activity className="h-5 w-5" /> Analytics
-        </h1>
-        <p className="text-sm text-muted-foreground">Collection trends, batch performance, and reconciliation velocity.</p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight flex items-center gap-2">
+            <Activity className="h-5 w-5" /> Analytics
+          </h1>
+          <p className="text-sm text-muted-foreground">Collection trends, batch performance, and reconciliation velocity.</p>
+        </div>
+        {/* Date range selector */}
+        <div className="flex items-center gap-1 rounded-lg border bg-muted/30 p-0.5">
+          {([
+            { key: '7d', label: '7D' },
+            { key: '30d', label: '30D' },
+            { key: '90d', label: '90D' },
+            { key: 'all', label: 'All' },
+          ] as const).map(r => (
+            <button
+              key={r.key}
+              onClick={() => setRange(r.key)}
+              className={cn(
+                'px-3 py-1 text-xs font-medium rounded-md transition-colors',
+                range === r.key ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              {r.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Summary KPIs */}

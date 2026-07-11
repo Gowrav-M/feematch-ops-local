@@ -1,7 +1,7 @@
 'use client'
 import { Fragment, useEffect, useState, useMemo, useCallback } from 'react'
 import { api, fmtDateTime } from '@/lib/api'
-import { EmptyState, LoadingState, ErrorState } from '@/components/shared/states'
+import { EmptyState, LoadingState, ErrorState, TableSkeleton } from '@/components/shared/states'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -234,7 +234,7 @@ export function AuditView() {
           )}
         >
           {loading ? (
-            <div className="p-4"><LoadingState rows={8} /></div>
+            <div className="p-4"><TableSkeleton rows={8} cols={5} /></div>
           ) : error ? (
             <ErrorState message={error} onRetry={load} />
           ) : filtered.length === 0 ? (

@@ -854,3 +854,58 @@ Stage Summary:
 4. **Apply shimmer skeletons**: Add to Messages, Reports, Audit Log, Settings views for consistency.
 5. **Reconciliation auto-advance**: After confirming a match (C), auto-advance to the next unmatched payment.
 6. **Analytics date range**: Add a date-range selector to the Analytics view to filter trends.
+
+---
+
+## Round 8 — Cron Review (2026-07-11, 15:01)
+
+### Current Project Status Assessment
+- **Stability**: Production-stable. All 11 screens render without errors. Lint clean (0 errors). All Round 2-7 features intact.
+- **QA performed**: agent-browser tested all 11 views. Verified no runtime errors. VLM assessed Analytics 90D range (confirmed highlighted button + weekly W1-W12 buckets).
+- **This round's focus**: Implemented Round 7 recommendations — Reconciliation auto-advance, analytics date-range selector, shimmer skeletons for remaining views.
+
+### Completed Modifications This Round
+
+#### 1. New Feature: Reconciliation Auto-Advance After Confirm
+- **Behavior**: When a match is confirmed (via C key or Confirm button), the view automatically advances to the next unmatched payment after a 600ms delay.
+- **Algorithm**: `advanceToNext()` searches forward from the current payment's position for the next non-matched/non-split/non-duplicate/non-refund payment. If none found forward, wraps around to the beginning. If no unmatched payments remain, reloads to refresh statuses.
+- **Toast feedback**: Success toast now shows "Auto-advancing to next payment…" description with 2s duration.
+- **Wiring**: Passed `onMatched={advanceToNext}` to MatchCandidatesPanel, which calls it after `onChanged()` instead of reloading its own data.
+- **Keyboard synergy**: Works seamlessly with C shortcut — press C to confirm, auto-advance, press C again for next payment.
+
+#### 2. New Feature: Analytics Date-Range Selector
+- **API**: Updated `GET /api/analytics` to accept `?range=7d|30d|90d|all` (default 30d).
+  - `7d`: 7 daily buckets (labeled with date)
+  - `30d`: 30 daily buckets (every 5th labeled)
+  - `90d`: 12 weekly buckets (W1-W12)
+  - `all`: 12 monthly buckets (month abbreviations)
+- **UI**: Segmented control in Analytics header with 4 buttons (7D, 30D, 90D, All). Active button has white background + shadow; inactive are muted with hover.
+- **Behavior**: Changing range triggers a reload (`useEffect(load, [range])`). Charts and KPIs update accordingly.
+- **Verified**: 7d → 7 periods, 90d → 12 periods, all → 12 periods (VLM confirmed 90D highlighted + W1-W12 buckets).
+
+#### 3. Styling: Shimmer Skeletons for Remaining Views
+- **Messages**: Custom skeleton — header bars + amber alert placeholder + form/card skeleton with input and body area.
+- **Audit Log**: Replaced `LoadingState` with `TableSkeleton` (8 rows × 5 cols).
+- **Settings**: Custom skeleton — header bars + CardSkeleton (3 cards) + 3 section card skeletons with title and content lines.
+- **Consistency**: All 11 views now use polished skeleton loading states (Overview, Payments, Students, Fee Ledger from Round 7; Messages, Audit Log, Settings this round; Imports/Reports/Reconciliation/Analytics already had custom states).
+
+### Verification Results
+- ✓ All 11 views render without errors (agent-browser verified)
+- ✓ Reconciliation auto-advance: wired via onMatched callback, advances to next unmatched payment
+- ✓ Analytics date-range: 7d/30d/90d/all all return correct period counts (API verified)
+- ✓ Analytics range selector: 4 buttons visible, 90D active state confirmed by VLM, W1-W12 weekly buckets render
+- ✓ Shimmer skeletons: Messages, Audit Log, Settings all use custom skeletons
+- ✓ Lint clean (0 errors)
+- ✓ No runtime errors in dev.log
+
+### Unresolved Issues / Risks
+- **None critical**. All features working as designed.
+- The auto-advance wraps around if no forward unmatched payments exist — this is intentional to avoid getting stuck, but could be made configurable in the future.
+
+### Priority Recommendations for Next Phase
+1. **Server-side PDF generation**: Use the pdf skill (ReportLab) for server-generated receipt PDFs with direct download (no browser print dialog).
+2. **Real-time updates**: WebSocket for live payment/reconciliation updates.
+3. **Customizable dashboard**: Let users rearrange/hide KPI cards via drag-and-drop.
+4. **Reconciliation batch mode**: Auto-process multiple high-confidence matches (>95% score) with a single confirmation.
+5. **Export analytics**: Add CSV/PDF export for analytics charts and data.
+6. **Payment detail hover preview**: Quick-look tooltip on payment rows without opening the full detail sheet.

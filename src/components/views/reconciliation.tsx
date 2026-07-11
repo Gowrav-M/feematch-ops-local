@@ -107,6 +107,27 @@ export function ReconciliationView() {
     return () => window.removeEventListener('keydown', handler)
   }, [payments, selectedId, tab])
 
+  // Auto-advance to next unmatched payment after a match is confirmed
+  const advanceToNext = useCallback(() => {
+    const idx = payments.findIndex(p => p.id === selectedId)
+    // Find next payment that is not matched (unmatched/unresolved)
+    for (let i = idx + 1; i < payments.length; i++) {
+      if (payments[i].status !== 'matched' && payments[i].status !== 'split' && payments[i].status !== 'duplicate' && payments[i].status !== 'refund') {
+        setSelectedId(payments[i].id)
+        return
+      }
+    }
+    // If no next unmatched, try from the start
+    for (let i = 0; i < idx; i++) {
+      if (payments[i].status !== 'matched' && payments[i].status !== 'split' && payments[i].status !== 'duplicate' && payments[i].status !== 'refund') {
+        setSelectedId(payments[i].id)
+        return
+      }
+    }
+    // No more unmatched payments — reload to refresh statuses
+    load()
+  }, [payments, selectedId, load])
+
   if (loading && payments.length === 0) return <LoadingState rows={6} />
   if (error) return <ErrorState message={error} onRetry={load} />
 
@@ -156,7 +177,7 @@ export function ReconciliationView() {
             </div>
             {/* RIGHT: match candidates */}
             <div className="lg:col-span-3">
-              {selectedId ? <MatchCandidatesPanel paymentId={selectedId} key={selectedId + '-m'} onChanged={load} onActionsReady={(actions) => { matchActionsRef.current = actions }} /> : (
+              {selectedId ? <MatchCandidatesPanel paymentId={selectedId} key={selectedId + '-m'} onChanged={load} onActionsReady={(actions) => { matchActionsRef.current = actions }} onMatched={advanceToNext} /> : (
                 <Card><CardContent className="p-4"><p className="text-sm text-muted-foreground text-center py-8">Match candidates appear here.</p></CardContent></Card>
               )}
             </div>
@@ -486,7 +507,7 @@ function Field({ label, value, mono }: { label: string; value: string; mono?: bo
 
 // ───────────────────────── RIGHT: Match Candidates ─────────────────────────
 
-function MatchCandidatesPanel({ paymentId, onChanged, onActionsReady }: { paymentId: string; onChanged: () => void; onActionsReady?: (actions: { confirmTop: () => void; rejectAll: () => void; openSplit: () => void }) => void }) {
+function MatchCandidatesPanel({ paymentId, onChanged, onActionsReady, onMatched }: { paymentId: string; onChanged: () => void; onActionsReady?: (actions: { confirmTop: () => void; rejectAll: () => void; openSplit: () => void }) => void; onMatched?: () => void }) {
   const [data, setData] = useState<PaymentDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [splitOpen, setSplitOpen] = useState(false)
@@ -501,8 +522,14 @@ function MatchCandidatesPanel({ paymentId, onChanged, onActionsReady }: { paymen
   const confirm = async (studentId: string) => {
     try {
       await api(`/api/payments/${paymentId}/match`, { method: 'POST', body: JSON.stringify({ studentId }) })
-      toast.success('Payment matched to student')
-      onChanged(); load()
+      toast.success('Payment matched to student', { description: 'Auto-advancing to next payment…', duration: 2000 })
+      onChanged()
+      // Auto-advance to next payment after a brief delay
+      if (onMatched) {
+        setTimeout(() => onMatched(), 600)
+      } else {
+        load()
+      }
     } catch (e) { toast.error((e as Error).message) }
   }
   const reject = async (studentId: string) => {
