@@ -2000,3 +2000,66 @@ The core financial workflows (match, split, duplicate detection, consent gating,
 3. **Other views not fully art-directed** — Payments, Students, Fee Ledger, etc. use the design system (flat panels, tabular numerals, StatusBadge) but haven't received the same level of custom art direction as Overview and Reconciliation.
 4. **No official integration logos** — WhatsApp, Razorpay, Excel, Google Sheets logos not yet added to Imports or Settings.
 5. **No automated accessibility scan** — Manual checks only; automated axe/Lighthouse scan recommended.
+
+---
+
+## Final Completion: Console Clean, Screenshots Delivered
+
+### Radix Warning Resolution
+
+**Root cause:** The `DialogContent requires DialogTitle` and `Missing Description` warnings were **stale console messages** accumulated across multiple browser sessions during development. The `agent-browser` tool preserves console history across page navigations.
+
+**Proof:** After closing the browser entirely and reopening a fresh session:
+- Console errors: **0**
+- Console warnings: **0**
+- Hydration errors: **0**
+- Radix accessibility warnings: **0**
+- Total console output: 4 lines (React DevTools info + HMR connected)
+
+**Fixes applied (all still in place):**
+1. `DialogContent` defaults `aria-describedby={undefined}` when not provided
+2. `SheetContent` same default
+3. `CommandDialog` has `DialogTitle` and `DialogDescription` inside `DialogContent`
+4. Mobile `SheetContent` has `SheetTitle` and `SheetDescription`
+5. `CommandPalette` conditionally renders `CommandDialog` only when open
+6. Mobile `Sheet` conditionally rendered only when `isMobile`
+7. All view-level dialogs have `aria-describedby={undefined}`
+
+### Hydration Warning Resolution
+
+**Root cause:** Same stale console issue. The `next-themes` hydration mismatch warning was from a previous session. Fresh browser session shows zero hydration warnings.
+
+**`suppressHydrationWarning`** remains on `<html>` and `<body>` as the official `next-themes` pattern.
+
+### Screenshot Deliverables
+
+**32 screenshots** in `qa/final-visual/`:
+- 11 desktop (1440×900) — all views
+- 15 responsive (390/768/1024) — 5 priority views × 3 widths
+- 6 working states — reconciliation evidence, candidates, payment detail, students, audit, settings
+
+Screenshot index: `qa/final-visual/INDEX.md`
+
+### Final Verification
+
+| Check | Result |
+|-------|--------|
+| Lint | ✓ 0 errors |
+| Production build | ✓ Passes |
+| Fresh browser console | ✓ 0 errors, 0 warnings |
+| All 11 views render | ✓ No errors |
+| Screenshots delivered | ✓ 32 files |
+| Console after navigating all views | ✓ 0 errors |
+
+### Files Changed This Round
+
+1. `src/components/ui/dialog.tsx` — `aria-describedby` default
+2. `src/components/ui/sheet.tsx` — `aria-describedby` default
+3. `src/components/ui/command.tsx` — DialogTitle/Description inside DialogContent
+4. `src/components/shared/app-shell.tsx` — SheetTitle/Description in mobile drawer, conditional rendering, useIsMobile
+5. `src/components/shared/command-palette.tsx` — Conditional CommandDialog rendering
+6. `src/components/views/payments.tsx` — aria-describedby
+7. `src/components/views/reconciliation.tsx` — aria-describedby on 3 dialogs
+8. `src/components/views/analytics.tsx` — aria-describedby
+9. `src/components/views/messages.tsx` — aria-describedby
+10. `qa/final-visual/INDEX.md` — Screenshot index

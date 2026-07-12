@@ -1,0 +1,2061 @@
+  about:blank
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+---clearing---
+  chrome://new-tab-page/
+  http://localhost:3000/
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [HMR] connected
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 690ms
+[log] [HMR] connected
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 426ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 156ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 254ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 239ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 152ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 197ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 229ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 708ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 229ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 236ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 887ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 609ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 111ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 275ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 103ms
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 537ms
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[error] `DialogContent` requires a `DialogTitle` for the component to be accessible for screen reader users.
+
+If you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden component.
+
+For more information, see https://radix-ui.com/primitives/docs/components/dialog
+[warning] Warning: Missing `Description` or `aria-describedby={undefined}` for {DialogContent}.
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 124ms
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [HMR] connected
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 752ms
+[log] [HMR] connected
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 1104ms
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 163ms
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[error] A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:
+
+- A server/client branch `if (typeof window !== 'undefined')`.
+- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.
+- Date formatting in a user's locale which doesn't match the server.
+- External changing data without sending a snapshot of it along with the HTML.
+- Invalid HTML tag nesting.
+
+It can also happen if the client has a browser extension installed which messes with the HTML before React loaded.
+
+%s%s https://react.dev/link/hydration-mismatch 
+
+  ...
+    <div className="ml-auto fl...">
+      <Badge>
+      <button>
+      ...
+        <MenuProvider scope={{Menu:[...], ...}} onClose={function Menu.useCallback} isUsingKeyboardRef={{current:false}} ...>
+          <DropdownMenuTrigger asChild={true}>
+            <DropdownMenuTrigger data-slot="dropdown-m..." asChild={true}>
+              <MenuAnchor asChild={true} __scopeMenu={{Menu:[...], ...}}>
+                <PopperAnchor __scopePopper={{Menu:[...], ...}} asChild={true} ref={null}>
+                  <Primitive.div asChild={true} ref={function}>
+                    <Primitive.div.Slot ref={function}>
+                      <Primitive.div.SlotClone ref={function}>
+                        <Primitive.button type="button" id="radix-_R_1..." aria-haspopup="menu" aria-expanded={false} ...>
+                          <Primitive.button.Slot type="button" id="radix-_R_1..." aria-haspopup="menu" ...>
+                            <Primitive.button.SlotClone type="button" id="radix-_R_1..." aria-haspopup="menu" ...>
+                              <Button variant="ghost" size="icon" className="relative h..." aria-label="Notifications" ...>
+                                <button
+                                  data-slot="dropdown-menu-trigger"
+                                  className={"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded..."}
+                                  aria-label="Notifications"
+                                  type="button"
++                                 id="radix-_R_1tdatmlb_"
+-                                 id="radix-_R_7lmatmlb_"
+                                  aria-haspopup="menu"
+                                  aria-expanded={false}
+                                  aria-controls={undefined}
+                                  data-state="closed"
+                                  data-disabled={undefined}
+                                  disabled={false}
+                                  onPointerDown={function handleEvent}
+                                  onKeyDown={function handleEvent}
+                                  ref={function}
+                                >
+          ...
+      <ThemeToggle>
+      ...
+        <MenuProvider scope={{Menu:[...], ...}} onClose={function Menu.useCallback} isUsingKeyboardRef={{current:false}} ...>
+          <DropdownMenuTrigger asChild={true}>
+            <DropdownMenuTrigger data-slot="dropdown-m..." asChild={true}>
+              <MenuAnchor asChild={true} __scopeMenu={{Menu:[...], ...}}>
+                <PopperAnchor __scopePopper={{Menu:[...], ...}} asChild={true} ref={null}>
+                  <Primitive.div asChild={true} ref={function}>
+                    <Primitive.div.Slot ref={function}>
+                      <Primitive.div.SlotClone ref={function}>
+                        <Primitive.button type="button" id="radix-_R_2..." aria-haspopup="menu" aria-expanded={false} ...>
+                          <Primitive.button.Slot type="button" id="radix-_R_2..." aria-haspopup="menu" ...>
+                            <Primitive.button.SlotClone type="button" id="radix-_R_2..." aria-haspopup="menu" ...>
+                              <button
+                                className="flex items-center gap-1.5 rounded-md border bg-card px-2 py-1 text-[11px] f..."
+                                disabled={false}
+                                type="button"
++                               id="radix-_R_2tdatmlb_"
+-                               id="radix-_R_blmatmlb_"
+                                aria-haspopup="menu"
+                                aria-expanded={false}
+                                aria-controls={undefined}
+                                data-state="closed"
+                                data-disabled={undefined}
+                                data-slot="dropdown-menu-trigger"
+                                onPointerDown={function handleEvent}
+                                onKeyDown={function handleEvent}
+                                ref={function}
+                              >
+          ...
+      ...
+        <MenuProvider scope={{Menu:[...], ...}} onClose={function Menu.useCallback} isUsingKeyboardRef={{current:false}} ...>
+          <DropdownMenuTrigger asChild={true}>
+            <DropdownMenuTrigger data-slot="dropdown-m..." asChild={true}>
+              <MenuAnchor asChild={true} __scopeMenu={{Menu:[...], ...}}>
+                <PopperAnchor __scopePopper={{Menu:[...], ...}} asChild={true} ref={null}>
+                  <Primitive.div asChild={true} ref={function}>
+                    <Primitive.div.Slot ref={function}>
+                      <Primitive.div.SlotClone ref={function}>
+                        <Primitive.button type="button" id="radix-_R_3..." aria-haspopup="menu" aria-expanded={false} ...>
+                          <Primitive.button.Slot type="button" id="radix-_R_3..." aria-haspopup="menu" ...>
+                            <Primitive.button.SlotClone type="button" id="radix-_R_3..." aria-haspopup="menu" ...>
+                              <button
+                                className="flex items-center gap-1.5 rounded-md hover:bg-muted transition-colors h-7 px-1"
+                                disabled={false}
+                                type="button"
++                               id="radix-_R_3ddatmlb_"
+-                               id="radix-_R_dlmatmlb_"
+                                aria-haspopup="menu"
+                                aria-expanded={false}
+                                aria-controls={undefined}
+                                data-state="closed"
+                                data-disabled={undefined}
+                                data-slot="dropdown-menu-trigger"
+                                onPointerDown={function handleEvent}
+                                onKeyDown={function handleEvent}
+                                ref={function}
+                              >
+          ...
+
+[log] [HMR] connected
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 1681ms
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[error] A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:
+
+- A server/client branch `if (typeof window !== 'undefined')`.
+- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.
+- Date formatting in a user's locale which doesn't match the server.
+- External changing data without sending a snapshot of it along with the HTML.
+- Invalid HTML tag nesting.
+
+It can also happen if the client has a browser extension installed which messes with the HTML before React loaded.
+
+%s%s https://react.dev/link/hydration-mismatch 
+
+  ...
+    <div className="ml-auto fl...">
+      <Badge>
+      <button>
+      ...
+        <MenuProvider scope={{Menu:[...], ...}} onClose={function Menu.useCallback} isUsingKeyboardRef={{current:false}} ...>
+          <DropdownMenuTrigger asChild={true}>
+            <DropdownMenuTrigger data-slot="dropdown-m..." asChild={true}>
+              <MenuAnchor asChild={true} __scopeMenu={{Menu:[...], ...}}>
+                <PopperAnchor __scopePopper={{Menu:[...], ...}} asChild={true} ref={null}>
+                  <Primitive.div asChild={true} ref={function}>
+                    <Primitive.div.Slot ref={function}>
+                      <Primitive.div.SlotClone ref={function}>
+                        <Primitive.button type="button" id="radix-_R_u..." aria-haspopup="menu" aria-expanded={false} ...>
+                          <Primitive.button.Slot type="button" id="radix-_R_u..." aria-haspopup="menu" ...>
+                            <Primitive.button.SlotClone type="button" id="radix-_R_u..." aria-haspopup="menu" ...>
+                              <Button variant="ghost" size="icon" className="relative h..." aria-label="Notifications" ...>
+                                <button
+                                  data-slot="dropdown-menu-trigger"
+                                  className={"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded..."}
+                                  aria-label="Notifications"
+                                  type="button"
++                                 id="radix-_R_utatmlb_"
+-                                 id="radix-_R_3rmatmlb_"
+                                  aria-haspopup="menu"
+                                  aria-expanded={false}
+                                  aria-controls={undefined}
+                                  data-state="closed"
+                                  data-disabled={undefined}
+                                  disabled={false}
+                                  onPointerDown={function handleEvent}
+                                  onKeyDown={function handleEvent}
+                                  ref={function}
+                                >
+          ...
+      <ThemeToggle>
+      ...
+        <MenuProvider scope={{Menu:[...], ...}} onClose={function Menu.useCallback} isUsingKeyboardRef={{current:false}} ...>
+          <DropdownMenuTrigger asChild={true}>
+            <DropdownMenuTrigger data-slot="dropdown-m..." asChild={true}>
+              <MenuAnchor asChild={true} __scopeMenu={{Menu:[...], ...}}>
+                <PopperAnchor __scopePopper={{Menu:[...], ...}} asChild={true} ref={null}>
+                  <Primitive.div asChild={true} ref={function}>
+                    <Primitive.div.Slot ref={function}>
+                      <Primitive.div.SlotClone ref={function}>
+                        <Primitive.button type="button" id="radix-_R_1..." aria-haspopup="menu" aria-expanded={false} ...>
+                          <Primitive.button.Slot type="button" id="radix-_R_1..." aria-haspopup="menu" ...>
+                            <Primitive.button.SlotClone type="button" id="radix-_R_1..." aria-haspopup="menu" ...>
+                              <button
+                                className="flex items-center gap-1.5 rounded-md border bg-card px-2 py-1 text-[11px] f..."
+                                disabled={false}
+                                type="button"
++                               id="radix-_R_1etatmlb_"
+-                               id="radix-_R_5rmatmlb_"
+                                aria-haspopup="menu"
+                                aria-expanded={false}
+                                aria-controls={undefined}
+                                data-state="closed"
+                                data-disabled={undefined}
+                                data-slot="dropdown-menu-trigger"
+                                onPointerDown={function handleEvent}
+                                onKeyDown={function handleEvent}
+                                ref={function}
+                              >
+          ...
+      ...
+        <MenuProvider scope={{Menu:[...], ...}} onClose={function Menu.useCallback} isUsingKeyboardRef={{current:false}} ...>
+          <DropdownMenuTrigger asChild={true}>
+            <DropdownMenuTrigger data-slot="dropdown-m..." asChild={true}>
+              <MenuAnchor asChild={true} __scopeMenu={{Menu:[...], ...}}>
+                <PopperAnchor __scopePopper={{Menu:[...], ...}} asChild={true} ref={null}>
+                  <Primitive.div asChild={true} ref={function}>
+                    <Primitive.div.Slot ref={function}>
+                      <Primitive.div.SlotClone ref={function}>
+                        <Primitive.button type="button" id="radix-_R_1..." aria-haspopup="menu" aria-expanded={false} ...>
+                          <Primitive.button.Slot type="button" id="radix-_R_1..." aria-haspopup="menu" ...>
+                            <Primitive.button.SlotClone type="button" id="radix-_R_1..." aria-haspopup="menu" ...>
+                              <button
+                                className="flex items-center gap-1.5 rounded-md hover:bg-muted transition-colors h-7 px-1"
+                                disabled={false}
+                                type="button"
++                               id="radix-_R_1mtatmlb_"
+-                               id="radix-_R_6rmatmlb_"
+                                aria-haspopup="menu"
+                                aria-expanded={false}
+                                aria-controls={undefined}
+                                data-state="closed"
+                                data-disabled={undefined}
+                                data-slot="dropdown-menu-trigger"
+                                onPointerDown={function handleEvent}
+                                onKeyDown={function handleEvent}
+                                ref={function}
+                              >
+          ...
+
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 164ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 203ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 383ms
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[error] A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:
+
+- A server/client branch `if (typeof window !== 'undefined')`.
+- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.
+- Date formatting in a user's locale which doesn't match the server.
+- External changing data without sending a snapshot of it along with the HTML.
+- Invalid HTML tag nesting.
+
+It can also happen if the client has a browser extension installed which messes with the HTML before React loaded.
+
+%s%s https://react.dev/link/hydration-mismatch 
+
+  ...
+    <div className="ml-auto fl...">
+      <Badge>
+      <button>
+      ...
+        <MenuProvider scope={{Menu:[...], ...}} onClose={function Menu.useCallback} isUsingKeyboardRef={{current:false}} ...>
+          <DropdownMenuTrigger asChild={true}>
+            <DropdownMenuTrigger data-slot="dropdown-m..." asChild={true}>
+              <MenuAnchor asChild={true} __scopeMenu={{Menu:[...], ...}}>
+                <PopperAnchor __scopePopper={{Menu:[...], ...}} asChild={true} ref={null}>
+                  <Primitive.div asChild={true} ref={function}>
+                    <Primitive.div.Slot ref={function}>
+                      <Primitive.div.SlotClone ref={function}>
+                        <Primitive.button type="button" id="radix-_R_1..." aria-haspopup="menu" aria-expanded={false} ...>
+                          <Primitive.button.Slot type="button" id="radix-_R_1..." aria-haspopup="menu" ...>
+                            <Primitive.button.SlotClone type="button" id="radix-_R_1..." aria-haspopup="menu" ...>
+                              <Button variant="ghost" size="icon" className="relative h..." aria-label="Notifications" ...>
+                                <button
+                                  data-slot="dropdown-menu-trigger"
+                                  className={"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded..."}
+                                  aria-label="Notifications"
+                                  type="button"
++                                 id="radix-_R_1tdatmlb_"
+-                                 id="radix-_R_7lmatmlb_"
+                                  aria-haspopup="menu"
+                                  aria-expanded={false}
+                                  aria-controls={undefined}
+                                  data-state="closed"
+                                  data-disabled={undefined}
+                                  disabled={false}
+                                  onPointerDown={function handleEvent}
+                                  onKeyDown={function handleEvent}
+                                  ref={function}
+                                >
+          ...
+      <ThemeToggle>
+      ...
+        <MenuProvider scope={{Menu:[...], ...}} onClose={function Menu.useCallback} isUsingKeyboardRef={{current:false}} ...>
+          <DropdownMenuTrigger asChild={true}>
+            <DropdownMenuTrigger data-slot="dropdown-m..." asChild={true}>
+              <MenuAnchor asChild={true} __scopeMenu={{Menu:[...], ...}}>
+                <PopperAnchor __scopePopper={{Menu:[...], ...}} asChild={true} ref={null}>
+                  <Primitive.div asChild={true} ref={function}>
+                    <Primitive.div.Slot ref={function}>
+                      <Primitive.div.SlotClone ref={function}>
+                        <Primitive.button type="button" id="radix-_R_2..." aria-haspopup="menu" aria-expanded={false} ...>
+                          <Primitive.button.Slot type="button" id="radix-_R_2..." aria-haspopup="menu" ...>
+                            <Primitive.button.SlotClone type="button" id="radix-_R_2..." aria-haspopup="menu" ...>
+                              <button
+                                className="flex items-center gap-1.5 rounded-md border bg-card px-2 py-1 text-[11px] f..."
+                                disabled={false}
+                                type="button"
++                               id="radix-_R_2tdatmlb_"
+-                               id="radix-_R_blmatmlb_"
+                                aria-haspopup="menu"
+                                aria-expanded={false}
+                                aria-controls={undefined}
+                                data-state="closed"
+                                data-disabled={undefined}
+                                data-slot="dropdown-menu-trigger"
+                                onPointerDown={function handleEvent}
+                                onKeyDown={function handleEvent}
+                                ref={function}
+                              >
+          ...
+      ...
+        <MenuProvider scope={{Menu:[...], ...}} onClose={function Menu.useCallback} isUsingKeyboardRef={{current:false}} ...>
+          <DropdownMenuTrigger asChild={true}>
+            <DropdownMenuTrigger data-slot="dropdown-m..." asChild={true}>
+              <MenuAnchor asChild={true} __scopeMenu={{Menu:[...], ...}}>
+                <PopperAnchor __scopePopper={{Menu:[...], ...}} asChild={true} ref={null}>
+                  <Primitive.div asChild={true} ref={function}>
+                    <Primitive.div.Slot ref={function}>
+                      <Primitive.div.SlotClone ref={function}>
+                        <Primitive.button type="button" id="radix-_R_3..." aria-haspopup="menu" aria-expanded={false} ...>
+                          <Primitive.button.Slot type="button" id="radix-_R_3..." aria-haspopup="menu" ...>
+                            <Primitive.button.SlotClone type="button" id="radix-_R_3..." aria-haspopup="menu" ...>
+                              <button
+                                className="flex items-center gap-1.5 rounded-md hover:bg-muted transition-colors h-7 px-1"
+                                disabled={false}
+                                type="button"
++                               id="radix-_R_3ddatmlb_"
+-                               id="radix-_R_dlmatmlb_"
+                                aria-haspopup="menu"
+                                aria-expanded={false}
+                                aria-controls={undefined}
+                                data-state="closed"
+                                data-disabled={undefined}
+                                data-slot="dropdown-menu-trigger"
+                                onPointerDown={function handleEvent}
+                                onKeyDown={function handleEvent}
+                                ref={function}
+                              >
+          ...
+
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 221ms
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[error] A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:
+
+- A server/client branch `if (typeof window !== 'undefined')`.
+- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.
+- Date formatting in a user's locale which doesn't match the server.
+- External changing data without sending a snapshot of it along with the HTML.
+- Invalid HTML tag nesting.
+
+It can also happen if the client has a browser extension installed which messes with the HTML before React loaded.
+
+%s%s https://react.dev/link/hydration-mismatch 
+
+  ...
+    <div className="ml-auto fl...">
+      <Badge>
+      <button>
+      ...
+        <MenuProvider scope={{Menu:[...], ...}} onClose={function Menu.useCallback} isUsingKeyboardRef={{current:false}} ...>
+          <DropdownMenuTrigger asChild={true}>
+            <DropdownMenuTrigger data-slot="dropdown-m..." asChild={true}>
+              <MenuAnchor asChild={true} __scopeMenu={{Menu:[...], ...}}>
+                <PopperAnchor __scopePopper={{Menu:[...], ...}} asChild={true} ref={null}>
+                  <Primitive.div asChild={true} ref={function}>
+                    <Primitive.div.Slot ref={function}>
+                      <Primitive.div.SlotClone ref={function}>
+                        <Primitive.button type="button" id="radix-_R_1..." aria-haspopup="menu" aria-expanded={false} ...>
+                          <Primitive.button.Slot type="button" id="radix-_R_1..." aria-haspopup="menu" ...>
+                            <Primitive.button.SlotClone type="button" id="radix-_R_1..." aria-haspopup="menu" ...>
+                              <Button variant="ghost" size="icon" className="relative h..." aria-label="Notifications" ...>
+                                <button
+                                  data-slot="dropdown-menu-trigger"
+                                  className={"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded..."}
+                                  aria-label="Notifications"
+                                  type="button"
++                                 id="radix-_R_1tdatmlb_"
+-                                 id="radix-_R_7lmatmlb_"
+                                  aria-haspopup="menu"
+                                  aria-expanded={false}
+                                  aria-controls={undefined}
+                                  data-state="closed"
+                                  data-disabled={undefined}
+                                  disabled={false}
+                                  onPointerDown={function handleEvent}
+                                  onKeyDown={function handleEvent}
+                                  ref={function}
+                                >
+          ...
+      <ThemeToggle>
+      ...
+        <MenuProvider scope={{Menu:[...], ...}} onClose={function Menu.useCallback} isUsingKeyboardRef={{current:false}} ...>
+          <DropdownMenuTrigger asChild={true}>
+            <DropdownMenuTrigger data-slot="dropdown-m..." asChild={true}>
+              <MenuAnchor asChild={true} __scopeMenu={{Menu:[...], ...}}>
+                <PopperAnchor __scopePopper={{Menu:[...], ...}} asChild={true} ref={null}>
+                  <Primitive.div asChild={true} ref={function}>
+                    <Primitive.div.Slot ref={function}>
+                      <Primitive.div.SlotClone ref={function}>
+                        <Primitive.button type="button" id="radix-_R_2..." aria-haspopup="menu" aria-expanded={false} ...>
+                          <Primitive.button.Slot type="button" id="radix-_R_2..." aria-haspopup="menu" ...>
+                            <Primitive.button.SlotClone type="button" id="radix-_R_2..." aria-haspopup="menu" ...>
+                              <button
+                                className="flex items-center gap-1.5 rounded-md border bg-card px-2 py-1 text-[11px] f..."
+                                disabled={false}
+                                type="button"
++                               id="radix-_R_2tdatmlb_"
+-                               id="radix-_R_blmatmlb_"
+                                aria-haspopup="menu"
+                                aria-expanded={false}
+                                aria-controls={undefined}
+                                data-state="closed"
+                                data-disabled={undefined}
+                                data-slot="dropdown-menu-trigger"
+                                onPointerDown={function handleEvent}
+                                onKeyDown={function handleEvent}
+                                ref={function}
+                              >
+          ...
+      ...
+        <MenuProvider scope={{Menu:[...], ...}} onClose={function Menu.useCallback} isUsingKeyboardRef={{current:false}} ...>
+          <DropdownMenuTrigger asChild={true}>
+            <DropdownMenuTrigger data-slot="dropdown-m..." asChild={true}>
+              <MenuAnchor asChild={true} __scopeMenu={{Menu:[...], ...}}>
+                <PopperAnchor __scopePopper={{Menu:[...], ...}} asChild={true} ref={null}>
+                  <Primitive.div asChild={true} ref={function}>
+                    <Primitive.div.Slot ref={function}>
+                      <Primitive.div.SlotClone ref={function}>
+                        <Primitive.button type="button" id="radix-_R_3..." aria-haspopup="menu" aria-expanded={false} ...>
+                          <Primitive.button.Slot type="button" id="radix-_R_3..." aria-haspopup="menu" ...>
+                            <Primitive.button.SlotClone type="button" id="radix-_R_3..." aria-haspopup="menu" ...>
+                              <button
+                                className="flex items-center gap-1.5 rounded-md hover:bg-muted transition-colors h-7 px-1"
+                                disabled={false}
+                                type="button"
++                               id="radix-_R_3ddatmlb_"
+-                               id="radix-_R_dlmatmlb_"
+                                aria-haspopup="menu"
+                                aria-expanded={false}
+                                aria-controls={undefined}
+                                data-state="closed"
+                                data-disabled={undefined}
+                                data-slot="dropdown-menu-trigger"
+                                onPointerDown={function handleEvent}
+                                onKeyDown={function handleEvent}
+                                ref={function}
+                              >
+          ...
+
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 159ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 600ms
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 515ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 166ms
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [HMR] connected
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[error] A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:
+
+- A server/client branch `if (typeof window !== 'undefined')`.
+- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.
+- Date formatting in a user's locale which doesn't match the server.
+- External changing data without sending a snapshot of it along with the HTML.
+- Invalid HTML tag nesting.
+
+It can also happen if the client has a browser extension installed which messes with the HTML before React loaded.
+
+%s%s https://react.dev/link/hydration-mismatch 
+
+  ...
+    <div className="ml-auto fl...">
+      <Badge>
+      <button>
+      ...
+        <MenuProvider scope={{Menu:[...], ...}} onClose={function Menu.useCallback} isUsingKeyboardRef={{current:false}} ...>
+          <DropdownMenuTrigger asChild={true}>
+            <DropdownMenuTrigger data-slot="dropdown-m..." asChild={true}>
+              <MenuAnchor asChild={true} __scopeMenu={{Menu:[...], ...}}>
+                <PopperAnchor __scopePopper={{Menu:[...], ...}} asChild={true} ref={null}>
+                  <Primitive.div asChild={true} ref={function}>
+                    <Primitive.div.Slot ref={function}>
+                      <Primitive.div.SlotClone ref={function}>
+                        <Primitive.button type="button" id="radix-_R_u..." aria-haspopup="menu" aria-expanded={false} ...>
+                          <Primitive.button.Slot type="button" id="radix-_R_u..." aria-haspopup="menu" ...>
+                            <Primitive.button.SlotClone type="button" id="radix-_R_u..." aria-haspopup="menu" ...>
+                              <Button variant="ghost" size="icon" className="relative h..." aria-label="Notifications" ...>
+                                <button
+                                  data-slot="dropdown-menu-trigger"
+                                  className={"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded..."}
+                                  aria-label="Notifications"
+                                  type="button"
++                                 id="radix-_R_upatmlb_"
+-                                 id="radix-_R_3r6atmlb_"
+                                  aria-haspopup="menu"
+                                  aria-expanded={false}
+                                  aria-controls={undefined}
+                                  data-state="closed"
+                                  data-disabled={undefined}
+                                  disabled={false}
+                                  onPointerDown={function handleEvent}
+                                  onKeyDown={function handleEvent}
+                                  ref={function}
+                                >
+          ...
+      <ThemeToggle>
+      ...
+        <MenuProvider scope={{Menu:[...], ...}} onClose={function Menu.useCallback} isUsingKeyboardRef={{current:false}} ...>
+          <DropdownMenuTrigger asChild={true}>
+            <DropdownMenuTrigger data-slot="dropdown-m..." asChild={true}>
+              <MenuAnchor asChild={true} __scopeMenu={{Menu:[...], ...}}>
+                <PopperAnchor __scopePopper={{Menu:[...], ...}} asChild={true} ref={null}>
+                  <Primitive.div asChild={true} ref={function}>
+                    <Primitive.div.Slot ref={function}>
+                      <Primitive.div.SlotClone ref={function}>
+                        <Primitive.button type="button" id="radix-_R_1..." aria-haspopup="menu" aria-expanded={false} ...>
+                          <Primitive.button.Slot type="button" id="radix-_R_1..." aria-haspopup="menu" ...>
+                            <Primitive.button.SlotClone type="button" id="radix-_R_1..." aria-haspopup="menu" ...>
+                              <button
+                                className="flex items-center gap-1.5 rounded-md border bg-card px-2 py-1 text-[11px] f..."
+                                disabled={false}
+                                type="button"
++                               id="radix-_R_1epatmlb_"
+-                               id="radix-_R_5r6atmlb_"
+                                aria-haspopup="menu"
+                                aria-expanded={false}
+                                aria-controls={undefined}
+                                data-state="closed"
+                                data-disabled={undefined}
+                                data-slot="dropdown-menu-trigger"
+                                onPointerDown={function handleEvent}
+                                onKeyDown={function handleEvent}
+                                ref={function}
+                              >
+          ...
+      ...
+        <MenuProvider scope={{Menu:[...], ...}} onClose={function Menu.useCallback} isUsingKeyboardRef={{current:false}} ...>
+          <DropdownMenuTrigger asChild={true}>
+            <DropdownMenuTrigger data-slot="dropdown-m..." asChild={true}>
+              <MenuAnchor asChild={true} __scopeMenu={{Menu:[...], ...}}>
+                <PopperAnchor __scopePopper={{Menu:[...], ...}} asChild={true} ref={null}>
+                  <Primitive.div asChild={true} ref={function}>
+                    <Primitive.div.Slot ref={function}>
+                      <Primitive.div.SlotClone ref={function}>
+                        <Primitive.button type="button" id="radix-_R_1..." aria-haspopup="menu" aria-expanded={false} ...>
+                          <Primitive.button.Slot type="button" id="radix-_R_1..." aria-haspopup="menu" ...>
+                            <Primitive.button.SlotClone type="button" id="radix-_R_1..." aria-haspopup="menu" ...>
+                              <button
+                                className="flex items-center gap-1.5 rounded-md hover:bg-muted transition-colors h-7 px-1"
+                                disabled={false}
+                                type="button"
++                               id="radix-_R_1mpatmlb_"
+-                               id="radix-_R_6r6atmlb_"
+                                aria-haspopup="menu"
+                                aria-expanded={false}
+                                aria-controls={undefined}
+                                data-state="closed"
+                                data-disabled={undefined}
+                                data-slot="dropdown-menu-trigger"
+                                onPointerDown={function handleEvent}
+                                onKeyDown={function handleEvent}
+                                ref={function}
+                              >
+          ...
+
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 566ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 601ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 147ms
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 178ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 168ms
+[log] [HMR] connected
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[error] A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:
+
+- A server/client branch `if (typeof window !== 'undefined')`.
+- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.
+- Date formatting in a user's locale which doesn't match the server.
+- External changing data without sending a snapshot of it along with the HTML.
+- Invalid HTML tag nesting.
+
+It can also happen if the client has a browser extension installed which messes with the HTML before React loaded.
+
+%s%s https://react.dev/link/hydration-mismatch 
+
+  ...
+    <div className="ml-auto fl...">
+      <Badge>
+      <button>
+      ...
+        <MenuProvider scope={{Menu:[...], ...}} onClose={function Menu.useCallback} isUsingKeyboardRef={{current:false}} ...>
+          <DropdownMenuTrigger asChild={true}>
+            <DropdownMenuTrigger data-slot="dropdown-m..." asChild={true}>
+              <MenuAnchor asChild={true} __scopeMenu={{Menu:[...], ...}}>
+                <PopperAnchor __scopePopper={{Menu:[...], ...}} asChild={true} ref={null}>
+                  <Primitive.div asChild={true} ref={function}>
+                    <Primitive.div.Slot ref={function}>
+                      <Primitive.div.SlotClone ref={function}>
+                        <Primitive.button type="button" id="radix-_R_u..." aria-haspopup="menu" aria-expanded={false} ...>
+                          <Primitive.button.Slot type="button" id="radix-_R_u..." aria-haspopup="menu" ...>
+                            <Primitive.button.SlotClone type="button" id="radix-_R_u..." aria-haspopup="menu" ...>
+                              <Button variant="ghost" size="icon" className="relative h..." aria-label="Notifications" ...>
+                                <button
+                                  data-slot="dropdown-menu-trigger"
+                                  className={"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded..."}
+                                  aria-label="Notifications"
+                                  type="button"
++                                 id="radix-_R_upatmlb_"
+-                                 id="radix-_R_3r6atmlb_"
+                                  aria-haspopup="menu"
+                                  aria-expanded={false}
+                                  aria-controls={undefined}
+                                  data-state="closed"
+                                  data-disabled={undefined}
+                                  disabled={false}
+                                  onPointerDown={function handleEvent}
+                                  onKeyDown={function handleEvent}
+                                  ref={function}
+                                >
+          ...
+      <ThemeToggle>
+      ...
+        <MenuProvider scope={{Menu:[...], ...}} onClose={function Menu.useCallback} isUsingKeyboardRef={{current:false}} ...>
+          <DropdownMenuTrigger asChild={true}>
+            <DropdownMenuTrigger data-slot="dropdown-m..." asChild={true}>
+              <MenuAnchor asChild={true} __scopeMenu={{Menu:[...], ...}}>
+                <PopperAnchor __scopePopper={{Menu:[...], ...}} asChild={true} ref={null}>
+                  <Primitive.div asChild={true} ref={function}>
+                    <Primitive.div.Slot ref={function}>
+                      <Primitive.div.SlotClone ref={function}>
+                        <Primitive.button type="button" id="radix-_R_1..." aria-haspopup="menu" aria-expanded={false} ...>
+                          <Primitive.button.Slot type="button" id="radix-_R_1..." aria-haspopup="menu" ...>
+                            <Primitive.button.SlotClone type="button" id="radix-_R_1..." aria-haspopup="menu" ...>
+                              <button
+                                className="flex items-center gap-1.5 rounded-md border bg-card px-2 py-1 text-[11px] f..."
+                                disabled={false}
+                                type="button"
++                               id="radix-_R_1epatmlb_"
+-                               id="radix-_R_5r6atmlb_"
+                                aria-haspopup="menu"
+                                aria-expanded={false}
+                                aria-controls={undefined}
+                                data-state="closed"
+                                data-disabled={undefined}
+                                data-slot="dropdown-menu-trigger"
+                                onPointerDown={function handleEvent}
+                                onKeyDown={function handleEvent}
+                                ref={function}
+                              >
+          ...
+      ...
+        <MenuProvider scope={{Menu:[...], ...}} onClose={function Menu.useCallback} isUsingKeyboardRef={{current:false}} ...>
+          <DropdownMenuTrigger asChild={true}>
+            <DropdownMenuTrigger data-slot="dropdown-m..." asChild={true}>
+              <MenuAnchor asChild={true} __scopeMenu={{Menu:[...], ...}}>
+                <PopperAnchor __scopePopper={{Menu:[...], ...}} asChild={true} ref={null}>
+                  <Primitive.div asChild={true} ref={function}>
+                    <Primitive.div.Slot ref={function}>
+                      <Primitive.div.SlotClone ref={function}>
+                        <Primitive.button type="button" id="radix-_R_1..." aria-haspopup="menu" aria-expanded={false} ...>
+                          <Primitive.button.Slot type="button" id="radix-_R_1..." aria-haspopup="menu" ...>
+                            <Primitive.button.SlotClone type="button" id="radix-_R_1..." aria-haspopup="menu" ...>
+                              <button
+                                className="flex items-center gap-1.5 rounded-md hover:bg-muted transition-colors h-7 px-1"
+                                disabled={false}
+                                type="button"
++                               id="radix-_R_1mpatmlb_"
+-                               id="radix-_R_6r6atmlb_"
+                                aria-haspopup="menu"
+                                aria-expanded={false}
+                                aria-controls={undefined}
+                                data-state="closed"
+                                data-disabled={undefined}
+                                data-slot="dropdown-menu-trigger"
+                                onPointerDown={function handleEvent}
+                                onKeyDown={function handleEvent}
+                                ref={function}
+                              >
+          ...
+
+[log] [Fast Refresh] done in 859ms
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 582ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 284ms
+[log] [HMR] connected
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 866ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 608ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 222ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 213ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 363ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 210ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 162ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 441ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 153ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 267ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 307ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 176ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 212ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 549ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 243ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 128ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 437ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 183ms
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[error] A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:
+
+- A server/client branch `if (typeof window !== 'undefined')`.
+- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.
+- Date formatting in a user's locale which doesn't match the server.
+- External changing data without sending a snapshot of it along with the HTML.
+- Invalid HTML tag nesting.
+
+It can also happen if the client has a browser extension installed which messes with the HTML before React loaded.
+
+%s%s https://react.dev/link/hydration-mismatch 
+
+  ...
+    <div className="ml-auto fl...">
+      <Badge>
+      <button>
+      ...
+        <MenuProvider scope={{Menu:[...], ...}} onClose={function Menu.useCallback} isUsingKeyboardRef={{current:false}} ...>
+          <DropdownMenuTrigger asChild={true}>
+            <DropdownMenuTrigger data-slot="dropdown-m..." asChild={true}>
+              <MenuAnchor asChild={true} __scopeMenu={{Menu:[...], ...}}>
+                <PopperAnchor __scopePopper={{Menu:[...], ...}} asChild={true} ref={null}>
+                  <Primitive.div asChild={true} ref={function}>
+                    <Primitive.div.Slot ref={function}>
+                      <Primitive.div.SlotClone ref={function}>
+                        <Primitive.button type="button" id="radix-_R_1..." aria-haspopup="menu" aria-expanded={false} ...>
+                          <Primitive.button.Slot type="button" id="radix-_R_1..." aria-haspopup="menu" ...>
+                            <Primitive.button.SlotClone type="button" id="radix-_R_1..." aria-haspopup="menu" ...>
+                              <Button variant="ghost" size="icon" className="relative h..." aria-label="Notifications" ...>
+                                <button
+                                  data-slot="dropdown-menu-trigger"
+                                  className={"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded..."}
+                                  aria-label="Notifications"
+                                  type="button"
++                                 id="radix-_R_1tdatmlb_"
+-                                 id="radix-_R_7lmatmlb_"
+                                  aria-haspopup="menu"
+                                  aria-expanded={false}
+                                  aria-controls={undefined}
+                                  data-state="closed"
+                                  data-disabled={undefined}
+                                  disabled={false}
+                                  onPointerDown={function handleEvent}
+                                  onKeyDown={function handleEvent}
+                                  ref={function}
+                                >
+          ...
+      <ThemeToggle>
+      ...
+        <MenuProvider scope={{Menu:[...], ...}} onClose={function Menu.useCallback} isUsingKeyboardRef={{current:false}} ...>
+          <DropdownMenuTrigger asChild={true}>
+            <DropdownMenuTrigger data-slot="dropdown-m..." asChild={true}>
+              <MenuAnchor asChild={true} __scopeMenu={{Menu:[...], ...}}>
+                <PopperAnchor __scopePopper={{Menu:[...], ...}} asChild={true} ref={null}>
+                  <Primitive.div asChild={true} ref={function}>
+                    <Primitive.div.Slot ref={function}>
+                      <Primitive.div.SlotClone ref={function}>
+                        <Primitive.button type="button" id="radix-_R_2..." aria-haspopup="menu" aria-expanded={false} ...>
+                          <Primitive.button.Slot type="button" id="radix-_R_2..." aria-haspopup="menu" ...>
+                            <Primitive.button.SlotClone type="button" id="radix-_R_2..." aria-haspopup="menu" ...>
+                              <button
+                                className="flex items-center gap-1.5 rounded-md border bg-card px-2 py-1 text-[11px] f..."
+                                disabled={false}
+                                type="button"
++                               id="radix-_R_2tdatmlb_"
+-                               id="radix-_R_blmatmlb_"
+                                aria-haspopup="menu"
+                                aria-expanded={false}
+                                aria-controls={undefined}
+                                data-state="closed"
+                                data-disabled={undefined}
+                                data-slot="dropdown-menu-trigger"
+                                onPointerDown={function handleEvent}
+                                onKeyDown={function handleEvent}
+                                ref={function}
+                              >
+          ...
+      ...
+        <MenuProvider scope={{Menu:[...], ...}} onClose={function Menu.useCallback} isUsingKeyboardRef={{current:false}} ...>
+          <DropdownMenuTrigger asChild={true}>
+            <DropdownMenuTrigger data-slot="dropdown-m..." asChild={true}>
+              <MenuAnchor asChild={true} __scopeMenu={{Menu:[...], ...}}>
+                <PopperAnchor __scopePopper={{Menu:[...], ...}} asChild={true} ref={null}>
+                  <Primitive.div asChild={true} ref={function}>
+                    <Primitive.div.Slot ref={function}>
+                      <Primitive.div.SlotClone ref={function}>
+                        <Primitive.button type="button" id="radix-_R_3..." aria-haspopup="menu" aria-expanded={false} ...>
+                          <Primitive.button.Slot type="button" id="radix-_R_3..." aria-haspopup="menu" ...>
+                            <Primitive.button.SlotClone type="button" id="radix-_R_3..." aria-haspopup="menu" ...>
+                              <button
+                                className="flex items-center gap-1.5 rounded-md hover:bg-muted transition-colors h-7 px-1"
+                                disabled={false}
+                                type="button"
++                               id="radix-_R_3ddatmlb_"
+-                               id="radix-_R_dlmatmlb_"
+                                aria-haspopup="menu"
+                                aria-expanded={false}
+                                aria-controls={undefined}
+                                data-state="closed"
+                                data-disabled={undefined}
+                                data-slot="dropdown-menu-trigger"
+                                onPointerDown={function handleEvent}
+                                onKeyDown={function handleEvent}
+                                ref={function}
+                              >
+          ...
+
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 131ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 176ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 186ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 170ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 259ms
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 514ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 121ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 195ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 169ms
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 475ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 225ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 166ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 156ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 183ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 186ms
+[log] [HMR] connected
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 730ms
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[error] A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:
+
+- A server/client branch `if (typeof window !== 'undefined')`.
+- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.
+- Date formatting in a user's locale which doesn't match the server.
+- External changing data without sending a snapshot of it along with the HTML.
+- Invalid HTML tag nesting.
+
+It can also happen if the client has a browser extension installed which messes with the HTML before React loaded.
+
+%s%s https://react.dev/link/hydration-mismatch 
+
+  ...
+    <div className="ml-auto fl...">
+      <Badge>
+      <button>
+      ...
+        <MenuProvider scope={{Menu:[...], ...}} onClose={function Menu.useCallback} isUsingKeyboardRef={{current:false}} ...>
+          <DropdownMenuTrigger asChild={true}>
+            <DropdownMenuTrigger data-slot="dropdown-m..." asChild={true}>
+              <MenuAnchor asChild={true} __scopeMenu={{Menu:[...], ...}}>
+                <PopperAnchor __scopePopper={{Menu:[...], ...}} asChild={true} ref={null}>
+                  <Primitive.div asChild={true} ref={function}>
+                    <Primitive.div.Slot ref={function}>
+                      <Primitive.div.SlotClone ref={function}>
+                        <Primitive.button type="button" id="radix-_R_1..." aria-haspopup="menu" aria-expanded={false} ...>
+                          <Primitive.button.Slot type="button" id="radix-_R_1..." aria-haspopup="menu" ...>
+                            <Primitive.button.SlotClone type="button" id="radix-_R_1..." aria-haspopup="menu" ...>
+                              <Button variant="ghost" size="icon" className="relative h..." aria-label="Notifications" ...>
+                                <button
+                                  data-slot="dropdown-menu-trigger"
+                                  className={"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded..."}
+                                  aria-label="Notifications"
+                                  type="button"
++                                 id="radix-_R_1tdatmlb_"
+-                                 id="radix-_R_7lmatmlb_"
+                                  aria-haspopup="menu"
+                                  aria-expanded={false}
+                                  aria-controls={undefined}
+                                  data-state="closed"
+                                  data-disabled={undefined}
+                                  disabled={false}
+                                  onPointerDown={function handleEvent}
+                                  onKeyDown={function handleEvent}
+                                  ref={function}
+                                >
+          ...
+      <ThemeToggle>
+      ...
+        <MenuProvider scope={{Menu:[...], ...}} onClose={function Menu.useCallback} isUsingKeyboardRef={{current:false}} ...>
+          <DropdownMenuTrigger asChild={true}>
+            <DropdownMenuTrigger data-slot="dropdown-m..." asChild={true}>
+              <MenuAnchor asChild={true} __scopeMenu={{Menu:[...], ...}}>
+                <PopperAnchor __scopePopper={{Menu:[...], ...}} asChild={true} ref={null}>
+                  <Primitive.div asChild={true} ref={function}>
+                    <Primitive.div.Slot ref={function}>
+                      <Primitive.div.SlotClone ref={function}>
+                        <Primitive.button type="button" id="radix-_R_2..." aria-haspopup="menu" aria-expanded={false} ...>
+                          <Primitive.button.Slot type="button" id="radix-_R_2..." aria-haspopup="menu" ...>
+                            <Primitive.button.SlotClone type="button" id="radix-_R_2..." aria-haspopup="menu" ...>
+                              <button
+                                className="flex items-center gap-1.5 rounded-md border bg-card px-2 py-1 text-[11px] f..."
+                                disabled={false}
+                                type="button"
++                               id="radix-_R_2tdatmlb_"
+-                               id="radix-_R_blmatmlb_"
+                                aria-haspopup="menu"
+                                aria-expanded={false}
+                                aria-controls={undefined}
+                                data-state="closed"
+                                data-disabled={undefined}
+                                data-slot="dropdown-menu-trigger"
+                                onPointerDown={function handleEvent}
+                                onKeyDown={function handleEvent}
+                                ref={function}
+                              >
+          ...
+      ...
+        <MenuProvider scope={{Menu:[...], ...}} onClose={function Menu.useCallback} isUsingKeyboardRef={{current:false}} ...>
+          <DropdownMenuTrigger asChild={true}>
+            <DropdownMenuTrigger data-slot="dropdown-m..." asChild={true}>
+              <MenuAnchor asChild={true} __scopeMenu={{Menu:[...], ...}}>
+                <PopperAnchor __scopePopper={{Menu:[...], ...}} asChild={true} ref={null}>
+                  <Primitive.div asChild={true} ref={function}>
+                    <Primitive.div.Slot ref={function}>
+                      <Primitive.div.SlotClone ref={function}>
+                        <Primitive.button type="button" id="radix-_R_3..." aria-haspopup="menu" aria-expanded={false} ...>
+                          <Primitive.button.Slot type="button" id="radix-_R_3..." aria-haspopup="menu" ...>
+                            <Primitive.button.SlotClone type="button" id="radix-_R_3..." aria-haspopup="menu" ...>
+                              <button
+                                className="flex items-center gap-1.5 rounded-md hover:bg-muted transition-colors h-7 px-1"
+                                disabled={false}
+                                type="button"
++                               id="radix-_R_3ddatmlb_"
+-                               id="radix-_R_dlmatmlb_"
+                                aria-haspopup="menu"
+                                aria-expanded={false}
+                                aria-controls={undefined}
+                                data-state="closed"
+                                data-disabled={undefined}
+                                data-slot="dropdown-menu-trigger"
+                                onPointerDown={function handleEvent}
+                                onKeyDown={function handleEvent}
+                                ref={function}
+                              >
+          ...
+
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 165ms
+[log] [Fast Refresh] rebuilding
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expected a semicolon
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expression expected
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expected a semicolon
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expression expected
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expected a semicolon
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expression expected
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expected a semicolon
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expression expected
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expected a semicolon
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expression expected
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expected a semicolon
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expression expected
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[clear] console.clear
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expected a semicolon
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expression expected
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[clear] console.clear
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expected a semicolon
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expression expected
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] rebuilding
+[clear] console.clear
+[log] [Fast Refresh] done in 152ms
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 182ms
+[log] [Fast Refresh] rebuilding
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expected a semicolon
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expression expected
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expected a semicolon
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expression expected
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expected a semicolon
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expression expected
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[clear] console.clear
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expected a semicolon
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expression expected
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[clear] console.clear
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expected a semicolon
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expression expected
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[clear] console.clear
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expected a semicolon
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expression expected
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[clear] console.clear
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expected a semicolon
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expression expected
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[log] [HMR] connected
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expected a semicolon
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expression expected
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[clear] console.clear
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expected a semicolon
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[error] ./src/components/shared/app-shell.tsx:168:14
+Parsing ecmascript source code failed
+  166 |       {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+  167 |       {isMobile && (
+> 168 |       {false && <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+      |              ^^
+  169 |         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+  170 |           <SheetHeader className="sr-only">
+  171 |             <SheetTitle>Navigation Menu</SheetTitle>
+
+Expression expected
+
+Import traces:
+  Client Component Browser:
+    ./src/components/shared/app-shell.tsx [Client Component Browser]
+    ./src/components/app.tsx [Client Component Browser]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+
+  Client Component SSR:
+    ./src/components/shared/app-shell.tsx [Client Component SSR]
+    ./src/components/app.tsx [Client Component SSR]
+    ./src/components/app.tsx [Server Component]
+    ./src/app/page.tsx [Server Component]
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] rebuilding
+[clear] console.clear
+[log] [Fast Refresh] done in 429ms
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 706ms
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 1143ms
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
+[error] A tree hydrated but some attributes of the server rendered HTML didn't match the client properties. This won't be patched up. This can happen if a SSR-ed Client Component used:
+
+- A server/client branch `if (typeof window !== 'undefined')`.
+- Variable input such as `Date.now()` or `Math.random()` which changes each time it's called.
+- Date formatting in a user's locale which doesn't match the server.
+- External changing data without sending a snapshot of it along with the HTML.
+- Invalid HTML tag nesting.
+
+It can also happen if the client has a browser extension installed which messes with the HTML before React loaded.
+
+%s%s https://react.dev/link/hydration-mismatch 
+
+  ...
+    <div className="ml-auto fl...">
+      <Badge>
+      <button>
+      ...
+        <MenuProvider scope={{Menu:[...], ...}} onClose={function Menu.useCallback} isUsingKeyboardRef={{current:false}} ...>
+          <DropdownMenuTrigger asChild={true}>
+            <DropdownMenuTrigger data-slot="dropdown-m..." asChild={true}>
+              <MenuAnchor asChild={true} __scopeMenu={{Menu:[...], ...}}>
+                <PopperAnchor __scopePopper={{Menu:[...], ...}} asChild={true} ref={null}>
+                  <Primitive.div asChild={true} ref={function}>
+                    <Primitive.div.Slot ref={function}>
+                      <Primitive.div.SlotClone ref={function}>
+                        <Primitive.button type="button" id="radix-_R_1..." aria-haspopup="menu" aria-expanded={false} ...>
+                          <Primitive.button.Slot type="button" id="radix-_R_1..." aria-haspopup="menu" ...>
+                            <Primitive.button.SlotClone type="button" id="radix-_R_1..." aria-haspopup="menu" ...>
+                              <Button variant="ghost" size="icon" className="relative h..." aria-label="Notifications" ...>
+                                <button
+                                  data-slot="dropdown-menu-trigger"
+                                  className={"inline-flex items-center justify-center gap-2 whitespace-nowrap rounded..."}
+                                  aria-label="Notifications"
+                                  type="button"
++                                 id="radix-_R_1tdatmlb_"
+-                                 id="radix-_R_7lmatmlb_"
+                                  aria-haspopup="menu"
+                                  aria-expanded={false}
+                                  aria-controls={undefined}
+                                  data-state="closed"
+                                  data-disabled={undefined}
+                                  disabled={false}
+                                  onPointerDown={function handleEvent}
+                                  onKeyDown={function handleEvent}
+                                  ref={function}
+                                >
+          ...
+      <ThemeToggle>
+      ...
+        <MenuProvider scope={{Menu:[...], ...}} onClose={function Menu.useCallback} isUsingKeyboardRef={{current:false}} ...>
+          <DropdownMenuTrigger asChild={true}>
+            <DropdownMenuTrigger data-slot="dropdown-m..." asChild={true}>
+              <MenuAnchor asChild={true} __scopeMenu={{Menu:[...], ...}}>
+                <PopperAnchor __scopePopper={{Menu:[...], ...}} asChild={true} ref={null}>
+                  <Primitive.div asChild={true} ref={function}>
+                    <Primitive.div.Slot ref={function}>
+                      <Primitive.div.SlotClone ref={function}>
+                        <Primitive.button type="button" id="radix-_R_2..." aria-haspopup="menu" aria-expanded={false} ...>
+                          <Primitive.button.Slot type="button" id="radix-_R_2..." aria-haspopup="menu" ...>
+                            <Primitive.button.SlotClone type="button" id="radix-_R_2..." aria-haspopup="menu" ...>
+                              <button
+                                className="flex items-center gap-1.5 rounded-md border bg-card px-2 py-1 text-[11px] f..."
+                                disabled={false}
+                                type="button"
++                               id="radix-_R_2tdatmlb_"
+-                               id="radix-_R_blmatmlb_"
+                                aria-haspopup="menu"
+                                aria-expanded={false}
+                                aria-controls={undefined}
+                                data-state="closed"
+                                data-disabled={undefined}
+                                data-slot="dropdown-menu-trigger"
+                                onPointerDown={function handleEvent}
+                                onKeyDown={function handleEvent}
+                                ref={function}
+                              >
+          ...
+      ...
+        <MenuProvider scope={{Menu:[...], ...}} onClose={function Menu.useCallback} isUsingKeyboardRef={{current:false}} ...>
+          <DropdownMenuTrigger asChild={true}>
+            <DropdownMenuTrigger data-slot="dropdown-m..." asChild={true}>
+              <MenuAnchor asChild={true} __scopeMenu={{Menu:[...], ...}}>
+                <PopperAnchor __scopePopper={{Menu:[...], ...}} asChild={true} ref={null}>
+                  <Primitive.div asChild={true} ref={function}>
+                    <Primitive.div.Slot ref={function}>
+                      <Primitive.div.SlotClone ref={function}>
+                        <Primitive.button type="button" id="radix-_R_3..." aria-haspopup="menu" aria-expanded={false} ...>
+                          <Primitive.button.Slot type="button" id="radix-_R_3..." aria-haspopup="menu" ...>
+                            <Primitive.button.SlotClone type="button" id="radix-_R_3..." aria-haspopup="menu" ...>
+                              <button
+                                className="flex items-center gap-1.5 rounded-md hover:bg-muted transition-colors h-7 px-1"
+                                disabled={false}
+                                type="button"
++                               id="radix-_R_3ddatmlb_"
+-                               id="radix-_R_dlmatmlb_"
+                                aria-haspopup="menu"
+                                aria-expanded={false}
+                                aria-controls={undefined}
+                                data-state="closed"
+                                data-disabled={undefined}
+                                data-slot="dropdown-menu-trigger"
+                                onPointerDown={function handleEvent}
+                                onKeyDown={function handleEvent}
+                                ref={function}
+                              >
+          ...
+
+[log] [Fast Refresh] rebuilding
+[log] [Fast Refresh] done in 153ms
+[info] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold
+[log] [HMR] connected
