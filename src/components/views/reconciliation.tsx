@@ -578,7 +578,7 @@ function SplitDialog({ open, onOpenChange, paymentId, amount, suggestions, onDon
             })}
           </div>
           <div className="flex justify-between text-sm font-medium border-t pt-2">
-            <span>Allocated</span><span className={cn('tabular-nums', total !== amount && 'text-red-600')}>{inr(total)} / {inr(amount)}</span>
+            <span>Allocated</span><span className={cn('tabular-nums', total !== amount && 'text-red-700')}>{inr(total)} / {inr(amount)}</span>
           </div>
         </div>
         <DialogFooter>

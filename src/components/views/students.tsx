@@ -686,10 +686,11 @@ function StudentDetailDialog({
         <ScrollArea className="flex-1 min-h-0">
           <div className="divide-y">
             {/* Summary tiles */}
-            <section className="px-5 py-3 grid grid-cols-3 gap-2">
+            <section className="px-5 py-3 grid grid-cols-4 gap-2">
               <SummaryTile label="Total Due" value={inr(totalDue)} />
               <SummaryTile label="Total Paid" value={inr(totalPaid)} accent="emerald" />
-              <SummaryTile label="Open Balance" value={inr(student.openBalance)} accent="amber" />
+              <SummaryTile label="Open Balance" value={inr(Math.max(0, student.openBalance))} accent={student.openBalance > 0 ? 'amber' : 'default'} />
+              {totalPaid > totalDue && <SummaryTile label="Credit Balance" value={inr(totalPaid - totalDue)} accent="emerald" />}
             </section>
 
             {/* Contacts */}

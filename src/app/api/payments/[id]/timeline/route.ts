@@ -88,7 +88,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       timestamp: log.createdAt.toISOString(),
       type,
       title,
-      description: log.after ? JSON.stringify(log.after).slice(0, 120) : '',
+      description: formatAuditDescription(action, log.after, log.before, matches, allocations),
       actor: log.actorName || undefined,
       severity,
     })
@@ -129,7 +129,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       timestamp: alloc.createdAt.toISOString(),
       type: 'allocation',
       title: 'Fee allocated',
-      description: `${alloc.amount} → ${alloc.feeInstance?.description || 'fee'} (${alloc.feeInstance?.student?.name || ''})`,
+      description: `₹${alloc.amount} allocated to ${alloc.feeInstance?.description || 'fee instance'} for ${alloc.feeInstance?.student?.name || 'student'}`,
       severity: 'success',
     })
   }
@@ -162,4 +162,58 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   events.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime())
 
   return NextResponse.json(serialize({ paymentId: id, currentStatus: payment.status, events }))
+}
+
+function formatAuditDescription(action: string, after: string | null, before: string | null, matches: any[], allocations: any[]): string {
+  try {
+    const afterData = after ? JSON.parse(after) : null
+    const beforeData = before ? JSON.parse(before) : null
+
+    if (action.includes('match.confirm') || action.includes('batch_confirm')) {
+      const studentName = afterData?.studentName || matches.find(m => m.status === 'confirmed')?.student?.name || 'student'
+      return `Payment matched to ${studentName}`
+    }
+    if (action.includes('match.undo')) {
+      return `Match reversed — payment returned to unmatched`
+    }
+    if (action.includes('split')) {
+      const allocs = afterData?.allocations
+      if (Array.isArray(allocs) && allocs.length > 0) {
+        return `Payment split across ${allocs.length} fee instance${allocs.length > 1 ? 's' : ''}`
+      }
+      return `Payment split across fee instances`
+    }
+    if (action.includes('duplicate')) {
+      return `Payment flagged as duplicate — exception raised`
+    }
+    if (action.includes('refund')) {
+      return `Payment flagged for refund verification`
+    }
+    if (action.includes('unresolved')) {
+      return `Payment kept unresolved for further review`
+    }
+    if (action.includes('note')) {
+      return `Note added to payment`
+    }
+    if (action.includes('receipt.generate') || action.includes('receipt')) {
+      return `Receipt generated`
+    }
+    if (action.includes('screenshot.upload')) {
+      const count = afterData?.fieldsExtracted
+      return `Screenshot uploaded — ${count || ''} fields extracted`.replace('—  fields', '— fields')
+    }
+    if (action.includes('bulk')) {
+      return afterData?.note ? `Bulk action: ${afterData.note}` : `Bulk action applied`
+    }
+    // Default: try to make it readable
+    if (afterData && typeof afterData === 'object') {
+      const keys = Object.keys(afterData)
+      if (keys.includes('studentName')) return `Matched to ${afterData.studentName}`
+      if (keys.includes('status')) return `Status changed to ${afterData.status}`
+      if (keys.includes('note')) return `Note: ${afterData.note}`
+    }
+    return ''
+  } catch {
+    return ''
+  }
 }

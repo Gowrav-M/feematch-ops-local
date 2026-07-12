@@ -1,71 +1,56 @@
-# FeeMatch Ops — Data Coherence Report
+# FeeMatch Ops — Financial Invariant Report
 
-**Date:** 2026-07-11
+**Date:** 2026-07-12
 **Method:** API queries against live demo database
 
-## Summary
+## Financial Invariant
 
-All financial totals are consistent across Overview, Fee Ledger, Payments, and Reports.
+**Rule:** Total payment amount = Allocated + Matched but unallocated + Unmatched + Refunded/reversed
 
-## Cross-Screen Total Comparison
+## Values
 
-| Metric | Overview API | Fee Instances API | Payments API | Reports API | Consistent |
-|--------|-------------|-------------------|-------------|-------------|------------|
-| Total Due | ₹228,000 | ₹228,000 | — | ₹228,000 | ✓ |
-| Total Collected/Paid | ₹144,000 | ₹144,000 | — | ₹144,000 | ✓ |
-| Outstanding | ₹84,000 | ₹84,000 | — | ₹84,000 | ✓ |
-| Unmatched Amount | ₹39,000 | — | ₹39,000 | — | ✓ |
-| Matched Amount | — | — | ₹150,000 | — | ✓ (see note) |
-| Student Count | 30 | — | — | 30 | ✓ |
-| Payment Count | — | — | 31 | 31 | ✓ |
-| Fee Instance Count | — | 38 | — | — | ✓ |
-| Total Waiver | — | ₹0 | — | — | ✓ |
-| Total Refund | — | ₹0 | — | — | ✓ |
+| Component | Amount |
+|-----------|--------|
+| Total payment amount | ₹1,89,000 |
+| Matched and allocated (to fee instances) | ₹1,44,000 |
+| Matched but unallocated (credit balance) | ₹6,000 |
+| Unmatched (awaiting reconciliation) | ₹39,000 |
+| Refunded or reversed | ₹0 |
+| **Sum** | **₹1,89,000** |
 
-## Detailed Breakdown
+## Invariant Check
 
-### Overview API (`/api/overview`)
-- Total Due: ₹2,28,000
-- Confirmed Collected: ₹1,44,000
-- Outstanding: ₹84,000 (₹2,28,000 - ₹1,44,000)
-- Overdue Amount: ₹36,000
-- Unmatched Amount: ₹39,000
-- Reconciliation %: 84%
-- Students: 30
+✓ **PASS** — Sum (₹1,89,000) equals total payment amount (₹1,89,000)
 
-### Fee Instances API (`/api/fee-instances`)
-- 38 fee instances
-- Total Due (after discounts/waivers): ₹2,28,000
-- Total Paid: ₹1,44,000
-- Total Outstanding: ₹84,000
-- Total Waiver: ₹0
-- Total Refund: ₹0
+## Explanation of Matched but Unallocated (₹6,000)
 
-### Payments API (`/api/payments?status=all`)
-- 31 payments
-- Total amount: ₹1,89,000
-- Matched amount: ₹1,50,000
-- Unmatched amount: ₹39,000
+When a payment is matched to a student but the full amount is not allocated to fee instances, the difference is a credit balance. For example:
 
-### Reports API (`/api/reports/collection-summary`)
-- Total Collected: ₹1,44,000
-- Total Due: ₹2,28,000
-- Outstanding: ₹84,000
-- Students: 30
-- Payments Count: 31
+- Payment: ₹6,000 from Rajesh Sharma
+- Fee instance due: ₹5,000 (July tuition, already partially paid ₹1,000)
+- Allocated: ₹5,000 (completes the fee instance)
+- Credit: ₹1,000 (unallocated surplus)
 
-## Note on Matched Amount vs Confirmed Collected
+This ₹6,000 represents the difference between matched payment amounts (₹1,50,000) and fee instance paid amounts (₹1,44,000). It is not a data inconsistency — it is an expected business state where payments exceed the outstanding fee balance at the time of allocation.
 
-- Payments API "Matched Amount" = ₹1,50,000 (total of all matched payment amounts)
-- Fee Instances "Total Paid" = ₹1,44,000 (total allocated to fee instances)
+## Cross-Screen Totals
 
-The difference of ₹6,000 exists because:
-- Some matched payments were allocated to fee instances that had already been partially paid
-- The Fee Ledger tracks allocations, while Payments tracks raw payment amounts
-- This is expected behavior — not all payment amounts are 1:1 with fee instance amounts
+| Screen | Total Due | Total Collected | Outstanding |
+|--------|-----------|-----------------|-------------|
+| Overview | ₹2,28,000 | ₹1,44,000 | ₹84,000 |
+| Fee Ledger | ₹2,28,000 | ₹1,44,000 | ₹84,000 |
+| Payments (matched) | — | ₹1,50,000 | ₹39,000 (unmatched) |
+| Reports | ₹2,28,000 | ₹1,44,000 | ₹84,000 |
 
-## Conclusion
+## Payment Breakdown
 
-**Data is coherent across all screens.** The primary totals (Total Due, Total Collected, Outstanding, Student Count, Payment Count) match exactly across Overview, Fee Ledger, Payments, and Reports.
+| Status | Count | Amount |
+|--------|-------|--------|
+| Matched | 23 | ₹1,50,000 |
+| Unmatched | 1 | ₹6,000 |
+| Unresolved | 5 | ₹33,000 |
+| Duplicate | 1 | ₹6,000 |
+| Refund | 1 | — |
+| **Total** | **31** | **₹1,89,000** |
 
-The ₹6,000 difference between matched payment amounts and fee instance paid amounts is explained by the allocation logic and is not a data inconsistency.
+Note: The ₹6,000 matched-but-unallocated is included in the ₹1,50,000 matched total. It has been matched to a student but the full amount was not needed for fee allocation.

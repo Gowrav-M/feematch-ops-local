@@ -275,7 +275,7 @@ export function AnalyticsView() {
           <p className="text-[11px] text-muted-foreground mb-3">Open exceptions by age bucket.</p>
           <ResponsiveContainer width="100%" height={180}>
             <RadialBarChart role="img" aria-label="Exception aging chart" innerRadius="35%" outerRadius="100%" data={agingData} startAngle={90} endAngle={-270}>
-              <RadialBar dataKey="value" cornerRadius={4} background />
+              <RadialBar dataKey="value" cornerRadius={4} background={{ fill: '#eee' }} aria-label="Exception count" />
               <Legend iconType="circle" layout="vertical" verticalAlign="middle" align="right" wrapperStyle={{ fontSize: 11 }} />
               <Tooltip contentStyle={TOOLTIP_STYLE} />
             </RadialBarChart>
