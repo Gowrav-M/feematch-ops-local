@@ -1833,3 +1833,111 @@ The core financial workflows (match, split, duplicate detection, consent gating,
 | Mobile reconciliation | Compressed columns | Implement sequential workflow |
 
 **CONDITIONAL GO for controlled pilot** if blockers are addressed and pilot is limited to 3-5 institutes with enhanced monitoring.
+
+---
+
+## Frontend Art Direction & Visual Redesign
+
+### Stage 1: Visual Audit
+
+**VLM critique of before screenshots:**
+- Overview: "Generic card layout, shadcn default sidebar, cheap progress bar, AI dashboard clone"
+- Reconciliation: "Generic dashboard masquerading as financial tool, suggested matches are a gimmick, no audit trail visible, cookie-cutter UI"
+- Payments: "Data dump not financial register, no financial hierarchy, useless status column, no summary totals, lack of trust signals"
+
+### Stage 2: Three Art Directions
+
+**Direction A — Precision Ledger:** Editorial layouts, high density, sharp numeric alignment, restrained colour. Near-white warm paper background, deep teal trust colour, ultra-thin icon-only rail.
+
+**Direction B — Reconciliation Command Centre:** Dark navigation rail, focused evidence canvas, high-signal match indicators, keyboard-driven review. Deep charcoal sidebar, emerald verified, amber suggestions, red conflicts.
+
+**Direction C — Modern Indian Operations:** Warmer identity for Indian administrators, cream-tinted neutrals, terracotta-saffron accent, excellent mobile behavior.
+
+### Stage 3: Selection — Direction B
+
+**Rationale:** The core workflow is reconciliation — a focused, keyboard-driven review process. Dark rail + light evidence area creates a "serious tool" impression immediately. High contrast between verified (emerald) and suggested (amber) states is operationally critical. The dark/light split is ownable and distinctive.
+
+### Implementation
+
+**Design System:**
+- **Colors:** Warm light background (oklch 0.98 0.002 80), dark charcoal rail (oklch 0.18), deep teal brand (oklch 0.38 0.05 175), emerald verified, amber suggestion, slate evidence, red conflict
+- **Typography:** Geist Sans with tnum/cv01/cv03/ss01 features, tabular numerals on all numeric values, font-mono on references
+- **Radius:** 0.5rem (8px) — tight, professional
+- **Motion:** `animate-in fade-in duration-150` page transitions, `prefers-reduced-motion` respected
+
+**Logo:** Custom SVG — two interlocking brackets converging into a center match point with halo ring. Represents two records (payment + student) becoming one confirmed match. Works at 16px, monochrome, no gradients.
+
+**AppShell:**
+- Dark sidebar (w-52) with grouped navigation (Operations, People, Communication, Data, Administration)
+- Active state: `bg-white/10 text-white` with left accent bar
+- Compact topbar (h-12) with integrated breadcrumb
+- Org switcher + user menu with role switcher
+- Source-of-truth note at sidebar bottom
+
+**Reconciliation Command Centre:**
+- **Desktop:** 3-panel grid — Payment Queue (3 cols) | Evidence Canvas (6 cols) | Match Candidates (3 cols)
+- **Payment Queue:** Dense rows with amount as primary visual element, source badge, exception count, matched student
+- **Evidence Canvas:** Amount as 2xl hero figure, source-of-truth classification badges, verified bank data in emerald-tinted surface, screenshot evidence in slate-tinted surface (distinct from verified), exceptions in red-tinted surface
+- **Match Candidates:** Confidence meter with tier label (High/Medium/Low/Weak), TOP MATCH badge for first suggestion, explainable reasons with +weight/-weight, Confirm button (emerald for top match), allocation summary in split dialog
+- **Mobile:** Sequential workflow — Queue → Evidence → Match with step indicator and back navigation
+
+**Source-of-truth visual distinction:**
+- Gateway verified → emerald text + ShieldCheck icon
+- Bank verified → emerald text + ShieldCheck icon
+- Manual entry → blue text + ShieldCheck icon
+- Screenshot only → slate text + ImageIcon + "Evidence only — not confirmation" label
+- Unverified → amber text + Clock icon
+- Verified data surfaces use `.verified-surface` (emerald-tinted background)
+- Suggestion surfaces use `.suggestion-surface` (amber-tinted background)
+- Evidence surfaces use `.evidence-surface` (slate-tinted background)
+- Conflict surfaces use `.conflict-surface` (red-tinted background)
+
+**Overview:**
+- Collection cycle hero — large verified collected figure, total due, progress bar with two-tone (verified emerald + unmatched amber)
+- Right panel: outstanding (amber) + needs attention (red) metrics
+- Reconciliation progress with 4-stat strip
+- Payment status breakdown
+- Collection trend + batch collection charts
+- Recent imports + recent activity flat panels
+
+### Iterative Refinement
+
+**Round 1:** Initial implementation — VLM scores: Overview 7/10, Reconciliation 7.5/10
+- Issues: Overview still felt generic, Reconciliation needed bolder verified/suggestion distinction
+
+**Round 2:** Redesigned Overview with narrative collection-cycle hero instead of 4 equal cards. Added source-of-truth classification badges. Added mobile sequential reconciliation.
+- VLM scores: Overview 8/10, Reconciliation 8/10 (command centre quality 8/10, not resembling generic dashboard 9/10)
+- Mobile reconciliation: 8/10 (sequential workflow working)
+
+**Round 3:** Final screenshots captured at 1440px for all 11 views. Mobile at 390px for Reconciliation.
+
+### Verification
+
+- ✓ Lint: 0 errors
+- ✓ Production build: Passes
+- ✓ Browser console: No errors (Radix accessibility warnings for missing DialogDescription — non-blocking, recommended fix)
+- ✓ All 11 views render without errors
+- ✓ Mobile reconciliation uses sequential workflow (verified at 390px)
+- ✓ Dark navigation rail distinctive from generic admin dashboards
+- ✓ Verified vs suggestion visual distinction using surface colors + icons + labels
+- ✓ Screenshot evidence clearly labelled "Evidence only — not confirmation"
+- ✓ Tabular numerals on all financial values
+- ✓ Font-mono on all references and IDs
+
+### Files Changed
+
+1. `src/app/globals.css` — Complete color system with verified/suggestion/evidence/conflict surface classes
+2. `src/components/shared/logo.tsx` — New SVG logo with convergence/halo design
+3. `public/logo.svg` — Updated favicon
+4. `src/components/shared/app-shell.tsx` — Dark navigation rail, compact topbar, grouped nav
+5. `src/components/views/reconciliation.tsx` — Complete rewrite: command centre layout, source-of-truth classification, mobile sequential workflow, evidence/suggestion visual distinction
+6. `src/components/views/overview.tsx` — Narrative collection-cycle hero instead of generic cards
+7. `src/app/layout.tsx` — `suppressHydrationWarning` on body
+
+### Remaining Visual Limitations
+
+1. **Dialog accessibility warnings** — Some AlertDialogs missing `aria-describedby={undefined}` — non-blocking, recommended fix
+2. **Sidebar icons** — Still using Lucide icons, could be more distinctive with custom iconography
+3. **Chart styling** — Charts use default Recharts styling, could be more editorial
+4. **Dark mode** — CSS tokens defined but not visually tested end-to-end
+5. **Other views** — Payments, Students, Fee Ledger, etc. still use the previous design system (flat panels, tabular numerals) but haven't received the same level of art direction as Overview and Reconciliation

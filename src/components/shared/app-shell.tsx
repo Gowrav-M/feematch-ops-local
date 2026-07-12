@@ -37,15 +37,11 @@ const NAV_GROUPS: NavGroup[] = [
   },
   {
     label: 'People',
-    items: [
-      { key: 'students', label: 'Students', icon: Users },
-    ],
+    items: [{ key: 'students', label: 'Students', icon: Users }],
   },
   {
     label: 'Communication',
-    items: [
-      { key: 'messages', label: 'Messages', icon: MessageSquare },
-    ],
+    items: [{ key: 'messages', label: 'Messages', icon: MessageSquare }],
   },
   {
     label: 'Data',
@@ -58,20 +54,18 @@ const NAV_GROUPS: NavGroup[] = [
   },
   {
     label: 'Administration',
-    items: [
-      { key: 'settings', label: 'Settings', icon: SettingsIcon },
-    ],
+    items: [{ key: 'settings', label: 'Settings', icon: SettingsIcon }],
   },
 ]
 
 const ALL_NAV_ITEMS = NAV_GROUPS.flatMap(g => g.items)
 
-const ROLES: { role: Role; label: string; icon: React.ComponentType<{ className?: string }>; desc: string }[] = [
-  { role: 'owner', label: 'Owner', icon: Crown, desc: 'Full access incl. billing & deletion' },
-  { role: 'admin', label: 'Admin', icon: ShieldCheck, desc: 'Manage org, members, settings' },
-  { role: 'accountant', label: 'Accountant', icon: Calculator, desc: 'Confirm matches, import, post fees' },
-  { role: 'reviewer', label: 'Reviewer', icon: CheckSquare, desc: 'Confirm/reject matches, resolve exceptions' },
-  { role: 'read_only', label: 'Read-only Auditor', icon: Eye, desc: 'View only — no financial changes' },
+const ROLES: { role: Role; label: string; desc: string }[] = [
+  { role: 'owner', label: 'Owner', desc: 'Full access incl. billing & deletion' },
+  { role: 'admin', label: 'Admin', desc: 'Manage org, members, settings' },
+  { role: 'accountant', label: 'Accountant', desc: 'Confirm matches, import, post fees' },
+  { role: 'reviewer', label: 'Reviewer', desc: 'Confirm/reject, resolve exceptions' },
+  { role: 'read_only', label: 'Read-only', desc: 'View only — no changes' },
 ]
 
 export function AppShell({
@@ -93,9 +87,7 @@ export function AppShell({
     let gTimer: ReturnType<typeof setTimeout> | null = null
     const handler = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault()
-        setCmdOpen(o => !o)
-        return
+        e.preventDefault(); setCmdOpen(o => !o); return
       }
       const target = e.target as HTMLElement
       const isTyping = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable || target.getAttribute('role') === 'combobox'
@@ -107,10 +99,7 @@ export function AppShell({
         return
       }
       if (gPressed) {
-        const map: Record<string, ViewKey> = {
-          o: 'overview', r: 'reconciliation', p: 'payments', s: 'students',
-          f: 'fee-ledger', i: 'imports', m: 'messages', b: 'reports', a: 'audit', n: 'analytics',
-        }
+        const map: Record<string, ViewKey> = { o: 'overview', r: 'reconciliation', p: 'payments', s: 'students', f: 'fee-ledger', i: 'imports', m: 'messages', b: 'reports', a: 'audit', n: 'analytics' }
         const v = map[e.key.toLowerCase()]
         if (v) { e.preventDefault(); onNavigate(v); gPressed = false; return }
         if (e.key === ',') { e.preventDefault(); onNavigate('settings'); gPressed = false; return }
@@ -124,8 +113,6 @@ export function AppShell({
     setSwitching(true)
     try {
       await api('/api/session', { method: 'POST', body: JSON.stringify({ organizationId }) })
-      const fresh = await api<SessionInfo>('/api/session')
-      setSession(fresh)
       window.location.reload()
     } catch (e) { console.error(e) } finally { setSwitching(false) }
   }, [])
@@ -134,19 +121,18 @@ export function AppShell({
     setSwitching(true)
     try {
       await api('/api/session', { method: 'POST', body: JSON.stringify({ role }) })
-      const fresh = await api<SessionInfo>('/api/session')
-      setSession(fresh)
       window.location.reload()
     } catch (e) { console.error(e) } finally { setSwitching(false) }
   }, [])
 
-  const currentRoleMeta = ROLES.find(r => r.role === session.role)!
+  const currentViewLabel = ALL_NAV_ITEMS.find(n => n.key === currentView)?.label || currentView
+  const currentRole = ROLES.find(r => r.role === session.role)
 
-  const navContent = (
-    <nav className="flex flex-col gap-4 px-3 py-4 flex-1 overflow-y-auto">
+  const navContent = (onDark = false) => (
+    <nav className="flex flex-col gap-3 px-2 py-3 flex-1 overflow-y-auto">
       {NAV_GROUPS.map(group => (
         <div key={group.label}>
-          <p className="px-2 mb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground/70">{group.label}</p>
+          <p className={cn('px-2.5 mb-1 text-[9px] font-semibold uppercase tracking-[0.1em]', onDark ? 'text-white/30' : 'text-muted-foreground/50')}>{group.label}</p>
           <div className="flex flex-col gap-px">
             {group.items.map(item => {
               const active = currentView === item.key
@@ -155,16 +141,14 @@ export function AppShell({
                   key={item.key}
                   onClick={() => { onNavigate(item.key); setMobileOpen(false) }}
                   className={cn(
-                    'relative flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] font-medium transition-colors',
+                    'relative flex items-center gap-2.5 rounded-md px-2.5 py-[7px] text-[13px] font-medium transition-colors',
                     active
-                      ? 'bg-secondary text-foreground'
-                      : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground'
+                      ? (onDark ? 'bg-white/10 text-white' : 'bg-secondary text-foreground')
+                      : (onDark ? 'text-white/60 hover:bg-white/5 hover:text-white/90' : 'text-muted-foreground hover:bg-secondary/60 hover:text-foreground')
                   )}
                 >
-                  {active && (
-                    <span className="absolute left-0 top-1/2 -translate-y-1/2 h-4 w-0.5 rounded-r-full bg-foreground" />
-                  )}
-                  <item.icon className={cn('h-4 w-4 shrink-0', active ? 'text-foreground' : 'text-muted-foreground/70')} />
+                  {active && <span className={cn('absolute left-0 top-1/2 -translate-y-1/2 h-5 w-[2px] rounded-r-full', onDark ? 'bg-white' : 'bg-foreground')} />}
+                  <item.icon className={cn('h-4 w-4 shrink-0', active ? '' : 'opacity-60')} />
                   <span>{item.label}</span>
                 </button>
               )
@@ -175,124 +159,104 @@ export function AppShell({
     </nav>
   )
 
-  const currentViewLabel = ALL_NAV_ITEMS.find(n => n.key === currentView)?.label || currentView
-
   return (
-    <div className="min-h-screen flex flex-col bg-background">
-      {/* Top bar — no decorative gradient */}
-      <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/70">
-        <div className="flex h-12 items-center gap-3 px-4">
+    <div className="min-h-screen flex bg-background">
+      {/* Mobile drawer */}
+      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+        <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+          <div className="flex h-12 items-center border-b" style={{ borderColor: 'var(--rail-border)' }}>
+            <div className="px-4"><LogoFull onDark /></div>
+          </div>
+          {navContent(true)}
+        </SheetContent>
+      </Sheet>
+
+      {/* Desktop rail — dark */}
+      <aside className="hidden md:flex w-52 shrink-0 flex-col" style={{ background: 'var(--rail)', borderColor: 'var(--rail-border)' }}>
+        {/* Logo */}
+        <div className="flex h-12 items-center border-b px-3" style={{ borderColor: 'var(--rail-border)' }}>
+          <LogoFull onDark />
+        </div>
+        {/* Nav */}
+        {navContent(true)}
+        {/* Bottom */}
+        <div className="px-3 py-3 border-t" style={{ borderColor: 'var(--rail-border)' }}>
+          <p className="text-[9px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.25)' }}>
+            Bank statements &amp; gateway webhooks confirm payments. Screenshots are evidence, not proof.
+          </p>
+        </div>
+      </aside>
+
+      {/* Main content */}
+      <main className="flex-1 min-w-0 flex flex-col">
+        {/* Topbar */}
+        <header className="sticky top-0 z-30 flex h-12 items-center gap-3 border-b bg-card px-4">
           {/* Mobile menu */}
-          <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="md:hidden h-8 w-8">
-                <Menu className="h-4 w-4" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="w-64 p-0">
-              <div className="flex h-12 items-center border-b px-4">
-                <LogoFull />
-              </div>
-              {navContent}
-            </SheetContent>
-          </Sheet>
+          <Button variant="ghost" size="icon" className="md:hidden h-8 w-8" onClick={() => setMobileOpen(true)}>
+            <Menu className="h-4 w-4" />
+          </Button>
 
-          {/* Logo — compact on mobile, full on desktop */}
-          <div className="md:hidden">
-            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
-              <LogoMark className="h-4 w-4" />
-            </div>
-          </div>
-          <div className="hidden md:block">
-            <LogoFull />
+          {/* Breadcrumb */}
+          <div className="flex items-center gap-1.5 text-[12px]">
+            <span className="font-medium text-foreground truncate max-w-[160px]">{session.organizationName}</span>
+            <ChevronRight className="h-3 w-3 text-muted-foreground/50" />
+            <span className="text-muted-foreground">{currentViewLabel}</span>
           </div>
 
-          {/* Right-aligned actions */}
+          {/* Right */}
           <div className="ml-auto flex items-center gap-1.5">
             {session.isDemo && (
-              <Badge variant="outline" className="hidden sm:inline-flex bg-amber-50 text-amber-700 border-amber-200 text-[10px] font-medium px-1.5 h-5">
-                Demo
-              </Badge>
+              <Badge variant="outline" className="hidden sm:inline-flex bg-amber-50 text-amber-700 border-amber-200 text-[10px] font-medium px-1.5 h-5">Demo</Badge>
             )}
-
-            {/* Command palette trigger — minimal */}
-            <button
-              onClick={() => setCmdOpen(true)}
-              className="hidden md:flex items-center gap-2 rounded-md border bg-muted/40 px-2.5 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground transition-colors h-8"
-              aria-label="Search (Cmd+K)"
-            >
-              <Search className="h-3.5 w-3.5" />
-              <kbd className="font-mono text-[10px]">⌘K</kbd>
+            <button onClick={() => setCmdOpen(true)} className="hidden md:flex items-center gap-1.5 rounded-md border bg-muted/40 px-2 py-1 text-[11px] text-muted-foreground hover:bg-muted hover:text-foreground transition-colors h-7" aria-label="Search (Cmd+K)">
+              <Search className="h-3 w-3" />
+              <kbd className="font-mono text-[9px]">⌘K</kbd>
             </button>
-
             <NotificationsBell onNavigate={onNavigate} />
             <ThemeToggle />
 
             {/* Org switcher */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button
-                  className="flex items-center gap-1.5 rounded-md border bg-card px-2 py-1 text-xs font-medium hover:bg-muted transition-colors h-8 max-w-[180px]"
-                  disabled={switching}
-                >
-                  <Building2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                <button className="flex items-center gap-1.5 rounded-md border bg-card px-2 py-1 text-[11px] font-medium hover:bg-muted transition-colors h-7 max-w-[160px]" disabled={switching}>
+                  <Building2 className="h-3 w-3 shrink-0 text-muted-foreground" />
                   <span className="truncate">{session.organizationName}</span>
-                  <ChevronDown className="h-3 w-3 opacity-50 shrink-0" />
+                  <ChevronDown className="h-2.5 w-2.5 opacity-40 shrink-0" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuLabel className="text-[10px] text-muted-foreground uppercase tracking-wider">Switch organization</DropdownMenuLabel>
+                <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground">Switch organization</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 {session.memberships.map(m => (
-                  <DropdownMenuItem
-                    key={m.organizationId}
-                    onClick={() => switchOrg(m.organizationId)}
-                    className={cn('gap-2 py-1.5', m.organizationId === session.organizationId && 'bg-muted')}
-                  >
+                  <DropdownMenuItem key={m.organizationId} onClick={() => switchOrg(m.organizationId)} className={cn('gap-2 py-1.5', m.organizationId === session.organizationId && 'bg-muted')}>
                     <Building2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-medium truncate">{m.organizationName}</p>
-                      <p className="text-[10px] text-muted-foreground flex items-center gap-1">
-                        {m.isDemo && <span className="text-amber-600">Demo</span>}
-                        <span className="capitalize">{m.role.replace('_', '-')}</span>
-                      </p>
+                      <p className="text-[10px] text-muted-foreground">{m.isDemo && <span className="text-amber-600">Demo · </span>}<span className="capitalize">{m.role.replace('_', '-')}</span></p>
                     </div>
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
 
-            {/* Role + user menu */}
+            {/* User menu */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <button
-                  className="flex items-center gap-1.5 rounded-md hover:bg-muted transition-colors h-8 px-1.5"
-                  disabled={switching}
-                >
-                  <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground text-[10px] font-semibold">
-                    {session.userName.charAt(0).toUpperCase()}
-                  </div>
-                  <ChevronDown className="h-3 w-3 opacity-50" />
+                <button className="flex items-center gap-1.5 rounded-md hover:bg-muted transition-colors h-7 px-1" disabled={switching}>
+                  <div className="flex h-5 w-5 items-center justify-center rounded-full bg-primary text-primary-foreground text-[9px] font-semibold">{session.userName.charAt(0).toUpperCase()}</div>
+                  <ChevronDown className="h-2.5 w-2.5 opacity-40" />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-60">
                 <div className="px-2 py-2 border-b">
                   <p className="text-sm font-medium">{session.userName}</p>
                   <p className="text-[11px] text-muted-foreground">{session.userEmail}</p>
-                  <div className="flex items-center gap-1 mt-1">
-                    <currentRoleMeta.icon className="h-3 w-3 text-muted-foreground" />
-                    <span className="text-[11px] text-muted-foreground">{currentRoleMeta.label}</span>
-                  </div>
+                  <p className="text-[10px] text-muted-foreground mt-0.5">{currentRole?.label}</p>
                 </div>
-                <DropdownMenuLabel className="text-[10px] text-muted-foreground uppercase tracking-wider">Act as role (demo)</DropdownMenuLabel>
+                <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground">Act as role (demo)</DropdownMenuLabel>
                 {ROLES.map(r => (
-                  <DropdownMenuItem
-                    key={r.role}
-                    onClick={() => switchRole(r.role)}
-                    className={cn('gap-2 py-1.5', r.role === session.role && 'bg-muted')}
-                  >
-                    <r.icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                    <div>
+                  <DropdownMenuItem key={r.role} onClick={() => switchRole(r.role)} className={cn('gap-2 py-1.5', r.role === session.role && 'bg-muted')}>
+                    <div className="flex-1">
                       <p className="text-xs font-medium">{r.label}</p>
                       <p className="text-[10px] text-muted-foreground">{r.desc}</p>
                     </div>
@@ -301,58 +265,25 @@ export function AppShell({
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
+        </header>
+
+        {/* Content */}
+        <div className="flex-1 px-6 py-5 max-w-[1400px] w-full mx-auto">
+          <div key={currentView} className="animate-in fade-in duration-150">
+            {children}
+          </div>
         </div>
-      </header>
 
-      <div className="flex flex-1 min-h-0">
-        {/* Desktop sidebar */}
-        <aside className="hidden md:flex w-56 shrink-0 flex-col border-r bg-card">
-          {navContent}
-          <div className="px-3 py-3 border-t">
-            <p className="text-[10px] text-muted-foreground/70 leading-relaxed">
-              Bank statements & gateway webhooks confirm payments. Screenshots are evidence, not proof.
-            </p>
+        {/* Footer */}
+        <footer className="border-t bg-card px-6 py-2.5">
+          <div className="max-w-[1400px] mx-auto flex items-center justify-between text-[10px] text-muted-foreground">
+            <span>FeeMatch Ops — Fee reconciliation for coaching institutes</span>
+            <span className="hidden sm:inline">Asia/Kolkata · INR</span>
           </div>
-        </aside>
+        </footer>
+      </main>
 
-        {/* Main content */}
-        <main className="flex-1 min-w-0 flex flex-col">
-          {/* Page header — integrated breadcrumb + context */}
-          <div className="border-b bg-background px-6 py-3">
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <span className="font-medium text-foreground">{session.organizationName}</span>
-              <ChevronRight className="h-3 w-3" />
-              <span>{currentViewLabel}</span>
-            </div>
-          </div>
-          <div className="flex-1 px-6 py-6 max-w-[1400px] w-full mx-auto">
-            <div key={currentView} className="animate-in fade-in duration-150">
-              {children}
-            </div>
-          </div>
-          <footer className="mt-auto border-t bg-background">
-            <div className="max-w-[1400px] mx-auto px-6 py-3 flex items-center justify-between text-[11px] text-muted-foreground">
-              <span>FeeMatch Ops — Fee reconciliation for coaching institutes</span>
-              <span className="hidden sm:flex items-center gap-3">
-                <span>Asia/Kolkata · INR</span>
-              </span>
-            </div>
-          </footer>
-        </main>
-      </div>
-
-      {/* Command palette */}
-      <CommandPalette
-        open={cmdOpen}
-        onOpenChange={setCmdOpen}
-        onNavigate={onNavigate}
-        onAction={(action) => {
-          if (action === 'new-import') onNavigate('imports')
-          else if (action === 'export-audit') onNavigate('audit')
-          else if (action === 'notifications') onNavigate('reconciliation')
-          else if (action === 'onboarding') onOpenOnboarding?.()
-        }}
-      />
+      <CommandPalette open={cmdOpen} onOpenChange={setCmdOpen} onNavigate={onNavigate} onAction={(a) => { if (a === 'new-import') onNavigate('imports'); else if (a === 'onboarding') onOpenOnboarding?.() }} />
     </div>
   )
 }
