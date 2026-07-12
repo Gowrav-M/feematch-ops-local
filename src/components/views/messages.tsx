@@ -550,7 +550,7 @@ function TemplateEditDialog({
 
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose() }}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-2xl" aria-describedby={undefined}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base"><FileText className="h-4 w-4" /> Edit template</DialogTitle>
         </DialogHeader>

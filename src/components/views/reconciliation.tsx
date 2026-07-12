@@ -170,7 +170,7 @@ export function ReconciliationView() {
 
       {/* Dialogs */}
       <Dialog open={shortcutsOpen} onOpenChange={setShortcutsOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md" aria-describedby={undefined}>
           <DialogHeader><DialogTitle className="flex items-center gap-2 text-sm"><Keyboard className="h-4 w-4" /> Keyboard Shortcuts</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div>
@@ -554,7 +554,7 @@ function SplitDialog({ open, onOpenChange, paymentId, amount, suggestions, onDon
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-lg" aria-describedby={undefined}>
         <DialogHeader><DialogTitle className="text-sm">Split payment across fee instances</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div>
@@ -608,7 +608,7 @@ function BatchConfirmDialog({ open, onOpenChange, onDone }: { open: boolean; onO
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-lg" aria-describedby={undefined}>
         <DialogHeader><DialogTitle className="flex items-center gap-2 text-sm"><Zap className="h-4 w-4 text-emerald-600" /> Batch Auto-Confirm</DialogTitle></DialogHeader>
         <div className="space-y-3">
           <div className="verified-surface rounded-md border p-2.5 text-[10px] text-emerald-700">

@@ -296,7 +296,7 @@ export function AnalyticsView() {
 
       {/* Batch detail dialog */}
       <Dialog open={!!selectedBatch} onOpenChange={(o) => !o && setSelectedBatch(null)}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md" aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base">
               <Trophy className="h-4 w-4 text-amber-600" /> {selectedBatch?.name}

@@ -629,7 +629,7 @@ export function PaymentsView() {
 
       {/* Save filter dialog */}
       <Dialog open={saveFilterOpen} onOpenChange={setSaveFilterOpen}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="max-w-sm" aria-describedby={undefined}>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-base"><Bookmark className="h-4 w-4" /> Save filter preset</DialogTitle>
           </DialogHeader>
@@ -717,7 +717,7 @@ function PaymentDetailSheet({
 
   return (
     <Sheet open={!!paymentId} onOpenChange={(o) => { if (!o) onClose() }}>
-      <SheetContent side="right" className="w-full sm:max-w-lg gap-0 flex flex-col p-0">
+      <SheetContent side="right" className="w-full sm:max-w-lg gap-0 flex flex-col p-0" aria-describedby={undefined}>
         <SheetHeader className="p-4 border-b shrink-0">
           <div className="flex items-center justify-between gap-2">
             <SheetTitle className="text-base flex items-center gap-2">

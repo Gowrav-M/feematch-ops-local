@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState, useCallback } from 'react'
+import { useIsMobile } from '@/hooks/use-mobile'
 import { api, type SessionInfo, type ViewKey, type Role } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -15,7 +16,7 @@ import {
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import {
-  Sheet, SheetContent, SheetTrigger,
+  Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle, SheetDescription,
 } from '@/components/ui/sheet'
 import { NotificationsBell } from '@/components/shared/notifications-bell'
 import { CommandPalette } from '@/components/shared/command-palette'
@@ -79,6 +80,7 @@ export function AppShell({
 }) {
   const [session, setSession] = useState<SessionInfo>(initialSession)
   const [mobileOpen, setMobileOpen] = useState(false)
+  const isMobile = useIsMobile()
   const [switching, setSwitching] = useState(false)
   const [cmdOpen, setCmdOpen] = useState(false)
 
@@ -161,15 +163,21 @@ export function AppShell({
 
   return (
     <div className="min-h-screen flex bg-background">
-      {/* Mobile drawer */}
+      {/* Mobile drawer — only rendered on mobile to avoid Radix SSR validation */}
+      {isMobile && (
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent side="left" className="w-64 p-0 border-r-0" style={{ background: 'var(--rail)' }}>
+          <SheetHeader className="sr-only">
+            <SheetTitle>Navigation Menu</SheetTitle>
+            <SheetDescription>Application navigation sidebar</SheetDescription>
+          </SheetHeader>
           <div className="flex h-12 items-center border-b" style={{ borderColor: 'var(--rail-border)' }}>
             <div className="px-4"><LogoFull onDark /></div>
           </div>
           {navContent(true)}
         </SheetContent>
       </Sheet>
+      )}
 
       {/* Desktop rail — dark */}
       <aside className="hidden md:flex w-52 shrink-0 flex-col" style={{ background: 'var(--rail)', borderColor: 'var(--rail-border)' }}>
@@ -192,7 +200,7 @@ export function AppShell({
         {/* Topbar */}
         <header className="sticky top-0 z-30 flex h-12 items-center gap-3 border-b bg-card px-4">
           {/* Mobile menu */}
-          <Button variant="ghost" size="icon" className="md:hidden h-8 w-8" onClick={() => setMobileOpen(true)}>
+          <Button variant="ghost" size="icon" className="md:hidden h-8 w-8" onClick={() => setMobileOpen(true)} aria-label="Open navigation menu">
             <Menu className="h-4 w-4" />
           </Button>
 
@@ -283,7 +291,7 @@ export function AppShell({
         </footer>
       </main>
 
-      <CommandPalette open={cmdOpen} onOpenChange={setCmdOpen} onNavigate={onNavigate} onAction={(a) => { if (a === 'new-import') onNavigate('imports'); else if (a === 'onboarding') onOpenOnboarding?.() }} />
+      <CommandPalette open={cmdOpen} onOpenChange={setCmdOpen} onNavigate={onNavigate} onAction={(a) => { if (a === "new-import") onNavigate("imports"); else if (a === "onboarding") onOpenOnboarding?.() }} />
     </div>
   )
 }

@@ -77,6 +77,8 @@ export function CommandPalette({ open, onOpenChange, onNavigate, onAction }: Pro
   const showSearch = query.trim().length >= 2
 
   return (
+    <>
+    {open && (
     <CommandDialog open={open} onOpenChange={onOpenChange}>
       <CommandInput placeholder="Type a command or search payments, students…" value={query} onValueChange={setQuery} />
       <CommandList>
@@ -182,5 +184,7 @@ export function CommandPalette({ open, onOpenChange, onNavigate, onAction }: Pro
         )}
       </CommandList>
     </CommandDialog>
+    )}
+    </>
   )
 }
