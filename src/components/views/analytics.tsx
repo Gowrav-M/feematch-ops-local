@@ -243,7 +243,7 @@ export function AnalyticsView() {
           <p className="text-[11px] text-muted-foreground mb-3">Volume and match rate by source.</p>
           <ResponsiveContainer width="100%" height={180}>
             <PieChart>
-              <Pie data={data.sourceBreakdown} dataKey="amount" nameKey="source" cx="50%" cy="50%" outerRadius={60} label={(e: { percent?: number }) => `${((e.percent ?? 0) * 100).toFixed(0)}%`} labelLine={false} style={{ fontSize: 10 }}>
+              <Pie data={data.sourceBreakdown} role="img" aria-label="Payment source breakdown" dataKey="amount" nameKey="source" cx="50%" cy="50%" outerRadius={60} label={(e: { percent?: number }) => `${((e.percent ?? 0) * 100).toFixed(0)}%`} labelLine={false} style={{ fontSize: 10 }}>
                 {data.sourceBreakdown.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
               </Pie>
               <Tooltip formatter={(v: number) => inr(v)} contentStyle={TOOLTIP_STYLE} />
@@ -274,7 +274,7 @@ export function AnalyticsView() {
           <h2 className="text-sm font-medium mb-0.5">Exception Aging</h2>
           <p className="text-[11px] text-muted-foreground mb-3">Open exceptions by age bucket.</p>
           <ResponsiveContainer width="100%" height={180}>
-            <RadialBarChart innerRadius="35%" outerRadius="100%" data={agingData} startAngle={90} endAngle={-270}>
+            <RadialBarChart role="img" aria-label="Exception aging chart" innerRadius="35%" outerRadius="100%" data={agingData} startAngle={90} endAngle={-270}>
               <RadialBar dataKey="value" cornerRadius={4} background />
               <Legend iconType="circle" layout="vertical" verticalAlign="middle" align="right" wrapperStyle={{ fontSize: 11 }} />
               <Tooltip contentStyle={TOOLTIP_STYLE} />

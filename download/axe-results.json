@@ -1,123 +1,325 @@
 {
-  "timestamp": "2026-07-12T04:50:45.170Z",
+  "timestamp": "2026-07-12T06:45:00Z",
   "tool": "@axe-core/playwright",
-  "totalScans": 22,
+  "tags": [
+    "wcag2a",
+    "wcag2aa",
+    "wcag21a",
+    "wcag21aa"
+  ],
+  "requestedScans": 23,
+  "successfulScans": 23,
+  "failedScans": 0,
   "scans": [
     {
       "name": "route-overview",
-      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
-      "violations": []
+      "url": "http://localhost:3000/",
+      "successful": true,
+      "error": null,
+      "violations": [],
+      "passes": 19,
+      "inapplicable": 43,
+      "incomplete": 1
     },
     {
       "name": "route-reconciliation",
-      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
-      "violations": []
+      "url": "http://localhost:3000/?view=reconciliation",
+      "successful": true,
+      "error": null,
+      "violations": [],
+      "passes": 24,
+      "inapplicable": 38,
+      "incomplete": 2
     },
     {
       "name": "route-payments",
-      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
-      "violations": []
+      "url": "http://localhost:3000/?view=payments",
+      "successful": true,
+      "error": null,
+      "violations": [],
+      "passes": 23,
+      "inapplicable": 38,
+      "incomplete": 1
     },
     {
       "name": "route-students",
-      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
-      "violations": []
+      "url": "http://localhost:3000/?view=students",
+      "successful": true,
+      "error": null,
+      "violations": [],
+      "passes": 25,
+      "inapplicable": 37,
+      "incomplete": 0
     },
     {
       "name": "route-fee-ledger",
-      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
-      "violations": []
+      "url": "http://localhost:3000/?view=fee-ledger",
+      "successful": true,
+      "error": null,
+      "violations": [],
+      "passes": 27,
+      "inapplicable": 35,
+      "incomplete": 1
     },
     {
       "name": "route-imports",
-      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
-      "violations": []
+      "url": "http://localhost:3000/?view=imports",
+      "successful": true,
+      "error": null,
+      "violations": [],
+      "passes": 21,
+      "inapplicable": 41,
+      "incomplete": 0
     },
     {
       "name": "route-messages",
-      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
-      "violations": []
+      "url": "http://localhost:3000/?view=messages",
+      "successful": true,
+      "error": null,
+      "violations": [],
+      "passes": 24,
+      "inapplicable": 38,
+      "incomplete": 0
     },
     {
       "name": "route-reports",
-      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
-      "violations": []
+      "url": "http://localhost:3000/?view=reports",
+      "successful": true,
+      "error": null,
+      "violations": [],
+      "passes": 19,
+      "inapplicable": 43,
+      "incomplete": 0
     },
     {
       "name": "route-analytics",
-      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
-      "violations": []
+      "url": "http://localhost:3000/?view=analytics",
+      "successful": true,
+      "error": null,
+      "violations": [
+        {
+          "id": "svg-img-alt",
+          "impact": "serious",
+          "help": "<svg> elements with an img role must have alternative text",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/svg-img-alt?application=playwright",
+          "nodes": [
+            {
+              "target": [
+                ".recharts-radial-bar-background-sector[name=\"0-24h\"][fill=\"#eee\"]"
+              ],
+              "html": "<path cx=\"275\" cy=\"90\" name=\"0-24h\" fill=\"#eee\" class=\"recharts-sector rech...\" d=\"M 275,54.775\n    A 3...\" role=\"img\">"
+            },
+            {
+              "target": [
+                ".recharts-radial-bar-background-sector[name=\"1-3d\"][fill=\"#eee\"]"
+              ],
+              "html": "<path cx=\"275\" cy=\"90\" name=\"1-3d\" fill=\"#eee\" class=\"recharts-sector rech...\" d=\"M 275,40.9625\n    A ...\" role=\"img\">"
+            },
+            {
+              "target": [
+                "path[name=\"3-7d\"]"
+              ],
+              "html": "<path cx=\"275\" cy=\"90\" name=\"3-7d\" fill=\"#eee\" class=\"recharts-sector rech...\" d=\"M 275,27.15\n    A 62...\" role=\"img\">"
+            },
+            {
+              "target": [
+                "path[name=\"7d+\"]"
+              ],
+              "html": "<path cx=\"275\" cy=\"90\" name=\"7d+\" fill=\"#eee\" class=\"recharts-sector rech...\" d=\"M 275,13.33750000000...\" role=\"img\">"
+            },
+            {
+              "target": [
+                ".recharts-radial-bar-sector.undefined[name=\"0-24h\"]"
+              ],
+              "html": "<path cx=\"275\" cy=\"90\" name=\"0-24h\" fill=\"#059669\" class=\"recharts-sector rech...\" d=\"M 275,59.03226477444...\" role=\"img\">"
+            },
+            {
+              "target": [
+                ".recharts-radial-bar-sector.undefined[name=\"1-3d\"]"
+              ],
+              "html": "<path cx=\"275\" cy=\"90\" name=\"1-3d\" fill=\"#d97706\" class=\"recharts-sector rech...\" d=\"M 275,45.14048143091...\" role=\"img\">"
+            }
+          ]
+        }
+      ],
+      "passes": 21,
+      "inapplicable": 41,
+      "incomplete": 1
     },
     {
       "name": "route-audit",
-      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
-      "violations": []
+      "url": "http://localhost:3000/?view=audit",
+      "successful": true,
+      "error": null,
+      "violations": [],
+      "passes": 24,
+      "inapplicable": 38,
+      "incomplete": 1
+    },
+    {
+      "name": "route-settings",
+      "url": "http://localhost:3000/?view=settings",
+      "successful": true,
+      "error": null,
+      "violations": [],
+      "passes": 26,
+      "inapplicable": 36,
+      "incomplete": 0
     },
     {
       "name": "state-mobile-navigation-open",
       "url": "http://localhost:3000/",
+      "successful": true,
+      "error": null,
       "violations": [],
-      "passCount": 19
+      "passes": 19,
+      "inapplicable": 43,
+      "incomplete": 2
     },
     {
       "name": "state-command-palette-open",
-      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
-      "violations": []
+      "url": "http://localhost:3000/",
+      "successful": true,
+      "error": null,
+      "violations": [
+        {
+          "id": "aria-required-children",
+          "impact": "critical",
+          "help": "Certain ARIA roles must contain particular children",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/aria-required-children?application=playwright",
+          "nodes": [
+            {
+              "target": [
+                "#radix-_r_5_"
+              ],
+              "html": "<div data-slot=\"command-list\" class=\"max-h-[300px] scroll-py-1 overflow-x-hidden overflow-y-auto\" cmdk-list=\"\" role=\"listbox\" tabindex=\"-1\" aria-label=\"Suggestions\" id=\"radix-_r_5_\" style=\"--cmdk-list"
+            }
+          ]
+        }
+      ],
+      "passes": 24,
+      "inapplicable": 37,
+      "incomplete": 2
     },
     {
       "name": "state-reconciliation-evidence-view",
-      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
-      "violations": []
+      "url": "http://localhost:3000/?view=reconciliation",
+      "successful": true,
+      "error": null,
+      "violations": [],
+      "passes": 24,
+      "inapplicable": 38,
+      "incomplete": 2
     },
     {
       "name": "state-candidate-explanation-expanded",
-      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
-      "violations": []
+      "url": "http://localhost:3000/?view=reconciliation",
+      "successful": true,
+      "error": null,
+      "violations": [],
+      "passes": 24,
+      "inapplicable": 38,
+      "incomplete": 2
     },
     {
       "name": "state-allocation-confirmation-open",
-      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
-      "violations": []
+      "url": "http://localhost:3000/?view=reconciliation",
+      "successful": true,
+      "error": null,
+      "violations": [
+        {
+          "id": "color-contrast",
+          "impact": "serious",
+          "help": "Elements must meet minimum color contrast ratio thresholds",
+          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=playwright",
+          "nodes": [
+            {
+              "target": [
+                ".text-red-600.tabular-nums"
+              ],
+              "html": "<span class=\"tabular-nums text-red-600\">\u20b90 / \u20b96,000</span>"
+            }
+          ]
+        }
+      ],
+      "passes": 19,
+      "inapplicable": 43,
+      "incomplete": 2
     },
     {
       "name": "state-payment-detail-sheet",
-      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
-      "violations": []
+      "url": "http://localhost:3000/?view=payments",
+      "successful": true,
+      "error": null,
+      "violations": [],
+      "passes": 19,
+      "inapplicable": 42,
+      "incomplete": 2
     },
     {
       "name": "state-student-detail",
-      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
-      "violations": []
+      "url": "http://localhost:3000/?view=students",
+      "successful": true,
+      "error": null,
+      "violations": [],
+      "passes": 21,
+      "inapplicable": 41,
+      "incomplete": 1
     },
     {
       "name": "state-import-mapping",
-      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
-      "violations": []
+      "url": "http://localhost:3000/?view=imports",
+      "successful": true,
+      "error": null,
+      "violations": [],
+      "passes": 21,
+      "inapplicable": 41,
+      "incomplete": 2
     },
     {
       "name": "state-import-validation-error",
-      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
-      "violations": []
+      "url": "http://localhost:3000/?view=imports",
+      "successful": true,
+      "error": null,
+      "violations": [],
+      "passes": 21,
+      "inapplicable": 41,
+      "incomplete": 2
     },
     {
       "name": "state-message-template-dialog",
-      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
-      "violations": []
-    },
-    {
-      "name": "state-message-failure-state",
-      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
-      "violations": []
+      "url": "http://localhost:3000/?view=messages",
+      "successful": true,
+      "error": null,
+      "violations": [],
+      "passes": 24,
+      "inapplicable": 38,
+      "incomplete": 0
     },
     {
       "name": "state-settings-permission-dialog",
-      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
-      "violations": []
+      "url": "http://localhost:3000/?view=settings",
+      "successful": true,
+      "error": null,
+      "violations": [],
+      "passes": 23,
+      "inapplicable": 39,
+      "incomplete": 2
+    },
+    {
+      "name": "state-message-failure-state",
+      "url": "http://localhost:3000/?view=messages",
+      "successful": true,
+      "error": null,
+      "violations": [],
+      "passes": 24,
+      "inapplicable": 38,
+      "incomplete": 0
     }
   ],
   "summary": {
-    "critical": 0,
-    "serious": 0,
+    "critical": 1,
+    "serious": 2,
     "moderate": 0,
     "minor": 0
   }

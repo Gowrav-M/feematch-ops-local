@@ -244,7 +244,7 @@ export function StudentsView() {
             />
           </div>
           <Select value={batchId} onValueChange={setBatchId}>
-            <SelectTrigger className="h-8 md:w-[220px] text-xs w-full">
+            <SelectTrigger className="h-8 md:w-[220px] text-xs w-full" aria-label="Filter by batch">
               <SelectValue placeholder="Batch" />
             </SelectTrigger>
             <SelectContent>
@@ -552,7 +552,7 @@ function AddStudentDialog({
               value={form.batchId}
               onValueChange={(v) => setForm((f) => ({ ...f, batchId: v }))}
             >
-              <SelectTrigger id="batch" className="h-8 w-full text-xs">
+              <SelectTrigger id="batch" className="h-8 w-full text-xs" aria-label="Filter by batch">
                 <SelectValue placeholder="Select batch" />
               </SelectTrigger>
               <SelectContent>
@@ -775,7 +775,7 @@ function StudentDetailDialog({
                 </div>
                 <div className="flex gap-2">
                   <Select value={aliasSource} onValueChange={setAliasSource}>
-                    <SelectTrigger className="h-8 text-xs flex-1">
+                    <SelectTrigger className="h-8 text-xs flex-1" aria-label="Select option">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

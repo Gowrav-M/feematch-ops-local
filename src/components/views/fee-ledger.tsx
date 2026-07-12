@@ -242,7 +242,7 @@ function InstancesTab({ instances, statusFilter, setStatusFilter, search, setSea
             />
           </div>
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="h-8 w-full sm:w-40 text-xs"><SelectValue placeholder="Status" /></SelectTrigger>
+            <SelectTrigger className="h-8 w-full sm:w-40 text-xs" aria-label="Status"><SelectValue placeholder="Status" /></SelectTrigger>
             <SelectContent>
               {STATUS_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
             </SelectContent>
@@ -461,7 +461,7 @@ function NewPlanDialog({ open, onOpenChange, onDone }: {
           <div className="space-y-1.5">
             <Label className="text-xs">Frequency *</Label>
             <Select value={frequency} onValueChange={setFrequency}>
-              <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-8 text-xs" aria-label="Select option"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {FREQUENCIES.map(f => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}
               </SelectContent>
@@ -545,7 +545,7 @@ function AddInstanceDialog({ open, onOpenChange, students, plans, onDone }: {
           <div className="space-y-1.5">
             <Label className="text-xs">Student *</Label>
             <Select value={studentId} onValueChange={setStudentId}>
-              <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="Select student" /></SelectTrigger>
+              <SelectTrigger className="h-8 text-xs" aria-label="Select student"><SelectValue placeholder="Select student" /></SelectTrigger>
               <SelectContent>
                 {students.length === 0 && <div className="px-2 py-1.5 text-xs text-muted-foreground">No students — import students first.</div>}
                 {students.map(s => <SelectItem key={s.id} value={s.id}>{s.name} ({s.studentCode})</SelectItem>)}
@@ -569,7 +569,7 @@ function AddInstanceDialog({ open, onOpenChange, students, plans, onDone }: {
           <div className="space-y-1.5">
             <Label className="text-xs">Fee plan (optional)</Label>
             <Select value={feePlanId} onValueChange={setFeePlanId}>
-              <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="None" /></SelectTrigger>
+              <SelectTrigger className="h-8 text-xs" aria-label="None"><SelectValue placeholder="None" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="__none__">— None —</SelectItem>
                 {plans.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}

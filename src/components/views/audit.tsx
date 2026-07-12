@@ -185,7 +185,7 @@ export function AuditView() {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-2">
           <div className="md:col-span-4">
             <Select value={actionFilter} onValueChange={setActionFilter}>
-              <SelectTrigger className="w-full h-8 text-xs"><SelectValue placeholder="Action" /></SelectTrigger>
+              <SelectTrigger className="w-full h-8 text-xs" aria-label="Select option"><SelectValue placeholder="Action" /></SelectTrigger>
               <SelectContent>
                 {ACTION_FILTERS.map((f) => (
                   <SelectItem key={f.value} value={f.value} className="text-xs font-mono">{f.label}</SelectItem>
@@ -195,7 +195,7 @@ export function AuditView() {
           </div>
           <div className="md:col-span-4">
             <Select value={entityFilter} onValueChange={setEntityFilter}>
-              <SelectTrigger className="w-full h-8 text-xs"><SelectValue placeholder="Entity type" /></SelectTrigger>
+              <SelectTrigger className="w-full h-8 text-xs" aria-label="Select option"><SelectValue placeholder="Entity type" /></SelectTrigger>
               <SelectContent>
                 {ENTITY_FILTERS.map((f) => (
                   <SelectItem key={f.value} value={f.value} className="text-xs font-mono">{f.label}</SelectItem>

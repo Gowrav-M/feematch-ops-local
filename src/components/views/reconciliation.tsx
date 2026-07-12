@@ -53,7 +53,7 @@ function SourceBadge({ type, hasBankMatch, hasScreenshot }: { type: string; hasB
   if (type === 'bank' && hasBankMatch) return <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-700"><ShieldCheck className="h-3 w-3" /> Bank verified</span>
   if (type === 'manual') return <span className="inline-flex items-center gap-1 text-[10px] font-medium text-blue-700"><ShieldCheck className="h-3 w-3" /> Manual entry</span>
   if (hasScreenshot) return <span className="inline-flex items-center gap-1 text-[10px] font-medium text-slate-500"><ImageIcon className="h-3 w-3" /> Screenshot only</span>
-  return <span className="inline-flex items-center gap-1 text-[10px] font-medium text-amber-700"><Clock className="h-3 w-3" /> Unverified</span>
+  return <span className="inline-flex items-center gap-1 text-[10px] font-medium text-amber-800"><Clock className="h-3 w-3" /> Unverified</span>
 }
 
 export function ReconciliationView() {
@@ -124,7 +124,7 @@ export function ReconciliationView() {
           <Button variant="ghost" size="sm" onClick={() => setShortcutsOpen(true)} className="gap-1 text-xs h-7">
             <Keyboard className="h-3 w-3" /><kbd className="rounded bg-muted px-1 text-[9px] font-mono">?</kbd>
           </Button>
-          <Button variant="outline" size="sm" onClick={load} className="gap-1.5 text-xs h-7"><RefreshCw className="h-3 w-3" /></Button>
+          <Button variant="outline" size="sm" onClick={load} className="gap-1.5 text-xs h-7" aria-label="Refresh"><RefreshCw className="h-3 w-3" /></Button>
         </div>
       </div>
 
@@ -210,11 +210,11 @@ function PaymentQueue({ payments, filters, setFilters, selectedId, onSelect }: {
         </div>
         <div className="flex gap-1">
           <Select value={filters.status} onValueChange={(v) => setFilters({ ...filters, status: v })}>
-            <SelectTrigger className="h-7 text-xs flex-1"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-7 text-xs flex-1" aria-label="Filter by status"><SelectValue /></SelectTrigger>
             <SelectContent><SelectItem value="all">All</SelectItem><SelectItem value="unmatched">Unmatched</SelectItem><SelectItem value="matched">Matched</SelectItem><SelectItem value="unresolved">Unresolved</SelectItem><SelectItem value="duplicate">Duplicate</SelectItem><SelectItem value="refund">Refund</SelectItem></SelectContent>
           </Select>
           <Select value={filters.source} onValueChange={(v) => setFilters({ ...filters, source: v })}>
-            <SelectTrigger className="h-7 text-xs flex-1"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-7 text-xs flex-1" aria-label="Filter by source"><SelectValue /></SelectTrigger>
             <SelectContent><SelectItem value="all">All sources</SelectItem><SelectItem value="bank">Bank</SelectItem><SelectItem value="upi">UPI</SelectItem><SelectItem value="gateway">Gateway</SelectItem><SelectItem value="manual">Manual</SelectItem></SelectContent>
           </Select>
         </div>
@@ -233,7 +233,7 @@ function PaymentQueue({ payments, filters, setFilters, selectedId, onSelect }: {
                   <div className="flex items-center gap-1.5 mt-0.5">
                     <SourceBadge type={p.type} hasBankMatch={!!p.bankTransactions} hasScreenshot={!!p.screenshots?.length} />
                     <span className="text-[10px] text-muted-foreground">· {fmtDate(p.paidAt)}</span>
-                    {p.exceptions?.length ? <span className="text-[10px] text-red-500">· {p.exceptions.length} exc</span> : null}
+                    {p.exceptions?.length ? <span className="text-[10px] text-red-600">· {p.exceptions.length} exc</span> : null}
                   </div>
                   {m && <p className="text-[10px] text-emerald-700 truncate mt-0.5">→ {m.student.name}</p>}
                 </button>
@@ -323,7 +323,7 @@ function PaymentDetailPanel({ paymentId, onChanged }: { paymentId: string; onCha
               {p.bankTransactions.map(bt => (
                 <div key={bt.id} className="text-[11px] flex justify-between">
                   <span className="tabular-nums">{inr(bt.amount)} · {bt.payerName} · {fmtDate(bt.date)}</span>
-                  <span className="text-emerald-600 text-[10px]">✓ reconciled</span>
+                  <span className="text-emerald-800 text-[10px]">✓ reconciled</span>
                 </div>
               ))}
             </div>
@@ -393,7 +393,7 @@ function PaymentDetailPanel({ paymentId, onChanged }: { paymentId: string; onCha
             </div>
             <div className="mt-1.5 flex gap-1.5">
               <Textarea placeholder="Add a note…" className="text-xs min-h-[32px] h-7" value={note} onChange={(e) => setNote(e.target.value)} />
-              <Button variant="outline" size="sm" onClick={addNote} className="gap-1 shrink-0 h-7"><StickyNote className="h-3 w-3" /></Button>
+              <Button variant="outline" size="sm" onClick={addNote} className="gap-1 shrink-0 h-7" aria-label="Add note"><StickyNote className="h-3 w-3" /></Button>
             </div>
           </div>
         </div>
@@ -444,7 +444,7 @@ function MatchCandidatesPanel({ paymentId, onChanged, onActionsReady, onMatched 
           <div key={s.studentId} className={cn('rounded-md border p-2.5 transition-colors', idx === 0 && s.score >= 80 ? 'border-emerald-300 verified-surface' : s.score >= 80 ? 'border-emerald-200' : s.score >= 60 ? 'border-amber-200 suggestion-surface' : 'border-border')}>
             {idx === 0 && s.score >= 80 && (
               <div className="flex items-center gap-1 mb-1.5">
-                <Badge className="bg-emerald-600 text-white text-[8px] px-1 py-0 h-3.5 gap-0.5"><CheckCircle2 className="h-2 w-2" /> TOP</Badge>
+                <Badge className="bg-emerald-700 text-white text-[8px] px-1 py-0 h-3.5 gap-0.5"><CheckCircle2 className="h-2 w-2" /> TOP</Badge>
                 <span className="text-[8px] text-muted-foreground ml-auto">Press C to confirm</span>
               </div>
             )}
@@ -473,10 +473,10 @@ function MatchCandidatesPanel({ paymentId, onChanged, onActionsReady, onMatched 
             </div>
             {/* Action */}
             <div className="mt-2 flex gap-1">
-              <Button size="sm" className={cn('h-6 text-[10px] flex-1 gap-0.5', idx === 0 && 'bg-emerald-600 hover:bg-emerald-700')} onClick={() => confirm(s.studentId)}>
+              <Button size="sm" className={cn('h-6 text-[10px] flex-1 gap-0.5', idx === 0 && 'bg-emerald-700 hover:bg-emerald-800')} onClick={() => confirm(s.studentId)}>
                 <CheckCircle2 className="h-2.5 w-2.5" /> Confirm
               </Button>
-              <Button size="sm" variant="outline" className="h-6 text-[10px] px-1.5" onClick={() => reject()}><XCircle className="h-2.5 w-2.5" /></Button>
+              <Button size="sm" variant="outline" className="h-6 text-[10px] px-1.5" aria-label="Reject match" onClick={() => reject()}><XCircle className="h-2.5 w-2.5" /></Button>
             </div>
           </div>
         ))}
@@ -560,7 +560,7 @@ function SplitDialog({ open, onOpenChange, paymentId, amount, suggestions, onDon
           <div>
             <Label className="text-xs">Student</Label>
             <Select value={studentId} onValueChange={setStudentId}>
-              <SelectTrigger className="h-8 text-sm"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-8 text-sm" aria-label="Select option"><SelectValue /></SelectTrigger>
               <SelectContent>{suggestions.map((s: any) => <SelectItem key={s.studentId} value={s.studentId}>{s.studentName} ({s.studentCode})</SelectItem>)}</SelectContent>
             </Select>
           </div>
@@ -631,7 +631,7 @@ function BatchConfirmDialog({ open, onOpenChange, onDone }: { open: boolean; onO
             </div>
           )}
         </div>
-        <DialogFooter><DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose><Button onClick={runBatch} disabled={processing || !preview?.eligible} className="gap-1.5 bg-emerald-600 hover:bg-emerald-700"><Zap className="h-3 w-3" /> {processing ? 'Processing…' : `Confirm ${preview?.eligible || 0}`}</Button></DialogFooter>
+        <DialogFooter><DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose><Button onClick={runBatch} disabled={processing || !preview?.eligible} className="gap-1.5 bg-emerald-700 hover:bg-emerald-800"><Zap className="h-3 w-3" /> {processing ? 'Processing…' : `Confirm ${preview?.eligible || 0}`}</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   )
@@ -653,7 +653,7 @@ function ExceptionInbox({ exceptions, onChanged, onSelectPayment }: { exceptions
         <div className="rounded-lg border bg-card">
           <div className="px-3 py-2 border-b flex justify-between items-center">
             <h2 className="text-[11px] font-semibold uppercase tracking-wider">Exceptions <span className="tabular-nums text-muted-foreground">({filtered.length})</span></h2>
-            <Select value={filter} onValueChange={setFilter}><SelectTrigger className="h-6 w-28 text-[10px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All</SelectItem><SelectItem value="open">Open</SelectItem><SelectItem value="critical">Critical</SelectItem><SelectItem value="high">High</SelectItem></SelectContent></Select>
+            <Select value={filter} onValueChange={setFilter}><SelectTrigger className="h-6 w-28 text-[10px]" aria-label="Filter exceptions"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All</SelectItem><SelectItem value="open">Open</SelectItem><SelectItem value="critical">Critical</SelectItem><SelectItem value="high">High</SelectItem></SelectContent></Select>
           </div>
           <div className="max-h-[calc(100vh-300px)] overflow-y-auto divide-y">
             {filtered.map(e => (

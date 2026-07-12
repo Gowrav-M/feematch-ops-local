@@ -282,7 +282,7 @@ function SendTab() {
                 />
               </div>
               <Select value={studentId} onValueChange={setStudentId}>
-                <SelectTrigger className="w-full h-8 text-xs">
+                <SelectTrigger className="w-full h-8 text-xs" aria-label="Select option">
                   <SelectValue placeholder={filteredStudents.length ? 'Select student…' : 'No students match'} />
                 </SelectTrigger>
                 <SelectContent className="max-h-72">
@@ -335,7 +335,7 @@ function SendTab() {
             <div className="space-y-1.5">
               <Label className="text-xs">Template</Label>
               <Select value={templateKey} onValueChange={setTemplateKey}>
-                <SelectTrigger className="w-full h-8 text-xs">
+                <SelectTrigger className="w-full h-8 text-xs" aria-label="Select option">
                   <SelectValue placeholder="Select template…" />
                 </SelectTrigger>
                 <SelectContent className="max-h-72">
@@ -636,7 +636,7 @@ function LogsTab() {
         </div>
         <div className="flex items-center gap-2">
           <Select value={filter} onValueChange={setFilter}>
-            <SelectTrigger className="h-8 w-[140px] text-xs"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-8 w-[140px] text-xs" aria-label="Select option"><SelectValue /></SelectTrigger>
             <SelectContent>
               {DELIVERY_STATES.map(s => (
                 <SelectItem key={s} value={s} className="text-xs capitalize">{s === 'all' ? 'All states' : s.replace(/_/g, ' ')}</SelectItem>

@@ -717,7 +717,7 @@ function Step2Map({ headers, mapping, setMapping, systemFields, requiredFields }
                   value={mapped || '__none__'}
                   onValueChange={(v) => setMapping({ ...mapping, [h]: v === '__none__' ? '' : v })}
                 >
-                  <SelectTrigger className="h-8 text-xs"><SelectValue placeholder="(skip)" /></SelectTrigger>
+                  <SelectTrigger className="h-8 text-xs" aria-label="(skip)"><SelectValue placeholder="(skip)" /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="__none__">(skip)</SelectItem>
                     {systemFields.map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}

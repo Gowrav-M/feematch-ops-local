@@ -284,7 +284,7 @@ export function SettingsView({ onOpenOnboarding }: { onOpenOnboarding?: () => vo
             <div className="space-y-1.5">
               <Label htmlFor="org-currency" className="text-xs">Currency</Label>
               <Select value={form.currency} onValueChange={(v) => setForm({ ...form, currency: v })}>
-                <SelectTrigger id="org-currency" className="w-full h-8 text-xs"><SelectValue placeholder="Currency" /></SelectTrigger>
+                <SelectTrigger id="org-currency" className="w-full h-8 text-xs" aria-label="Currency"><SelectValue placeholder="Currency" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="INR" className="text-xs">INR — Indian Rupee</SelectItem>
                   <SelectItem value="USD" className="text-xs">USD — US Dollar</SelectItem>

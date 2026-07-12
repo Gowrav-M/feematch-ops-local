@@ -1,0 +1,152 @@
+[
+  {
+    "name": "state-mobile-navigation-open",
+    "url": "http://localhost:3000/",
+    "successful": true,
+    "error": null,
+    "violations": [],
+    "passes": 19,
+    "inapplicable": 43,
+    "incomplete": 2
+  },
+  {
+    "name": "state-command-palette-open",
+    "url": "http://localhost:3000/",
+    "successful": true,
+    "error": null,
+    "violations": [
+      {
+        "id": "aria-required-children",
+        "impact": "critical",
+        "help": "Certain ARIA roles must contain particular children",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/aria-required-children?application=playwright",
+        "nodes": [
+          {
+            "target": [
+              "#radix-_r_5_"
+            ],
+            "html": "<div data-slot=\"command-list\" class=\"max-h-[300px] scroll-py-1 overflow-x-hidden overflow-y-auto\" cmdk-list=\"\" role=\"listbox\" tabindex=\"-1\" aria-label=\"Suggestions\" id=\"radix-_r_5_\" style=\"--cmdk-list"
+          }
+        ]
+      }
+    ],
+    "passes": 24,
+    "inapplicable": 37,
+    "incomplete": 2
+  },
+  {
+    "name": "state-reconciliation-evidence-view",
+    "url": "http://localhost:3000/?view=reconciliation",
+    "successful": true,
+    "error": null,
+    "violations": [],
+    "passes": 24,
+    "inapplicable": 38,
+    "incomplete": 2
+  },
+  {
+    "name": "state-candidate-explanation-expanded",
+    "url": "http://localhost:3000/?view=reconciliation",
+    "successful": true,
+    "error": null,
+    "violations": [],
+    "passes": 24,
+    "inapplicable": 38,
+    "incomplete": 2
+  },
+  {
+    "name": "state-allocation-confirmation-open",
+    "url": "http://localhost:3000/?view=reconciliation",
+    "successful": true,
+    "error": null,
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=playwright",
+        "nodes": [
+          {
+            "target": [
+              ".text-red-600.tabular-nums"
+            ],
+            "html": "<span class=\"tabular-nums text-red-600\">₹0 / ₹6,000</span>"
+          }
+        ]
+      }
+    ],
+    "passes": 19,
+    "inapplicable": 43,
+    "incomplete": 2
+  },
+  {
+    "name": "state-payment-detail-sheet",
+    "url": "http://localhost:3000/?view=payments",
+    "successful": true,
+    "error": null,
+    "violations": [],
+    "passes": 19,
+    "inapplicable": 42,
+    "incomplete": 2
+  },
+  {
+    "name": "state-student-detail",
+    "url": "http://localhost:3000/?view=students",
+    "successful": true,
+    "error": null,
+    "violations": [],
+    "passes": 21,
+    "inapplicable": 41,
+    "incomplete": 1
+  },
+  {
+    "name": "state-import-mapping",
+    "url": "http://localhost:3000/?view=imports",
+    "successful": true,
+    "error": null,
+    "violations": [],
+    "passes": 21,
+    "inapplicable": 41,
+    "incomplete": 2
+  },
+  {
+    "name": "state-import-validation-error",
+    "url": "http://localhost:3000/?view=imports",
+    "successful": true,
+    "error": null,
+    "violations": [],
+    "passes": 21,
+    "inapplicable": 41,
+    "incomplete": 2
+  },
+  {
+    "name": "state-message-template-dialog",
+    "url": "http://localhost:3000/?view=messages",
+    "successful": true,
+    "error": null,
+    "violations": [],
+    "passes": 24,
+    "inapplicable": 38,
+    "incomplete": 0
+  },
+  {
+    "name": "state-settings-permission-dialog",
+    "url": "http://localhost:3000/?view=settings",
+    "successful": true,
+    "error": null,
+    "violations": [],
+    "passes": 23,
+    "inapplicable": 39,
+    "incomplete": 2
+  },
+  {
+    "name": "state-message-failure-state",
+    "url": "http://localhost:3000/?view=messages",
+    "successful": true,
+    "error": null,
+    "violations": [],
+    "passes": 24,
+    "inapplicable": 38,
+    "incomplete": 0
+  }
+]

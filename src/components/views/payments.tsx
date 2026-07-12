@@ -348,7 +348,7 @@ export function PaymentsView() {
             value={filters.status}
             onValueChange={(v) => setFilters((f) => ({ ...f, status: v }))}
           >
-            <SelectTrigger className="h-8 md:w-[170px] text-xs w-full">
+            <SelectTrigger className="h-8 md:w-[170px] text-xs w-full" aria-label="Filter by status">
               <SelectValue placeholder="Status" />
             </SelectTrigger>
             <SelectContent>
@@ -365,7 +365,7 @@ export function PaymentsView() {
             value={filters.source}
             onValueChange={(v) => setFilters((f) => ({ ...f, source: v }))}
           >
-            <SelectTrigger className="h-8 md:w-[160px] text-xs w-full">
+            <SelectTrigger className="h-8 md:w-[160px] text-xs w-full" aria-label="Filter by source">
               <SelectValue placeholder="Source" />
             </SelectTrigger>
             <SelectContent>
@@ -738,7 +738,7 @@ function PaymentDetailSheet({
             Full record — verify against bank statement before confirming matches.
           </SheetDescription>
         </SheetHeader>
-        <div className="flex-1 min-h-0 overflow-y-auto custom-scroll">
+        <div className="flex-1 min-h-0 overflow-y-auto custom-scroll" tabIndex={0}>
           {!paymentId ? null : loading ? (
             <div className="p-4"><LoadingState rows={6} /></div>
           ) : error ? (
@@ -941,7 +941,7 @@ function PaymentTimelineSimple({ paymentId }: { paymentId: string }) {
   }
 
   return (
-    <div className="relative border-l-2 border-muted ml-2 pl-4 space-y-2.5 max-h-60 overflow-y-auto pr-1 custom-scroll">
+    <div className="relative border-l-2 border-muted ml-2 pl-4 space-y-2.5 max-h-60 overflow-y-auto pr-1 custom-scroll" tabIndex={0}>
       {events.map(e => (
         <div key={e.id} className="relative">
           <div className={`absolute -left-[21px] top-1 h-3 w-3 rounded-full ring-2 ring-background ${getSevColor(e.severity)}`} />
