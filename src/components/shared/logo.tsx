@@ -30,8 +30,8 @@ export function LogoFull({ className, onDark = false }: { className?: string; on
         <LogoMark className="h-4 w-4" />
       </div>
       <div className="flex items-baseline gap-px leading-none">
-        <span className="text-[13px] font-semibold tracking-tight">FeeMatch</span>
-        <span className={`text-[13px] font-normal tracking-tight ${onDark ? 'text-white/50' : 'text-muted-foreground'}`}>Ops</span>
+        <span className={`text-[13px] font-semibold tracking-tight ${onDark ? 'text-white' : 'text-foreground'}`}>FeeMatch</span>
+        <span className={`text-[13px] font-normal tracking-tight ${onDark ? 'text-white/60' : 'text-muted-foreground'}`}>Ops</span>
       </div>
     </div>
   )

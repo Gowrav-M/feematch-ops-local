@@ -2,76 +2,78 @@
 
 **Date:** 2026-07-12
 
-## Assets
+## Important Note
+
+No official brand logos have been downloaded. The application uses text labels instead of redrawn logos. This manifest documents where official assets should be sourced when brand approval is obtained.
+
+## Policy
+
+- Do not redraw or recreate official logos
+- Do not use unofficial or substitute logos
+- Use the brand name in text where an official asset is not available
+- Download assets only from official brand resources or verified repositories
+- Record the exact source URL for every asset
+
+## Planned Assets
 
 ### 1. Microsoft Excel
 
 | Field | Value |
 |-------|-------|
-| Asset | Microsoft Excel logo (simplified) |
+| Asset | Microsoft Excel logo |
 | Official source | Microsoft Brand Assets |
 | Source URL | https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks |
-| Local path | `public/brands/excel.svg` |
-| File format | SVG |
+| Local path | Not downloaded — use text "Excel" |
 | Usage location | Imports view — "Import from Excel" card |
-| Alt text | "Microsoft Excel" |
-| Optimisation | SVG vector, ~200 bytes |
-| Brand restrictions | Do not modify colours or proportions. Use "Import from Excel" wording. Do not claim partnership. |
+| Alt text | "Microsoft Excel" (when asset is added) |
+| Brand restrictions | Do not modify colours or proportions. Use "Import from Excel" wording. |
 
 ### 2. Google Sheets
 
 | Field | Value |
 |-------|-------|
-| Asset | Google Sheets logo (simplified) |
+| Asset | Google Sheets logo |
 | Official source | Google Brand Resource Center |
 | Source URL | https://about.google/brand-resource-center/ |
-| Local path | `public/brands/google-sheets.svg` |
-| File format | SVG |
+| Local path | Not downloaded — use text "Google Sheets" |
 | Usage location | Imports view — "Import from Google Sheets" card |
-| Alt text | "Google Sheets" |
-| Optimisation | SVG vector, ~300 bytes |
+| Alt text | "Google Sheets" (when asset is added) |
 | Brand restrictions | Follow Google brand guidelines. Use "Import from Google Sheets" wording. |
 
 ### 3. WhatsApp
 
 | Field | Value |
 |-------|-------|
-| Asset | WhatsApp logo |
+| Asset | WhatsApp Business logo |
 | Official source | WhatsApp Brand Resources |
 | Source URL | https://www.whatsapp.com/brand/ |
-| Local path | `public/brands/whatsapp.svg` |
-| File format | SVG |
+| Local path | Not downloaded — use text "WhatsApp" |
 | Usage location | Messages view, Settings — WhatsApp configuration |
-| Alt text | "WhatsApp" |
-| Optimisation | SVG vector, ~500 bytes |
+| Alt text | "WhatsApp" (when asset is added) |
 | Brand restrictions | Use "Connect WhatsApp" wording. Do not claim official partnership. |
 
 ### 4. Razorpay
 
 | Field | Value |
 |-------|-------|
-| Asset | Razorpay logo (simplified) |
+| Asset | Razorpay logo |
 | Official source | Razorpay Brand Assets |
 | Source URL | https://razorpay.com/brand/ |
-| Local path | `public/brands/razorpay.svg` |
-| File format | SVG |
+| Local path | Not downloaded — use text "Razorpay" |
 | Usage location | Settings — Payment Sources, Webhook configuration |
-| Alt text | "Razorpay" |
-| Optimisation | SVG vector, ~250 bytes |
+| Alt text | "Razorpay" (when asset is added) |
 | Brand restrictions | Use "Compatible with Razorpay" wording. Do not claim official partnership. |
 
 ### 5. Cashfree
 
 | Field | Value |
 |-------|-------|
-| Asset | Cashfree logo (simplified) |
+| Asset | Cashfree logo |
 | Official source | Cashfree Brand Assets |
 | Source URL | https://www.cashfree.com/brand |
-| Local path | `public/brands/cashfree.svg` |
-| File format | SVG |
+| Local path | Not downloaded — use text "Cashfree" |
 | Usage location | Settings — Payment Sources, Webhook configuration |
-| Alt text | "Cashfree" |
-| Optimisation | SVG vector, ~250 bytes |
+| Alt text | "Cashfree" (when asset is added) |
 | Brand restrictions | Use "Configure Cashfree" wording. Do not claim official partnership. |
 
 ### 6. Supabase
@@ -81,18 +83,19 @@
 | Asset | Supabase logo |
 | Official source | Supabase Brand Assets |
 | Source URL | https://supabase.com/brand |
-| Local path | `public/brands/supabase.svg` |
-| File format | SVG |
-| Usage location | Not currently displayed in UI. Available for Settings — Integrations if added. |
-| Alt text | "Supabase" |
-| Optimisation | SVG vector, ~200 bytes |
+| Local path | Not downloaded — use text "Supabase" where relevant |
+| Usage location | Not currently displayed in UI |
+| Alt text | "Supabase" (when asset is added) |
 | Brand restrictions | Follow Supabase brand guidelines. |
+
+## Current Implementation
+
+The application uses text labels for all integration references. No redrawn or substitute logos are used. Official assets will be downloaded and added when brand approval is obtained from each provider.
 
 ## Wording Rules
 
-- "Import from Excel" / "Import from Google Sheets" — for import sources
-- "Connect WhatsApp" — for WhatsApp integration setup
-- "Compatible with Razorpay" — for payment gateway support
-- "Configure Cashfree" — for Cashfree webhook setup
+- "Import from Excel" / "Import from Google Sheets"
+- "Connect WhatsApp"
+- "Compatible with Razorpay"
+- "Configure Cashfree"
 - Never use "Official partner" or "Powered by"
-- Never recolour logos against brand guidance

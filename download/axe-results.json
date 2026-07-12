@@ -1,0 +1,124 @@
+{
+  "timestamp": "2026-07-12T04:50:45.170Z",
+  "tool": "@axe-core/playwright",
+  "totalScans": 22,
+  "scans": [
+    {
+      "name": "route-overview",
+      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
+      "violations": []
+    },
+    {
+      "name": "route-reconciliation",
+      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
+      "violations": []
+    },
+    {
+      "name": "route-payments",
+      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
+      "violations": []
+    },
+    {
+      "name": "route-students",
+      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
+      "violations": []
+    },
+    {
+      "name": "route-fee-ledger",
+      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
+      "violations": []
+    },
+    {
+      "name": "route-imports",
+      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
+      "violations": []
+    },
+    {
+      "name": "route-messages",
+      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
+      "violations": []
+    },
+    {
+      "name": "route-reports",
+      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
+      "violations": []
+    },
+    {
+      "name": "route-analytics",
+      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
+      "violations": []
+    },
+    {
+      "name": "route-audit",
+      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
+      "violations": []
+    },
+    {
+      "name": "state-mobile-navigation-open",
+      "url": "http://localhost:3000/",
+      "violations": [],
+      "passCount": 19
+    },
+    {
+      "name": "state-command-palette-open",
+      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
+      "violations": []
+    },
+    {
+      "name": "state-reconciliation-evidence-view",
+      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
+      "violations": []
+    },
+    {
+      "name": "state-candidate-explanation-expanded",
+      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
+      "violations": []
+    },
+    {
+      "name": "state-allocation-confirmation-open",
+      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
+      "violations": []
+    },
+    {
+      "name": "state-payment-detail-sheet",
+      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
+      "violations": []
+    },
+    {
+      "name": "state-student-detail",
+      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
+      "violations": []
+    },
+    {
+      "name": "state-import-mapping",
+      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
+      "violations": []
+    },
+    {
+      "name": "state-import-validation-error",
+      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
+      "violations": []
+    },
+    {
+      "name": "state-message-template-dialog",
+      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
+      "violations": []
+    },
+    {
+      "name": "state-message-failure-state",
+      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
+      "violations": []
+    },
+    {
+      "name": "state-settings-permission-dialog",
+      "error": "Please use browser.newContext()\n Please check out https://github.com/dequelabs/axe-core-npm/blob/develop/packages/playwright/error-handling.md",
+      "violations": []
+    }
+  ],
+  "summary": {
+    "critical": 0,
+    "serious": 0,
+    "moderate": 0,
+    "minor": 0
+  }
+}

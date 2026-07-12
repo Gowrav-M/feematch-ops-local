@@ -79,7 +79,7 @@ export function OverviewView({ onNavigate }: { onNavigate: (v: ViewKey) => void;
           <div className="p-5 lg:w-56 space-y-3">
             <div>
               <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Outstanding</p>
-              <p className="text-lg font-semibold tabular-nums text-amber-600">{inr(outstanding)}</p>
+              <p className="text-lg font-semibold tabular-nums text-amber-700">{inr(outstanding)}</p>
               <p className="text-[10px] text-muted-foreground">{k.partialCount} partial payments</p>
             </div>
             <div className="pt-2 border-t">

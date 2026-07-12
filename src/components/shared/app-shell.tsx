@@ -134,7 +134,7 @@ export function AppShell({
     <nav className="flex flex-col gap-3 px-2 py-3 flex-1 overflow-y-auto">
       {NAV_GROUPS.map(group => (
         <div key={group.label}>
-          <p className={cn('px-2.5 mb-1 text-[9px] font-semibold uppercase tracking-[0.1em]', onDark ? 'text-white/30' : 'text-muted-foreground/50')}>{group.label}</p>
+          <p className={cn('px-2.5 mb-1 text-[9px] font-semibold uppercase tracking-[0.1em]', onDark ? 'text-white/50' : 'text-muted-foreground/50')}>{group.label}</p>
           <div className="flex flex-col gap-px">
             {group.items.map(item => {
               const active = currentView === item.key
@@ -189,7 +189,7 @@ export function AppShell({
         {navContent(true)}
         {/* Bottom */}
         <div className="px-3 py-3 border-t" style={{ borderColor: 'var(--rail-border)' }}>
-          <p className="text-[9px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.25)' }}>
+          <p className="text-[9px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.5)' }}>
             Bank statements &amp; gateway webhooks confirm payments. Screenshots are evidence, not proof.
           </p>
         </div>

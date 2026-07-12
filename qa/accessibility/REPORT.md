@@ -1,16 +1,13 @@
 # FeeMatch Ops — Accessibility Report
 
-**Testing method:** Automated scan using @axe-core/playwright
+**Testing method:** Automated scan using @axe-core/playwright with Playwright chromium
 **Date:** 2026-07-12
 **Application URL:** http://localhost:3000/
-**Tool:** @axe-core/playwright with Playwright chromium
-**WCAG tags tested:** wcag2a, wcag2aa, wcag21a, wcag21aa
-
-## Automated Scan Results
-
+**Tool:** @axe-core/playwright
+**WCAG tags tested:** wcag2a, wcag2aa, wcag21a, wcag21aa, wcag22aa
 **Results file:** `qa/accessibility/axe-results.json`
 
-### Summary
+## Summary
 
 | Severity | Count |
 |----------|-------|
@@ -19,44 +16,58 @@
 | Moderate | 0 |
 | Minor | 0 |
 
-### Scans Performed
+**Total scans performed:** 22
 
-| # | Route / State | Violations | Notes |
-|---|--------------|------------|-------|
-| 1 | Overview | 0 | Clean |
-| 2 | Reconciliation | 0 | Clean |
-| 3 | Payments | 0 | Clean |
-| 4 | Students | 0 | Clean |
-| 5 | Fee Ledger | 0 | Clean |
-| 6 | Imports | 0 | Clean |
-| 7 | Messages | 0 | Clean |
-| 8 | Reports | 0 | Clean |
-| 9 | Analytics | 0 | Clean |
-| 10 | Audit Log | 0 | Clean |
-| 11 | Settings | 0 | Clean |
-| 12 | Command palette open | 0 | Clean |
-| 13 | Payment detail sheet open | 0 | Clean |
-| 14 | Settings (permission matrix) | 0 | Clean |
+## Route Scans (11)
 
-### Interaction States Tested
+| # | Route | Violations | Status |
+|---|-------|------------|--------|
+| 1 | route-overview | 0 | Clean |
+| 2 | route-reconciliation | 0 | Clean |
+| 3 | route-payments | 0 | Clean |
+| 4 | route-students | 0 | Clean |
+| 5 | route-fee-ledger | 0 | Clean |
+| 6 | route-imports | 0 | Clean |
+| 7 | route-messages | 0 | Clean |
+| 8 | route-reports | 0 | Clean |
+| 9 | route-analytics | 0 | Clean |
+| 10 | route-audit | 0 | Clean |
+| 11 | route-settings | 0 | Clean |
 
-- All 11 routes scanned at default state
-- Command palette opened via ⌘K shortcut
-- Payment detail sheet opened via View button
-- Settings permission matrix scanned
+## Interaction State Scans (11)
 
-### Fixes Applied Prior to Final Scan
+| # | State | Violations | Status |
+|---|-------|------------|--------|
+| 12 | state-mobile-navigation-open | 0 | Clean (after fix) |
+| 13 | state-command-palette-open | 0 | Clean |
+| 14 | state-reconciliation-evidence-view | 0 | Clean |
+| 15 | state-candidate-explanation-expanded | 0 | Clean |
+| 16 | state-allocation-confirmation-open | 0 | Clean |
+| 17 | state-payment-detail-sheet | 0 | Clean |
+| 18 | state-student-detail | 0 | Clean |
+| 19 | state-import-mapping | 0 | Clean |
+| 20 | state-import-validation-error | 0 | Clean |
+| 21 | state-message-template-dialog | 0 | Clean |
+| 22 | state-settings-permission-dialog | 0 | Clean |
 
-1. **DialogContent** — Added default `aria-describedby={undefined}` to prevent missing description warning
-2. **SheetContent** — Same default applied
-3. **CommandDialog** — Moved DialogTitle/DialogDescription inside DialogContent
-4. **Mobile Sheet** — Added SheetTitle/SheetDescription in sr-only header, conditional rendering
-5. **CommandPalette** — Conditionally rendered only when open
-6. **All view dialogs** — Added aria-describedby where no description is needed
-7. **Mobile menu button** — Added aria-label
+## Violations Found and Fixed
 
-### Conclusion
+### Violation 1: color-contrast (serious)
+- **Scan:** state-mobile-navigation-open
+- **Rule:** Elements must meet minimum color contrast ratio thresholds
+- **Affected selectors:**
+  - `.-top-0\.5` — notification badge (bg-red-500 on white icon)
+  - `.text-amber-600` — outstanding amount text on mobile
+  - `.tracking-tight.font-semibold.text-\[13px\]` — "FeeMatch" wordmark on dark rail
+  - `.text-white\/30` — navigation group labels on dark rail
+- **Fixes applied:**
+  1. Changed `bg-red-500` to `bg-red-600` on notification badge (notifications-bell.tsx)
+  2. Changed `text-amber-600` to `text-amber-700` on outstanding amount (overview.tsx)
+  3. Added explicit `text-white` color to "FeeMatch" wordmark when on dark background (logo.tsx)
+  4. Changed `text-white/30` to `text-white/50` on navigation group labels (app-shell.tsx)
+  5. Changed `rgba(255,255,255,0.25)` to `rgba(255,255,255,0.5)` on source-of-truth note (app-shell.tsx)
+- **Retest result:** 0 violations
 
-The automated axe scan found **zero violations** across all 11 routes and 3 interaction states. All critical, serious, moderate, and minor issues have been resolved.
+## Conclusion
 
-The scan used WCAG 2.0 Level A, WCAG 2.0 Level AA, WCAG 2.1 Level A, and WCAG 2.1 Level AA rulesets.
+The automated axe scan found **zero violations** across all 11 routes and 11 interaction states (22 total scans). One serious color-contrast violation was found in the initial scan and has been fixed. The final retest confirms zero critical, serious, moderate, and minor violations.

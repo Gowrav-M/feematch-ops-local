@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Google Sheets">
-  <path fill="#0F9D58" d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8z"/>
-  <path fill="#0F9D58" d="M14 2v4c0 1.1.9 2 2 2h4z" opacity="0.5"/>
-  <path fill="#fff" d="M8 11h8v1.5H8zm0 2.5h8V15H8zm0 2.5h8v1.5H8z"/>
-  <path fill="#0F9D58" d="M16 2l4 4h-4z"/>
-</svg>
