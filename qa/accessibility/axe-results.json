@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-07-12T06:45:00Z",
+  "timestamp": "2026-07-12T09:09:48.716Z",
   "tool": "@axe-core/playwright",
   "tags": [
     "wcag2a",
@@ -96,54 +96,9 @@
       "url": "http://localhost:3000/?view=analytics",
       "successful": true,
       "error": null,
-      "violations": [
-        {
-          "id": "svg-img-alt",
-          "impact": "serious",
-          "help": "<svg> elements with an img role must have alternative text",
-          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/svg-img-alt?application=playwright",
-          "nodes": [
-            {
-              "target": [
-                ".recharts-radial-bar-background-sector[name=\"0-24h\"][fill=\"#eee\"]"
-              ],
-              "html": "<path cx=\"275\" cy=\"90\" name=\"0-24h\" fill=\"#eee\" class=\"recharts-sector rech...\" d=\"M 275,54.775\n    A 3...\" role=\"img\">"
-            },
-            {
-              "target": [
-                ".recharts-radial-bar-background-sector[name=\"1-3d\"][fill=\"#eee\"]"
-              ],
-              "html": "<path cx=\"275\" cy=\"90\" name=\"1-3d\" fill=\"#eee\" class=\"recharts-sector rech...\" d=\"M 275,40.9625\n    A ...\" role=\"img\">"
-            },
-            {
-              "target": [
-                "path[name=\"3-7d\"]"
-              ],
-              "html": "<path cx=\"275\" cy=\"90\" name=\"3-7d\" fill=\"#eee\" class=\"recharts-sector rech...\" d=\"M 275,27.15\n    A 62...\" role=\"img\">"
-            },
-            {
-              "target": [
-                "path[name=\"7d+\"]"
-              ],
-              "html": "<path cx=\"275\" cy=\"90\" name=\"7d+\" fill=\"#eee\" class=\"recharts-sector rech...\" d=\"M 275,13.33750000000...\" role=\"img\">"
-            },
-            {
-              "target": [
-                ".recharts-radial-bar-sector.undefined[name=\"0-24h\"]"
-              ],
-              "html": "<path cx=\"275\" cy=\"90\" name=\"0-24h\" fill=\"#059669\" class=\"recharts-sector rech...\" d=\"M 275,59.03226477444...\" role=\"img\">"
-            },
-            {
-              "target": [
-                ".recharts-radial-bar-sector.undefined[name=\"1-3d\"]"
-              ],
-              "html": "<path cx=\"275\" cy=\"90\" name=\"1-3d\" fill=\"#d97706\" class=\"recharts-sector rech...\" d=\"M 275,45.14048143091...\" role=\"img\">"
-            }
-          ]
-        }
-      ],
-      "passes": 21,
-      "inapplicable": 41,
+      "violations": [],
+      "passes": 23,
+      "inapplicable": 39,
       "incomplete": 1
     },
     {
@@ -181,23 +136,8 @@
       "url": "http://localhost:3000/",
       "successful": true,
       "error": null,
-      "violations": [
-        {
-          "id": "aria-required-children",
-          "impact": "critical",
-          "help": "Certain ARIA roles must contain particular children",
-          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/aria-required-children?application=playwright",
-          "nodes": [
-            {
-              "target": [
-                "#radix-_r_5_"
-              ],
-              "html": "<div data-slot=\"command-list\" class=\"max-h-[300px] scroll-py-1 overflow-x-hidden overflow-y-auto\" cmdk-list=\"\" role=\"listbox\" tabindex=\"-1\" aria-label=\"Suggestions\" id=\"radix-_r_5_\" style=\"--cmdk-list"
-            }
-          ]
-        }
-      ],
-      "passes": 24,
+      "violations": [],
+      "passes": 25,
       "inapplicable": 37,
       "incomplete": 2
     },
@@ -226,22 +166,7 @@
       "url": "http://localhost:3000/?view=reconciliation",
       "successful": true,
       "error": null,
-      "violations": [
-        {
-          "id": "color-contrast",
-          "impact": "serious",
-          "help": "Elements must meet minimum color contrast ratio thresholds",
-          "helpUrl": "https://dequeuniversity.com/rules/axe/4.12/color-contrast?application=playwright",
-          "nodes": [
-            {
-              "target": [
-                ".text-red-600.tabular-nums"
-              ],
-              "html": "<span class=\"tabular-nums text-red-600\">\u20b90 / \u20b96,000</span>"
-            }
-          ]
-        }
-      ],
+      "violations": [],
       "passes": 19,
       "inapplicable": 43,
       "incomplete": 2
@@ -252,9 +177,9 @@
       "successful": true,
       "error": null,
       "violations": [],
-      "passes": 19,
-      "inapplicable": 42,
-      "incomplete": 2
+      "passes": 23,
+      "inapplicable": 38,
+      "incomplete": 1
     },
     {
       "name": "state-student-detail",
@@ -272,9 +197,9 @@
       "successful": true,
       "error": null,
       "violations": [],
-      "passes": 21,
-      "inapplicable": 41,
-      "incomplete": 2
+      "passes": 22,
+      "inapplicable": 40,
+      "incomplete": 0
     },
     {
       "name": "state-import-validation-error",
@@ -284,7 +209,7 @@
       "violations": [],
       "passes": 21,
       "inapplicable": 41,
-      "incomplete": 2
+      "incomplete": 0
     },
     {
       "name": "state-message-template-dialog",
@@ -302,9 +227,9 @@
       "successful": true,
       "error": null,
       "violations": [],
-      "passes": 23,
-      "inapplicable": 39,
-      "incomplete": 2
+      "passes": 26,
+      "inapplicable": 36,
+      "incomplete": 0
     },
     {
       "name": "state-message-failure-state",
@@ -318,8 +243,8 @@
     }
   ],
   "summary": {
-    "critical": 1,
-    "serious": 2,
+    "critical": 0,
+    "serious": 0,
     "moderate": 0,
     "minor": 0
   }

@@ -12,7 +12,12 @@ import {
 } from 'recharts'
 
 interface OverviewData {
-  kpis: { totalDue: number; confirmedCollected: number; partialCount: number; overdueAmount: number; unmatchedAmount: number; unresolvedExceptions: number; reconciliationPct: number; awaitingReview: number; studentCount: number; screenshotCount: number }
+  kpis: {
+    totalDue: number; confirmedCollected: number; partialCount: number; overdueAmount: number;
+    unmatchedAmount: number; unresolvedExceptions: number; reconciliationPct: number; awaitingReview: number;
+    studentCount: number; screenshotCount: number;
+    creditBalance: number; matchedUnallocated: number; matchedPaymentTotal: number;
+  }
   charts: { collectionOverTime: { label: string; collected: number; unmatched: number }[]; matchedVsUnresolved: { name: string; value: number }[]; batchWise: { name: string; collected: number; due: number; remaining: number }[] }
   recentImports: { id: string; type: string; fileName: string | null; status: string; totalRows: number; committedRows: number; createdAt: string }[]
   recentCorrections: { id: string; action: string; entityId: string | null; actorName: string | null; createdAt: string }[]
@@ -37,6 +42,14 @@ export function OverviewView({ onNavigate }: { onNavigate: (v: ViewKey) => void;
   const { kpis: k, charts: c } = data
   const collectionPct = k.totalDue > 0 ? Math.round((k.confirmedCollected / k.totalDue) * 100) : 0
   const outstanding = k.totalDue - k.confirmedCollected
+  // Reconciliation breakdown — explicit buckets so operators can see how
+  // received money is distributed: allocated to fees, held as credit (over-
+  // payment), or still unresolved (unmatched). These three values together
+  // with refunds sum to the total unique payment amount.
+  const allocated = k.confirmedCollected
+  const creditBalance = k.creditBalance ?? 0
+  const matchedUnallocated = k.matchedUnallocated ?? 0
+  const unmatchedAmount = k.unmatchedAmount
 
   return (
     <div className="space-y-5">
@@ -89,6 +102,45 @@ export function OverviewView({ onNavigate }: { onNavigate: (v: ViewKey) => void;
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Reconciliation breakdown — explicit buckets so the operator can see
+          exactly how received money is distributed. These three values
+          together explain the difference between "matched payments" and
+          "allocated to fees". */}
+      <div className="rounded-lg border bg-card p-4">
+        <div className="flex items-baseline justify-between mb-3">
+          <div>
+            <h2 className="text-sm font-medium">Reconciliation breakdown</h2>
+            <p className="text-[10px] text-muted-foreground mt-0.5">How received money is distributed right now</p>
+          </div>
+          <span className="text-[10px] text-muted-foreground tabular-nums">Matched payments: <b className="text-foreground">{inr(k.matchedPaymentTotal ?? 0)}</b></span>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+          <div className="rounded-md border border-emerald-200 bg-emerald-50/40 p-3">
+            <p className="text-[10px] uppercase tracking-wider text-emerald-700">Allocated</p>
+            <p className="text-base font-semibold mt-0.5 tabular-nums text-emerald-700">{inr(allocated)}</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">Applied to fee instances</p>
+          </div>
+          <div className="rounded-md border border-blue-200 bg-blue-50/40 p-3">
+            <p className="text-[10px] uppercase tracking-wider text-blue-700">Credit balance</p>
+            <p className="text-base font-semibold mt-0.5 tabular-nums text-blue-700">{inr(creditBalance)}</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">Overpayment held as credit</p>
+          </div>
+          <div className="rounded-md border border-amber-200 bg-amber-50/40 p-3">
+            <p className="text-[10px] uppercase tracking-wider text-amber-700">Matched, unallocated</p>
+            <p className="text-base font-semibold mt-0.5 tabular-nums text-amber-700">{inr(matchedUnallocated)}</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">Awaiting fee allocation</p>
+          </div>
+          <div className="rounded-md border border-red-200 bg-red-50/40 p-3">
+            <p className="text-[10px] uppercase tracking-wider text-red-700">Unresolved</p>
+            <p className="text-base font-semibold mt-0.5 tabular-nums text-red-700">{inr(unmatchedAmount)}</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">{k.unresolvedExceptions} exceptions · {k.awaitingReview} awaiting review</p>
+          </div>
+        </div>
+        <p className="text-[10px] text-muted-foreground mt-2.5 leading-relaxed">
+          <b className="text-foreground">Invariant:</b> Allocated + Credit + Matched-unallocated + Unresolved + Refunds = Total unique payment amount. Duplicate payment references are excluded from these totals to prevent double-counting.
+        </p>
       </div>
 
       {/* Reconciliation progress + batch health */}

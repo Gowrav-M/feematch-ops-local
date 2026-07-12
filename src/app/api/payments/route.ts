@@ -45,7 +45,7 @@ export async function GET(req: Request) {
     where,
     include: {
       source: true,
-      matches: { where: { status: 'confirmed' }, include: { student: true } },
+      matches: { where: { status: 'confirmed' }, include: { student: true, allocations: true } },
       exceptions: true,
       screenshots: true,
     },

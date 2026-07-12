@@ -32,7 +32,7 @@ import { toast } from 'sonner'
 import {
   Search, RefreshCw, UserPlus, Users, Phone, MessageCircle, Plus,
   IdCard, GraduationCap, AlertTriangle, Send, History, Receipt,
-  ChevronDown, Download, CheckSquare, MessageSquare,
+  ChevronDown, Download, CheckSquare, MessageSquare, Info,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -641,6 +641,14 @@ function StudentDetailDialog({
     (s, f) => s + (f.amount - f.discount - f.waiver), 0
   )
   const totalPaid = student.feeInstances.reduce((s, f) => s + f.paidAmount, 0)
+  const creditBalance = Math.max(0, totalPaid - totalDue)
+  // Find fee instances where the student overpaid (paidAmount > net charge).
+  // These are the source of the credit balance — we surface them so the
+  // operator can see exactly which payment created the credit and why it
+  // isn't shown as "Paid" alone.
+  const overpaidInstances = student.feeInstances.filter(
+    (f) => f.paidAmount > (f.amount - f.discount - f.waiver - f.scholarship)
+  )
 
   const addAlias = async () => {
     if (!aliasName.trim()) { toast.error('Alias name is required'); return }
@@ -690,8 +698,36 @@ function StudentDetailDialog({
               <SummaryTile label="Total Due" value={inr(totalDue)} />
               <SummaryTile label="Total Paid" value={inr(totalPaid)} accent="emerald" />
               <SummaryTile label="Open Balance" value={inr(Math.max(0, student.openBalance))} accent={student.openBalance > 0 ? 'amber' : 'default'} />
-              {totalPaid > totalDue && <SummaryTile label="Credit Balance" value={inr(totalPaid - totalDue)} accent="emerald" />}
+              {creditBalance > 0 && <SummaryTile label="Credit Balance" value={inr(creditBalance)} accent="emerald" />}
             </section>
+
+            {/* Overpayment / credit balance explanation */}
+            {creditBalance > 0 && overpaidInstances.length > 0 && (
+              <section className="px-5 py-3 border-t bg-emerald-50/40">
+                <div className="rounded-md border border-emerald-200 bg-card p-3">
+                  <h4 className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700 flex items-center gap-1.5">
+                    <Info className="h-3.5 w-3.5" /> Credit balance explanation
+                  </h4>
+                  <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
+                    This student has a <span className="font-semibold text-emerald-700 tabular-nums">{inr(creditBalance)}</span> credit balance because some payments exceeded the outstanding fee amount. The surplus is held as credit and will be applied to the next fee instance automatically.
+                  </p>
+                  <ul className="mt-2 space-y-1 text-xs">
+                    {overpaidInstances.map((f) => {
+                      const net = f.amount - f.discount - f.waiver - f.scholarship
+                      const surplus = f.paidAmount - net
+                      return (
+                        <li key={f.id} className="flex items-start gap-2">
+                          <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0" />
+                          <span className="text-muted-foreground">
+                            <span className="font-medium text-foreground">{f.description}</span> — charged <span className="tabular-nums">{inr(net)}</span>, received <span className="tabular-nums">{inr(f.paidAmount)}</span>, surplus held as credit: <span className="font-semibold text-emerald-700 tabular-nums">{inr(surplus)}</span>
+                          </span>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              </section>
+            )}
 
             {/* Contacts */}
             <DetailSection icon={Phone} title="Contacts">

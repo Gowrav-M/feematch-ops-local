@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState, useMemo, useCallback } from 'react'
+import { useEffect, useState, useMemo, useCallback, useRef } from 'react'
 import { api, fmtDateTime } from '@/lib/api'
 import { StatusBadge } from '@/components/shared/status-badge'
 import { EmptyState, LoadingState, ErrorState } from '@/components/shared/states'
@@ -18,7 +18,7 @@ import { toast } from 'sonner'
 import {
   Upload, Users, Receipt, Landmark, Smartphone, Image as ImageIcon, HandCoins,
   ChevronRight, ChevronDown, FileSpreadsheet, AlertTriangle, CheckCircle2, XCircle,
-  RefreshCw, ArrowRight, Wand2, Loader2,
+  RefreshCw, ArrowRight, Wand2, Loader2, FileUp, ClipboardPaste, FileText,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
@@ -535,6 +535,8 @@ function ImportWizard({ type, onClose, onDone }: {
               setManual={setManual}
               parsed={parsed}
               onLoadSample={loadSample}
+              fileName={fileName}
+              setFileName={setFileName}
             />
           )}
           {step === 2 && !isManual && (
@@ -602,7 +604,7 @@ function ImportWizard({ type, onClose, onDone }: {
   )
 }
 
-function Step1Paste({ type, csvText, setCsvText, manual, setManual, parsed, onLoadSample }: {
+function Step1Paste({ type, csvText, setCsvText, manual, setManual, parsed, onLoadSample, fileName, setFileName }: {
   type: ImportType
   csvText: string
   setCsvText: (s: string) => void
@@ -610,15 +612,59 @@ function Step1Paste({ type, csvText, setCsvText, manual, setManual, parsed, onLo
   setManual: (m: { amount: string; date: string; payerName: string; payerPhone: string; utr: string; reference: string }) => void
   parsed: { headers: string[]; rows: Record<string, string>[] }
   onLoadSample: () => void
+  fileName: string
+  setFileName: (s: string) => void
 }) {
   const isManual = type === 'manual_payment'
+  const [showPaste, setShowPaste] = useState(false)
+  const [dragOver, setDragOver] = useState(false)
+  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const handleFile = (file: File) => {
+    const isCsv = file.name.toLowerCase().endsWith('.csv') || file.type === 'text/csv'
+    const isXlsx = file.name.toLowerCase().endsWith('.xlsx') || file.name.toLowerCase().endsWith('.xls')
+    if (!isCsv && !isXlsx) {
+      toast.error('Please upload a .csv or .xlsx file')
+      return
+    }
+    if (isXlsx) {
+      toast.error('XLSX is not supported yet. Please save as CSV from Excel and re-upload.')
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = () => {
+      const text = String(reader.result || '')
+      setCsvText(text)
+      setUploadedFileName(file.name)
+      setFileName(file.name)
+      toast.success(`Loaded ${file.name}`)
+    }
+    reader.onerror = () => toast.error('Failed to read file')
+    reader.readAsText(file)
+  }
+
+  const onDrop = (e: React.DragEvent) => {
+    e.preventDefault()
+    setDragOver(false)
+    const file = e.dataTransfer.files?.[0]
+    if (file) handleFile(file)
+  }
+
+  const onFileInput = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) handleFile(file)
+    // Reset input value so the same file can be re-selected
+    if (fileInputRef.current) fileInputRef.current.value = ''
+  }
+
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <p className="text-xs text-muted-foreground">
           {isManual
             ? 'Enter the payment details below. This will create one unmatched payment (audited).'
-            : 'Paste your CSV content below. First row should be the column headers.'}
+            : 'Upload your CSV file below. First row should be the column headers.'}
         </p>
         <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5" onClick={onLoadSample}>
           <Wand2 className="h-3 w-3" /> Demo data
@@ -654,32 +700,96 @@ function Step1Paste({ type, csvText, setCsvText, manual, setManual, parsed, onLo
         </div>
       ) : (
         <>
-          <Textarea
-            placeholder={'studentCode,name,phone,batchId\nDEMO001,Demo Student 1,9876543210,BATCH-A'}
-            className="font-mono text-xs min-h-[160px]"
-            value={csvText}
-            onChange={(e) => setCsvText(e.target.value)}
-          />
+          {/* Primary: file upload dropzone */}
+          <div
+            onDragOver={(e) => { e.preventDefault(); setDragOver(true) }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={onDrop}
+            className={cn(
+              'rounded-lg border-2 border-dashed transition-colors px-4 py-6 text-center cursor-pointer',
+              dragOver ? 'border-primary bg-primary/5' : 'border-muted-foreground/30 hover:border-muted-foreground/50 hover:bg-muted/30',
+            )}
+            onClick={() => fileInputRef.current?.click()}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInputRef.current?.click() } }}
+          >
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".csv,.xlsx"
+              className="hidden"
+              onChange={onFileInput}
+            />
+            <div className="flex flex-col items-center gap-1.5">
+              <div className={cn('rounded-md p-2.5', dragOver ? 'bg-primary/10 text-primary' : 'bg-muted text-emerald-600')}>
+                <FileUp className="h-5 w-5" />
+              </div>
+              <p className="text-sm font-medium">
+                {uploadedFileName ? uploadedFileName : 'Drop CSV file here or click to browse'}
+              </p>
+              <p className="text-[11px] text-muted-foreground">
+                {uploadedFileName
+                  ? `${parsed.rows.length} row${parsed.rows.length === 1 ? '' : 's'} parsed · click to replace`
+                  : 'Accepts .csv (XLSX not supported yet — save as CSV first)'}
+              </p>
+            </div>
+          </div>
+
+          {/* Secondary: paste CSV data (expandable) */}
+          <div className="text-center">
+            <button
+              type="button"
+              onClick={() => setShowPaste(s => !s)}
+              className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground underline-offset-2 hover:underline"
+            >
+              <ClipboardPaste className="h-3 w-3" />
+              {showPaste ? 'Hide paste box' : 'Or paste CSV data'}
+            </button>
+          </div>
+          {showPaste && (
+            <Textarea
+              placeholder={'studentCode,name,phone,batchId\nDEMO001,Demo Student 1,9876543210,BATCH-A'}
+              className="font-mono text-xs min-h-[140px]"
+              value={csvText}
+              onChange={(e) => { setCsvText(e.target.value); setUploadedFileName(null) }}
+            />
+          )}
+
+          {/* Spreadsheet grid preview */}
           {parsed.headers.length > 0 && (
             <div>
-              <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1.5">Preview (first 5 rows)</p>
-              <div className="rounded-md border max-h-52 overflow-auto">
+              <div className="flex items-center justify-between mb-1.5">
+                <p className="text-[10px] uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                  <FileSpreadsheet className="h-3 w-3" /> Spreadsheet preview
+                </p>
+                <p className="text-[11px] text-muted-foreground tabular-nums">
+                  {parsed.rows.length} row{parsed.rows.length === 1 ? '' : 's'} · showing first {Math.min(8, parsed.rows.length)}
+                </p>
+              </div>
+              <div className="rounded-md border max-h-72 overflow-auto custom-scroll">
                 <Table>
-                  <TableHeader className="sticky top-0 bg-card border-b">
+                  <TableHeader className="sticky top-0 bg-muted z-10 border-b">
                     <TableRow className="hover:bg-transparent">
-                      {parsed.headers.map(h => <TableHead key={h} className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">{h}</TableHead>)}
+                      <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium w-10 text-right bg-muted">#</TableHead>
+                      {parsed.headers.map(h => <TableHead key={h} className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium bg-muted">{h}</TableHead>)}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {parsed.rows.slice(0, 5).map((r, i) => (
+                    {parsed.rows.slice(0, 8).map((r, i) => (
                       <TableRow key={i} className="hover:bg-muted/30">
-                        {parsed.headers.map(h => <TableCell key={h} className="text-xs font-mono">{r[h]}</TableCell>)}
+                        <TableCell className="text-[11px] font-mono text-muted-foreground text-right tabular-nums">{i + 1}</TableCell>
+                        {parsed.headers.map(h => <TableCell key={h} className="text-xs font-mono px-3 py-2">{r[h] || '—'}</TableCell>)}
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
               </div>
-              <p className="text-[11px] text-muted-foreground mt-1 tabular-nums">{parsed.rows.length} row{parsed.rows.length === 1 ? '' : 's'} detected · showing first 5</p>
+              {uploadedFileName && (
+                <p className="text-[11px] text-muted-foreground mt-1.5 flex items-center gap-1">
+                  <FileText className="h-3 w-3" /> Source: <span className="font-mono">{uploadedFileName || fileName}</span>
+                </p>
+              )}
             </div>
           )}
         </>
@@ -733,10 +843,23 @@ function Step2Map({ headers, mapping, setMapping, systemFields, requiredFields }
 }
 
 function Step3Validate({ importRecord }: { importRecord: ImportDetail }) {
-  const errorRows = (importRecord.rows || []).filter(r => r.status === 'error')
+  const allRows = importRecord.rows || []
   const validCount = importRecord.totalRows - importRecord.errorRows
+
+  // Pre-parse row data for display (capped at 50 rows for performance)
+  const visibleRows = useMemo(() => allRows.slice(0, 50).map(r => {
+    let errs: string[] = []
+    let raw: Record<string, unknown> = {}
+    let mapped: Record<string, unknown> = {}
+    try { errs = JSON.parse(r.errors || '[]') } catch { /* noop */ }
+    try { raw = JSON.parse(r.rawData) } catch { /* noop */ }
+    try { mapped = JSON.parse(r.mappedData || '{}') } catch { /* noop */ }
+    return { r, errs, raw, mapped }
+  }), [allRows])
+
   return (
     <div className="space-y-3">
+      {/* Summary tiles */}
       <div className="grid grid-cols-3 gap-2">
         <div className="rounded-md border bg-card p-3">
           <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Total rows</p>
@@ -752,40 +875,19 @@ function Step3Validate({ importRecord }: { importRecord: ImportDetail }) {
         </div>
       </div>
 
-      {importRecord.errorRows > 0 && (
-        <div className="rounded-md border border-amber-200 bg-amber-50/50 p-2.5 text-xs text-amber-800 flex items-start gap-1.5">
-          <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-          <span>Some rows failed validation. You can still commit — the error rows will be skipped, only valid rows will be written.</span>
-        </div>
-      )}
-
-      {errorRows.length > 0 && (
-        <div>
-          <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1.5">Error rows</p>
-          <ScrollArea className="max-h-60">
-            <div className="space-y-1.5 pr-2">
-              {errorRows.map(r => {
-                let errs: string[] = []
-                let raw: Record<string, unknown> = {}
-                try { errs = JSON.parse(r.errors || '[]') } catch { /* noop */ }
-                try { raw = JSON.parse(r.rawData) } catch { /* noop */ }
-                return (
-                  <div key={r.id} className="rounded-md border border-red-200 bg-red-50/50 p-2 text-xs">
-                    <div className="flex items-center justify-between gap-2 mb-1">
-                      <span className="font-mono text-red-700 tabular-nums">Row #{r.rowIndex + 1}</span>
-                      <span className="text-muted-foreground truncate max-w-[260px] font-mono">{Object.values(raw).join(' · ')}</span>
-                    </div>
-                    <div className="flex items-start gap-1 text-red-700">
-                      <XCircle className="h-3 w-3 mt-0.5 shrink-0" />
-                      <span>{errs.join('; ')}</span>
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          </ScrollArea>
-        </div>
-      )}
+      {/* Textual summary line */}
+      <div className="rounded-md border bg-muted/30 px-3 py-2 text-xs flex items-center gap-2 flex-wrap">
+        <span className="font-medium tabular-nums">{importRecord.totalRows} rows</span>
+        <span className="text-muted-foreground">·</span>
+        <span className="text-emerald-700 font-medium tabular-nums">{validCount} valid</span>
+        <span className="text-muted-foreground">·</span>
+        <span className="text-red-700 font-medium tabular-nums">{importRecord.errorRows} error{importRecord.errorRows === 1 ? '' : 's'}</span>
+        {importRecord.errorRows > 0 && (
+          <>
+            <span className="text-muted-foreground ml-auto text-[11px]">Error rows will be skipped on commit.</span>
+          </>
+        )}
+      </div>
 
       {importRecord.errorRows === 0 && (
         <div className="rounded-md border border-emerald-200 bg-emerald-50/40 p-2.5 text-xs text-emerald-800 flex items-center gap-1.5">
@@ -793,6 +895,53 @@ function Step3Validate({ importRecord }: { importRecord: ImportDetail }) {
           <span>All rows passed validation. Ready to commit.</span>
         </div>
       )}
+
+      {/* Row-level validation panel — show every row with OK/Error status */}
+      <div>
+        <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1.5 flex items-center justify-between">
+          <span>Row-level validation</span>
+          {allRows.length > visibleRows.length && (
+            <span className="text-[11px] normal-case tracking-normal">showing first {visibleRows.length} of {allRows.length}</span>
+          )}
+        </p>
+        <ScrollArea className="max-h-72">
+          <div className="space-y-1 pr-2">
+            {visibleRows.map(({ r, errs, raw, mapped }) => {
+              const isError = r.status === 'error' || errs.length > 0
+              const displayObj = Object.keys(mapped).length > 0 ? mapped : raw
+              const preview = Object.values(displayObj).slice(0, 4).map(v => String(v)).join(' · ')
+              return (
+                <div
+                  key={r.id}
+                  className={cn(
+                    'rounded-md border p-2 text-xs flex items-start gap-2',
+                    isError ? 'border-red-200 bg-red-50/50' : 'border-emerald-200 bg-emerald-50/30',
+                  )}
+                >
+                  <div className="shrink-0 flex items-center gap-1.5 min-w-[70px]">
+                    <span className="font-mono text-[11px] text-muted-foreground tabular-nums">#{r.rowIndex + 1}</span>
+                    {isError ? (
+                      <span className="inline-flex items-center gap-0.5 text-red-700 text-[11px] font-medium">
+                        <XCircle className="h-3 w-3" /> Error
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-0.5 text-emerald-700 text-[11px] font-medium">
+                        <CheckCircle2 className="h-3 w-3" /> OK
+                      </span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-muted-foreground truncate font-mono text-[11px]">{preview || '(empty row)'}</p>
+                    {isError && errs.length > 0 && (
+                      <p className="text-red-700 mt-0.5 text-[11px]">{errs.join('; ')}</p>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </ScrollArea>
+      </div>
     </div>
   )
 }

@@ -1,0 +1,993 @@
+     1→'use client'
+     2→import { useEffect, useState, useCallback } from 'react'
+     3→import { api, inr, fmtDate, fmtDateTime } from '@/lib/api'
+     4→import { StatusBadge } from '@/components/shared/status-badge'
+     5→import { ConfidencePill } from '@/components/shared/confidence-meter'
+     6→import { EmptyState, LoadingState, ErrorState, TableSkeleton } from '@/components/shared/states'
+     7→import { Button } from '@/components/ui/button'
+     8→import { Input } from '@/components/ui/input'
+     9→import { Label } from '@/components/ui/label'
+    10→import { Badge } from '@/components/ui/badge'
+    11→import { Checkbox } from '@/components/ui/checkbox'
+    12→import {
+    13→  Table, TableHeader, TableBody, TableRow, TableHead, TableCell,
+    14→} from '@/components/ui/table'
+    15→import {
+    16→  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+    17→} from '@/components/ui/select'
+    18→import {
+    19→  Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription,
+    20→} from '@/components/ui/sheet'
+    21→import {
+    22→  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+    23→  DropdownMenuSeparator, DropdownMenuLabel,
+    24→} from '@/components/ui/dropdown-menu'
+    25→import {
+    26→  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+    27→  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+    28→} from '@/components/ui/alert-dialog'
+    29→import {
+    30→  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose,
+    31→} from '@/components/ui/dialog'
+    32→import {
+    33→  Search, RefreshCw, Eye, CreditCard, CheckCircle2, AlertTriangle,
+    34→  FileWarning, Image as ImageIcon, Hash, Banknote, Landmark, Smartphone,
+    35→  Wallet, ShieldCheck, ChevronDown, Copy, RotateCcw, MessageSquare,
+    36→  StickyNote, SlidersHorizontal, X, CheckSquare, Bookmark, Download, Trash2, Plus, Receipt, History,
+    37→} from 'lucide-react'
+    38→import { toast } from 'sonner'
+    39→import { cn } from '@/lib/utils'
+    40→
+    41→// ───────────────────────────── Types ─────────────────────────────
+    42→
+    43→interface PaymentSource { id: string; label: string; type: string }
+    44→
+    45→interface PaymentMatch {
+    46→  id: string
+    47→  status: string
+    48→  student: {
+    49→    id: string
+    50→    name: string
+    51→    studentCode: string
+    52→    batch?: { id: string; name: string } | null
+    53→    branch?: { id: string; name: string } | null
+    54→  }
+    55→  allocations?: {
+    56→    id: string
+    57→    amount: number
+    58→    feeInstance: {
+    59→      id: string
+    60→      description: string
+    61→      amount: number
+    62→      dueDate: string
+    63→      status: string
+    64→    }
+    65→  }[]
+    66→}
+    67→
+    68→interface PaymentException {
+    69→  id: string
+    70→  type: string
+    71→  severity: string
+    72→  status: string
+    73→  suggestedAction: string | null
+    74→}
+    75→
+    76→interface ExtractedField {
+    77→  id: string
+    78→  field: string
+    79→  value: string
+    80→  confidence: number
+    81→  verified: boolean
+    82→}
+    83→
+    84→interface Screenshot {
+    85→  id: string
+    86→  storagePath: string
+    87→  status: string
+    88→  extracted?: ExtractedField[]
+    89→}
+    90→
+    91→interface Payment {
+    92→  id: string
+    93→  type: string
+    94→  amount: number
+    95→  payerName: string | null
+    96→  payerPhone: string | null
+    97→  utr: string | null
+    98→  reference: string | null
+    99→  paidAt: string
+   100→  receivedAt?: string
+   101→  status: string
+   102→  notes: string | null
+   103→  source?: PaymentSource | null
+   104→  matches?: PaymentMatch[]
+   105→  exceptions?: PaymentException[]
+   106→  screenshots?: Screenshot[]
+   107→}
+   108→
+   109→interface PaymentDetail {
+   110→  payment: Payment
+   111→  suggestions: unknown[]
+   112→}
+   113→
+   114→// ───────────────────────────── View ─────────────────────────────
+   115→
+   116→export function PaymentsView() {
+   117→  const [payments, setPayments] = useState<Payment[]>([])
+   118→  const [loading, setLoading] = useState(true)
+   119→  const [error, setError] = useState<string | null>(null)
+   120→  const [filters, setFilters] = useState({ status: 'all', source: 'all', search: '', dateFrom: '', dateTo: '', minAmount: '', maxAmount: '' })
+   121→  const [selectedId, setSelectedId] = useState<string | null>(null)
+   122→  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
+   123→  const [showAdvanced, setShowAdvanced] = useState(false)
+   124→  const [bulkAction, setBulkAction] = useState<string | null>(null)
+   125→  const [bulkNote, setBulkNote] = useState('')
+   126→  const [bulkProcessing, setBulkProcessing] = useState(false)
+   127→  const [savedFilters, setSavedFilters] = useState<{ name: string; filters: typeof filters }[]>([])
+   128→  const [saveFilterOpen, setSaveFilterOpen] = useState(false)
+   129→  const [newFilterName, setNewFilterName] = useState('')
+   130→
+   131→  const load = useCallback(() => {
+   132→    setLoading(true); setError(null)
+   133→    const params = new URLSearchParams()
+   134→    params.set('status', filters.status)
+   135→    params.set('source', filters.source)
+   136→    if (filters.search) params.set('search', filters.search)
+   137→    if (filters.dateFrom) params.set('dateFrom', filters.dateFrom)
+   138→    if (filters.dateTo) params.set('dateTo', filters.dateTo)
+   139→    if (filters.minAmount) params.set('minAmount', filters.minAmount)
+   140→    if (filters.maxAmount) params.set('maxAmount', filters.maxAmount)
+   141→    api<Payment[]>(`/api/payments?${params.toString()}`)
+   142→      .then(setPayments)
+   143→      .catch((e) => setError(e.message))
+   144→      .finally(() => setLoading(false))
+   145→  }, [filters])
+   146→
+   147→
+   148→  useEffect(() => { load() }, [load])
+   149→
+   150→  // Load saved filters from localStorage on mount
+   151→  useEffect(() => {
+   152→    try {
+   153→      const stored = localStorage.getItem('fm_saved_payment_filters')
+   154→      if (stored) setSavedFilters(JSON.parse(stored))
+   155→    } catch { /* noop */ }
+   156→  }, [])
+   157→
+   158→  const persistSavedFilters = (next: typeof savedFilters) => {
+   159→    setSavedFilters(next)
+   160→    try { localStorage.setItem('fm_saved_payment_filters', JSON.stringify(next)) } catch { /* noop */ }
+   161→  }
+   162→
+   163→  const saveCurrentFilter = () => {
+   164→    if (!newFilterName.trim()) { toast.error('Filter name is required'); return }
+   165→    if (savedFilters.some(f => f.name === newFilterName.trim())) { toast.error('A filter with that name already exists'); return }
+   166→    persistSavedFilters([...savedFilters, { name: newFilterName.trim(), filters: { ...filters } }])
+   167→    toast.success(`Filter "${newFilterName.trim()}" saved`)
+   168→    setNewFilterName('')
+   169→    setSaveFilterOpen(false)
+   170→  }
+   171→
+   172→  const applySavedFilter = (name: string) => {
+   173→    const sf = savedFilters.find(f => f.name === name)
+   174→    if (sf) {
+   175→      setFilters(sf.filters)
+   176→      toast.success(`Applied filter "${name}"`)
+   177→    }
+   178→  }
+   179→
+   180→  const deleteSavedFilter = (name: string) => {
+   181→    persistSavedFilters(savedFilters.filter(f => f.name !== name))
+   182→    toast.success(`Filter "${name}" deleted`)
+   183→  }
+   184→
+   185→  const hasActiveFilters = filters.status !== 'all' || filters.source !== 'all' || filters.search !== '' || !!(filters.dateFrom || filters.dateTo || filters.minAmount || filters.maxAmount)
+   186→
+   187→  const clearAllFilters = () => {
+   188→    setFilters({ status: 'all', source: 'all', search: '', dateFrom: '', dateTo: '', minAmount: '', maxAmount: '' })
+   189→  }
+   190→
+   191→  const exportSelectedCSV = () => {
+   192→    const selected = payments.filter(p => selectedIds.has(p.id))
+   193→    if (selected.length === 0) { toast.error('No payments selected'); return }
+   194→    const headers = ['Paid At', 'Payer Name', 'Payer Phone', 'Amount', 'Source', 'UTR', 'Reference', 'Status', 'Matched Student', 'Matched Student Code']
+   195→    const rows = selected.map(p => {
+   196→      const m = p.matches?.find(mm => mm.status === 'confirmed')
+   197→      return [
+   198→        fmtDateTime(p.paidAt),
+   199→        p.payerName || '',
+   200→        p.payerPhone || '',
+   201→        String(p.amount),
+   202→        p.source?.label || p.type,
+   203→        p.utr || '',
+   204→        p.reference || '',
+   205→        p.status,
+   206→        m?.student.name || '',
+   207→        m?.student.studentCode || '',
+   208→      ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')
+   209→    })
+   210→    const csv = [headers.map(h => `"${h}"`).join(','), ...rows].join('\n')
+   211→    const blob = new Blob([csv], { type: 'text/csv' })
+   212→    const url = URL.createObjectURL(blob)
+   213→    const a = document.createElement('a')
+   214→    a.href = url
+   215→    a.download = `payments-export-${new Date().toISOString().slice(0, 10)}.csv`
+   216→    a.click()
+   217→    URL.revokeObjectURL(url)
+   218→    toast.success(`Exported ${selected.length} payment${selected.length !== 1 ? 's' : ''} to CSV`)
+   219→  }
+   220→
+   221→  const counts = {
+   222→    unmatched: payments.filter((p) => p.status === 'unmatched').length,
+   223→    matched: payments.filter((p) => p.status === 'matched' || p.status === 'split').length,
+   224→    unresolved: payments.filter((p) => p.status === 'unresolved').length,
+   225→    duplicate: payments.filter((p) => p.status === 'duplicate').length,
+   226→    refund: payments.filter((p) => p.status === 'refund').length,
+   227→  }
+   228→
+   229→  const allSelected = payments.length > 0 && selectedIds.size === payments.length
+   230→  const someSelected = selectedIds.size > 0 && !allSelected
+   231→
+   232→  const toggleAll = () => {
+   233→    if (allSelected) setSelectedIds(new Set())
+   234→    else setSelectedIds(new Set(payments.map(p => p.id)))
+   235→  }
+   236→  const toggleOne = (id: string) => {
+   237→    setSelectedIds(prev => {
+   238→      const next = new Set(prev)
+   239→      if (next.has(id)) next.delete(id)
+   240→      else next.add(id)
+   241→      return next
+   242→    })
+   243→  }
+   244→
+   245→  const hasActiveAdvanced = !!(filters.dateFrom || filters.dateTo || filters.minAmount || filters.maxAmount)
+   246→
+   247→  const clearAdvanced = () => {
+   248→    setFilters(f => ({ ...f, dateFrom: '', dateTo: '', minAmount: '', maxAmount: '' }))
+   249→  }
+   250→
+   251→  const runBulkAction = async () => {
+   252→    if (!bulkAction || selectedIds.size === 0) return
+   253→    setBulkProcessing(true)
+   254→    try {
+   255→      const res = await api<{ ok: boolean; affected: number; errors: string[] }>('/api/payments/bulk', {
+   256→        method: 'POST',
+   257→        body: JSON.stringify({ action: bulkAction, paymentIds: Array.from(selectedIds), note: bulkNote || undefined }),
+   258→      })
+   259→      toast.success(`Bulk action complete: ${res.affected} payment${res.affected !== 1 ? 's' : ''} affected`)
+   260→      if (res.errors?.length) toast.warning(`${res.errors.length} items skipped (see audit log)`)
+   261→      setSelectedIds(new Set())
+   262→      setBulkAction(null)
+   263→      setBulkNote('')
+   264→      load()
+   265→    } catch (e) {
+   266→      toast.error((e as Error).message)
+   267→    } finally {
+   268→      setBulkProcessing(false)
+   269→    }
+   270→  }
+   271→
+   272→  return (
+   273→    <div className="space-y-4">
+   274→      {/* Header */}
+   275→      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+   276→        <div>
+   277→          <h1 className="text-lg font-semibold tracking-tight">Payments</h1>
+   278→          <p className="text-xs text-muted-foreground mt-0.5">
+   279→            All incoming payments across bank, UPI, gateway and manual entry.
+   280→          </p>
+   281→        </div>
+   282→        <div className="flex items-center gap-2 self-start sm:self-auto">
+   283→          {/* Saved filters */}
+   284→          <DropdownMenu>
+   285→            <DropdownMenuTrigger asChild>
+   286→              <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs">
+   287→                <Bookmark className="h-3.5 w-3.5" />
+   288→                <span className="hidden sm:inline">Saved</span>
+   289→                {savedFilters.length > 0 && <Badge variant="secondary" className="h-4 px-1 text-[10px] tabular-nums">{savedFilters.length}</Badge>}
+   290→              </Button>
+   291→            </DropdownMenuTrigger>
+   292→            <DropdownMenuContent align="end" className="w-60">
+   293→              <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground">Saved filter presets</DropdownMenuLabel>
+   294→              <DropdownMenuSeparator />
+   295→              {savedFilters.length === 0 ? (
+   296→                <div className="px-2 py-3 text-center text-xs text-muted-foreground">
+   297→                  No saved filters yet. Apply filters and save them for quick reuse.
+   298→                </div>
+   299→              ) : (
+   300→                savedFilters.map(sf => (
+   301→                  <div key={sf.name} className="flex items-center group">
+   302→                    <button
+   303→                      onClick={() => applySavedFilter(sf.name)}
+   304→                      className="flex-1 text-left px-2 py-1.5 text-xs hover:bg-muted rounded-sm truncate"
+   305→                    >
+   306→                      {sf.name}
+   307→                    </button>
+   308→                    <button
+   309→                      onClick={() => deleteSavedFilter(sf.name)}
+   310→                      className="opacity-0 group-hover:opacity-100 p-1 text-muted-foreground hover:text-red-600 transition-opacity"
+   311→                      aria-label={`Delete ${sf.name}`}
+   312→                    >
+   313→                      <Trash2 className="h-3 w-3" />
+   314→                    </button>
+   315→                  </div>
+   316→                ))
+   317→              )}
+   318→              <DropdownMenuSeparator />
+   319→              <DropdownMenuItem onClick={() => setSaveFilterOpen(true)} className="gap-2 text-xs" disabled={!hasActiveFilters}>
+   320→                <Plus className="h-3.5 w-3.5" /> Save current filters…
+   321→              </DropdownMenuItem>
+   322→            </DropdownMenuContent>
+   323→          </DropdownMenu>
+   324→          {hasActiveFilters && (
+   325→            <Button variant="ghost" size="sm" onClick={clearAllFilters} className="h-8 gap-1.5 text-xs">
+   326→              <X className="h-3.5 w-3.5" /> Clear
+   327→            </Button>
+   328→          )}
+   329→          <Button variant="outline" size="sm" onClick={load} className="h-8 gap-1.5 text-xs">
+   330→            <RefreshCw className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Refresh</span>
+   331→          </Button>
+   332→        </div>
+   333→      </div>
+   334→
+   335→      {/* Filter bar — flat panel */}
+   336→      <div className="rounded-lg border bg-card p-3">
+   337→        <div className="flex flex-col md:flex-row gap-2">
+   338→          <div className="relative flex-1">
+   339→            <Search className="absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
+   340→            <Input
+   341→              placeholder="Search payer, UTR, reference…"
+   342→              className="h-8 pl-8 text-xs"
+   343→              value={filters.search}
+   344→              onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
+   345→            />
+   346→          </div>
+   347→          <Select
+   348→            value={filters.status}
+   349→            onValueChange={(v) => setFilters((f) => ({ ...f, status: v }))}
+   350→          >
+   351→            <SelectTrigger className="h-8 md:w-[170px] text-xs w-full" aria-label="Filter by status">
+   352→              <SelectValue placeholder="Status" />
+   353→            </SelectTrigger>
+   354→            <SelectContent>
+   355→              <SelectItem value="all">All status</SelectItem>
+   356→              <SelectItem value="unmatched">Unmatched</SelectItem>
+   357→              <SelectItem value="matched">Matched</SelectItem>
+   358→              <SelectItem value="split">Split</SelectItem>
+   359→              <SelectItem value="unresolved">Unresolved</SelectItem>
+   360→              <SelectItem value="duplicate">Duplicate</SelectItem>
+   361→              <SelectItem value="refund">Refund</SelectItem>
+   362→            </SelectContent>
+   363→          </Select>
+   364→          <Select
+   365→            value={filters.source}
+   366→            onValueChange={(v) => setFilters((f) => ({ ...f, source: v }))}
+   367→          >
+   368→            <SelectTrigger className="h-8 md:w-[160px] text-xs w-full" aria-label="Filter by source">
+   369→              <SelectValue placeholder="Source" />
+   370→            </SelectTrigger>
+   371→            <SelectContent>
+   372→              <SelectItem value="all">All sources</SelectItem>
+   373→              <SelectItem value="bank">Bank</SelectItem>
+   374→              <SelectItem value="upi">UPI</SelectItem>
+   375→              <SelectItem value="gateway">Gateway</SelectItem>
+   376→              <SelectItem value="manual">Manual</SelectItem>
+   377→            </SelectContent>
+   378→          </Select>
+   379→          <Button
+   380→            variant={showAdvanced || hasActiveAdvanced ? 'default' : 'outline'}
+   381→            size="sm"
+   382→            className="h-8 gap-1.5 text-xs"
+   383→            onClick={() => setShowAdvanced(s => !s)}
+   384→          >
+   385→            <SlidersHorizontal className="h-3.5 w-3.5" />
+   386→            <span className="hidden sm:inline">Filters</span>
+   387→            {hasActiveAdvanced && <span className="ml-0.5 flex h-1.5 w-1.5 rounded-full bg-primary-foreground" />}
+   388→          </Button>
+   389→        </div>
+   390→        {/* Advanced filters */}
+   391→        {showAdvanced && (
+   392→          <div className="mt-3 pt-3 border-t grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+   393→            <div className="space-y-1">
+   394→              <Label className="text-[10px] uppercase tracking-wider text-muted-foreground">Date from</Label>
+   395→              <Input type="date" className="h-8 text-xs tabular-nums" value={filters.dateFrom} onChange={(e) => setFilters(f => ({ ...f, dateFrom: e.target.value }))} />
+   396→            </div>
+   397→            <div className="space-y-1">
+   398→              <Label className="text-[10px] uppercase tracking-wider text-muted-foreground">Date to</Label>
+   399→              <Input type="date" className="h-8 text-xs tabular-nums" value={filters.dateTo} onChange={(e) => setFilters(f => ({ ...f, dateTo: e.target.value }))} />
+   400→            </div>
+   401→            <div className="space-y-1">
+   402→              <Label className="text-[10px] uppercase tracking-wider text-muted-foreground">Min amount (₹)</Label>
+   403→              <Input type="number" className="h-8 text-xs tabular-nums" placeholder="0" value={filters.minAmount} onChange={(e) => setFilters(f => ({ ...f, minAmount: e.target.value }))} />
+   404→            </div>
+   405→            <div className="space-y-1">
+   406→              <Label className="text-[10px] uppercase tracking-wider text-muted-foreground">Max amount (₹)</Label>
+   407→              <Input type="number" className="h-8 text-xs tabular-nums" placeholder="100000" value={filters.maxAmount} onChange={(e) => setFilters(f => ({ ...f, maxAmount: e.target.value }))} />
+   408→            </div>
+   409→            {hasActiveAdvanced && (
+   410→              <div className="sm:col-span-2 lg:col-span-4 flex justify-end">
+   411→                <Button variant="ghost" size="sm" className="h-7 text-xs gap-1" onClick={clearAdvanced}>
+   412→                  <X className="h-3 w-3" /> Clear advanced filters
+   413→                </Button>
+   414→              </div>
+   415→            )}
+   416→          </div>
+   417→        )}
+   418→      </div>
+   419→
+   420→      {/* KPI summary chips + bulk action bar */}
+   421→      <div className="flex flex-wrap items-center gap-2">
+   422→        <StatChip label="Unmatched" value={counts.unmatched} color="amber" />
+   423→        <StatChip label="Matched" value={counts.matched} color="emerald" />
+   424→        <StatChip label="Unresolved" value={counts.unresolved} color="orange" />
+   425→        <StatChip label="Duplicate" value={counts.duplicate} color="purple" />
+   426→        <StatChip label="Refund" value={counts.refund} color="pink" />
+   427→        <StatChip label="Total" value={payments.length} color="slate" />
+   428→
+   429→        {/* Bulk actions */}
+   430→        {selectedIds.size > 0 && (
+   431→          <div className="ml-auto flex items-center gap-2 animate-in fade-in duration-150">
+   432→            <Badge variant="outline" className="bg-primary/10 text-primary border-primary/30 gap-1 h-6 text-[11px]">
+   433→              <CheckSquare className="h-3 w-3" /> <span className="tabular-nums">{selectedIds.size}</span> selected
+   434→            </Badge>
+   435→            <DropdownMenu>
+   436→              <DropdownMenuTrigger asChild>
+   437→                <Button size="sm" className="h-8 gap-1.5 text-xs">
+   438→                  Bulk action <ChevronDown className="h-3.5 w-3.5" />
+   439→                </Button>
+   440→              </DropdownMenuTrigger>
+   441→              <DropdownMenuContent align="end" className="w-56">
+   442→                <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground">Apply to {selectedIds.size} payment{selectedIds.size !== 1 ? 's' : ''}</DropdownMenuLabel>
+   443→                <DropdownMenuSeparator />
+   444→                <DropdownMenuItem onClick={() => setBulkAction('mark_duplicate')} className="gap-2 text-xs text-purple-700">
+   445→                  <Copy className="h-3.5 w-3.5" /> Mark as duplicate
+   446→                </DropdownMenuItem>
+   447→                <DropdownMenuItem onClick={() => setBulkAction('mark_refund')} className="gap-2 text-xs text-pink-700">
+   448→                  <RotateCcw className="h-3.5 w-3.5" /> Mark as refund
+   449→                </DropdownMenuItem>
+   450→                <DropdownMenuItem onClick={() => setBulkAction('mark_unresolved')} className="gap-2 text-xs text-orange-700">
+   451→                  <AlertTriangle className="h-3.5 w-3.5" /> Mark unresolved
+   452→                </DropdownMenuItem>
+   453→                <DropdownMenuSeparator />
+   454→                <DropdownMenuItem onClick={() => setBulkAction('add_note')} className="gap-2 text-xs">
+   455→                  <StickyNote className="h-3.5 w-3.5" /> Add note
+   456→                </DropdownMenuItem>
+   457→                <DropdownMenuItem onClick={() => setBulkAction('send_reminder')} className="gap-2 text-xs text-emerald-700">
+   458→                  <MessageSquare className="h-3.5 w-3.5" /> Send WhatsApp reminder
+   459→                </DropdownMenuItem>
+   460→                <DropdownMenuSeparator />
+   461→                <DropdownMenuItem onClick={exportSelectedCSV} className="gap-2 text-xs">
+   462→                  <Download className="h-3.5 w-3.5" /> Export selected as CSV
+   463→                </DropdownMenuItem>
+   464→              </DropdownMenuContent>
+   465→            </DropdownMenu>
+   466→            <Button variant="outline" size="sm" className="h-8 gap-1.5 text-xs" onClick={exportSelectedCSV}>
+   467→              <Download className="h-3 w-3" /> Export
+   468→            </Button>
+   469→            <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => setSelectedIds(new Set())}>
+   470→              Clear
+   471→            </Button>
+   472→          </div>
+   473→        )}
+   474→      </div>
+   475→
+   476→      {/* Table / states */}
+   477→      {loading && payments.length === 0 ? (
+   478→        <div className="rounded-lg border bg-card p-4"><TableSkeleton rows={8} cols={8} /></div>
+   479→      ) : error ? (
+   480→        <div className="rounded-lg border bg-card p-4"><ErrorState message={error} onRetry={load} /></div>
+   481→      ) : payments.length === 0 ? (
+   482→        <div className="rounded-lg border bg-card p-4">
+   483→          <EmptyState
+   484→            icon={CreditCard}
+   485→            title="No payments found"
+   486→            description="No payments match your filters. Adjust filters or import a bank statement to populate this list."
+   487→          />
+   488→        </div>
+   489→      ) : (
+   490→        <div className="rounded-lg border bg-card overflow-hidden">
+   491→          <div className="max-h-[calc(100vh-260px)] overflow-auto custom-scroll">
+   492→            <Table>
+   493→              <TableHeader>
+   494→                <TableRow className="bg-muted/40 sticky top-0 z-10 hover:bg-muted/40">
+   495→                  <TableHead className="w-[40px] h-9">
+   496→                    <Checkbox
+   497→                      checked={allSelected ? true : someSelected ? 'indeterminate' : false}
+   498→                      onCheckedChange={toggleAll}
+   499→                      aria-label="Select all"
+   500→                    />
+   501→                  </TableHead>
+   502→                  <TableHead className="min-w-[150px] text-[10px] uppercase tracking-wider text-muted-foreground h-9">Paid At</TableHead>
+   503→                  <TableHead className="min-w-[170px] text-[10px] uppercase tracking-wider text-muted-foreground h-9">Payer</TableHead>
+   504→                  <TableHead className="min-w-[120px] text-right text-[10px] uppercase tracking-wider text-muted-foreground h-9">Amount (INR)</TableHead>
+   505→                  <TableHead className="min-w-[120px] text-[10px] uppercase tracking-wider text-muted-foreground h-9">Source</TableHead>
+   506→                  <TableHead className="min-w-[150px] text-[10px] uppercase tracking-wider text-muted-foreground h-9">UTR / Ref</TableHead>
+   507→                  <TableHead className="min-w-[120px] text-[10px] uppercase tracking-wider text-muted-foreground h-9">Status</TableHead>
+   508→                  <TableHead className="min-w-[180px] text-[10px] uppercase tracking-wider text-muted-foreground h-9">Matched Student</TableHead>
+   509→                  <TableHead className="w-[80px] text-right text-[10px] uppercase tracking-wider text-muted-foreground h-9">Action</TableHead>
+   510→                </TableRow>
+   511→              </TableHeader>
+   512→              <TableBody>
+   513→                {payments.map((p) => {
+   514→                  const confirmedMatch = p.matches?.find((m) => m.status === 'confirmed')
+   515→                  const isSelected = selectedIds.has(p.id)
+   516→                  return (
+   517→                    <TableRow key={p.id} data-state={isSelected ? 'selected' : undefined} className={cn('text-[13px] transition-colors hover:bg-muted/30', isSelected ? 'bg-primary/5' : 'even:bg-muted/20')}>
+   518→                      <TableCell className="py-2">
+   519→                        <Checkbox
+   520→                          checked={isSelected}
+   521→                          onCheckedChange={() => toggleOne(p.id)}
+   522→                          aria-label={`Select payment ${p.utr || p.id}`}
+   523→                        />
+   524→                      </TableCell>
+   525→                      <TableCell className="py-2 text-muted-foreground tabular-nums">
+   526→                        {fmtDateTime(p.paidAt)}
+   527→                      </TableCell>
+   528→                      <TableCell className="py-2">
+   529→                        <div className="font-medium truncate max-w-[180px]">
+   530→                          {p.payerName || 'Unknown payer'}
+   531→                        </div>
+   532→                        {p.payerPhone && (
+   533→                          <div className="text-[11px] text-muted-foreground font-mono tabular-nums">{p.payerPhone}</div>
+   534→                        )}
+   535→                      </TableCell>
+   536→                      <TableCell className="py-2 text-right font-semibold">
+   537→                        <span className="tabular-nums">{inr(p.amount)}</span>
+   538→                      </TableCell>
+   539→                      <TableCell className="py-2">
+   540→                        <Badge variant="outline" className="capitalize text-[11px] gap-1 h-5 px-1.5">
+   541→                          <SourceIcon type={p.source?.type || p.type} />
+   542→                          {p.source?.label || p.type}
+   543→                        </Badge>
+   544→                      </TableCell>
+   545→                      <TableCell className="py-2 font-mono text-[11px] text-muted-foreground tabular-nums">
+   546→                        <span className="block truncate max-w-[140px]">
+   547→                          {p.utr || p.reference || '—'}
+   548→                        </span>
+   549→                      </TableCell>
+   550→                      <TableCell className="py-2"><StatusBadge status={p.status} size="sm" /></TableCell>
+   551→                      <TableCell className="py-2">
+   552→                        {confirmedMatch ? (
+   553→                          <div>
+   554→                            <div className="font-medium truncate max-w-[170px]">
+   555→                              {confirmedMatch.student.name}
+   556→                            </div>
+   557→                            <div className="text-[11px] text-muted-foreground font-mono">
+   558→                              {confirmedMatch.student.studentCode}
+   559→                            </div>
+   560→                          </div>
+   561→                        ) : (
+   562→                          <span className="text-[11px] text-muted-foreground">—</span>
+   563→                        )}
+   564→                      </TableCell>
+   565→                      <TableCell className="py-2 text-right">
+   566→                        <Button
+   567→                          size="sm"
+   568→                          variant="ghost"
+   569→                          className="h-7 gap-1 text-xs"
+   570→                          onClick={() => setSelectedId(p.id)}
+   571→                        >
+   572→                          <Eye className="h-3 w-3" /> View
+   573→                        </Button>
+   574→                      </TableCell>
+   575→                    </TableRow>
+   576→                  )
+   577→                })}
+   578→              </TableBody>
+   579→            </Table>
+   580→          </div>
+   581→        </div>
+   582→      )}
+   583→
+   584→      {/* Detail sheet */}
+   585→      <PaymentDetailSheet paymentId={selectedId} onClose={() => setSelectedId(null)} />
+   586→
+   587→      {/* Bulk action confirmation dialog */}
+   588→      <AlertDialog open={!!bulkAction} onOpenChange={(o) => !o && setBulkAction(null)}>
+   589→        <AlertDialogContent>
+   590→          <AlertDialogHeader>
+   591→            <AlertDialogTitle>
+   592→              {bulkAction === 'mark_duplicate' && `Mark ${selectedIds.size} payment(s) as duplicate?`}
+   593→              {bulkAction === 'mark_refund' && `Mark ${selectedIds.size} payment(s) as refund?`}
+   594→              {bulkAction === 'mark_unresolved' && `Mark ${selectedIds.size} payment(s) as unresolved?`}
+   595→              {bulkAction === 'add_note' && `Add note to ${selectedIds.size} payment(s)?`}
+   596→              {bulkAction === 'send_reminder' && `Send WhatsApp reminder for ${selectedIds.size} payment(s)?`}
+   597→            </AlertDialogTitle>
+   598→            <AlertDialogDescription>
+   599→              {bulkAction === 'mark_duplicate' && 'This will flag each payment as a duplicate and raise critical exceptions for verification. The fee ledger will not be debited.'}
+   600→              {bulkAction === 'mark_refund' && 'This will flag each payment for refund verification and raise high-severity exceptions.'}
+   601→              {bulkAction === 'mark_unresolved' && 'This will mark each payment as unresolved for further investigation.'}
+   602→              {bulkAction === 'add_note' && 'A note will be appended to each selected payment\'s notes field.'}
+   603→              {bulkAction === 'send_reminder' && 'A WhatsApp "remaining amount" reminder will be queued for each matched student with granted consent. Students without consent or matched payment will be skipped.'}
+   604→            </AlertDialogDescription>
+   605→          </AlertDialogHeader>
+   606→          {(bulkAction === 'add_note' || bulkAction === 'mark_unresolved') && (
+   607→            <div className="py-2">
+   608→              <Label htmlFor="bulk-note" className="text-xs">Note</Label>
+   609→              <Input id="bulk-note" className="mt-1 h-8 text-xs" placeholder="Enter a note…" value={bulkNote} onChange={(e) => setBulkNote(e.target.value)} />
+   610→            </div>
+   611→          )}
+   612→          <AlertDialogFooter>
+   613→            <AlertDialogCancel disabled={bulkProcessing}>Cancel</AlertDialogCancel>
+   614→            <AlertDialogAction
+   615→              onClick={(e) => { e.preventDefault(); runBulkAction() }}
+   616→              disabled={bulkProcessing || ((bulkAction === 'add_note') && !bulkNote.trim())}
+   617→              className={cn(
+   618→                bulkAction === 'mark_duplicate' && 'bg-purple-600 hover:bg-purple-700',
+   619→                bulkAction === 'mark_refund' && 'bg-pink-600 hover:bg-pink-700',
+   620→                bulkAction === 'mark_unresolved' && 'bg-orange-600 hover:bg-orange-700',
+   621→                bulkAction === 'send_reminder' && 'bg-emerald-600 hover:bg-emerald-700',
+   622→              )}
+   623→            >
+   624→              {bulkProcessing ? 'Processing…' : 'Confirm'}
+   625→            </AlertDialogAction>
+   626→          </AlertDialogFooter>
+   627→        </AlertDialogContent>
+   628→      </AlertDialog>
+   629→
+   630→      {/* Save filter dialog */}
+   631→      <Dialog open={saveFilterOpen} onOpenChange={setSaveFilterOpen}>
+   632→        <DialogContent className="max-w-sm" aria-describedby={undefined}>
+   633→          <DialogHeader>
+   634→            <DialogTitle className="flex items-center gap-2 text-base"><Bookmark className="h-4 w-4" /> Save filter preset</DialogTitle>
+   635→          </DialogHeader>
+   636→          <div className="space-y-3">
+   637→            <div className="space-y-1.5">
+   638→              <Label htmlFor="filter-name" className="text-xs">Preset name</Label>
+   639→              <Input id="filter-name" className="h-8 text-xs" placeholder="e.g. Unmatched UPI this month" value={newFilterName} onChange={(e) => setNewFilterName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') saveCurrentFilter() }} />
+   640→            </div>
+   641→            <div className="rounded-md bg-muted/50 p-2.5 text-[11px] text-muted-foreground space-y-0.5">
+   642→              <p className="font-medium text-foreground">Current filters:</p>
+   643→              <p>Status: {filters.status}</p>
+   644→              <p>Source: {filters.source}</p>
+   645→              {filters.search && <p>Search: "{filters.search}"</p>}
+   646→              {filters.dateFrom && <p>From: {filters.dateFrom}</p>}
+   647→              {filters.dateTo && <p>To: {filters.dateTo}</p>}
+   648→              {filters.minAmount && <p>Min: <span className="tabular-nums">₹{filters.minAmount}</span></p>}
+   649→              {filters.maxAmount && <p>Max: <span className="tabular-nums">₹{filters.maxAmount}</span></p>}
+   650→            </div>
+   651→          </div>
+   652→          <DialogFooter>
+   653→            <DialogClose asChild><Button variant="outline" size="sm" className="h-8 text-xs">Cancel</Button></DialogClose>
+   654→            <Button onClick={saveCurrentFilter} disabled={!newFilterName.trim()} size="sm" className="h-8 text-xs">Save preset</Button>
+   655→          </DialogFooter>
+   656→        </DialogContent>
+   657→      </Dialog>
+   658→    </div>
+   659→  )
+   660→}
+   661→
+   662→// ───────────────────────────── Stat Chip ─────────────────────────────
+   663→
+   664→function StatChip({
+   665→  label, value, color,
+   666→}: {
+   667→  label: string
+   668→  value: number
+   669→  color: 'amber' | 'emerald' | 'orange' | 'purple' | 'pink' | 'slate'
+   670→}) {
+   671→  const colors: Record<string, string> = {
+   672→    amber: 'border-amber-200 bg-amber-50 text-amber-800',
+   673→    emerald: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+   674→    orange: 'border-orange-200 bg-orange-50 text-orange-800',
+   675→    purple: 'border-purple-200 bg-purple-50 text-purple-800',
+   676→    pink: 'border-pink-200 bg-pink-50 text-pink-800',
+   677→    slate: 'border-slate-200 bg-slate-50 text-slate-700',
+   678→  }
+   679→  return (
+   680→    <div className={cn('inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs', colors[color])}>
+   681→      <span className="text-[10px] uppercase tracking-wide opacity-70">{label}</span>
+   682→      <span className="font-semibold tabular-nums">{value}</span>
+   683→    </div>
+   684→  )
+   685→}
+   686→
+   687→function SourceIcon({ type }: { type: string }) {
+   688→  const t = type.toLowerCase()
+   689→  const cls = 'h-3 w-3'
+   690→  if (t === 'bank') return <Landmark className={cls} />
+   691→  if (t === 'upi') return <Smartphone className={cls} />
+   692→  if (t === 'gateway') return <Wallet className={cls} />
+   693→  if (t === 'cash') return <Banknote className={cls} />
+   694→  return <Hash className={cls} />
+   695→}
+   696→
+   697→// ───────────────────────────── Detail Sheet ─────────────────────────────
+   698→
+   699→function PaymentDetailSheet({
+   700→  paymentId, onClose,
+   701→}: {
+   702→  paymentId: string | null
+   703→  onClose: () => void
+   704→}) {
+   705→  const [data, setData] = useState<PaymentDetail | null>(null)
+   706→  const [loading, setLoading] = useState(false)
+   707→  const [error, setError] = useState<string | null>(null)
+   708→
+   709→  useEffect(() => {
+   710→    if (!paymentId) { setData(null); setError(null); return }
+   711→    setLoading(true); setError(null); setData(null)
+   712→    api<PaymentDetail>(`/api/payments/${paymentId}`)
+   713→      .then(setData)
+   714→      .catch((e) => setError(e.message))
+   715→      .finally(() => setLoading(false))
+   716→  }, [paymentId])
+   717→
+   718→  return (
+   719→    <Sheet open={!!paymentId} onOpenChange={(o) => { if (!o) onClose() }}>
+   720→      <SheetContent side="right" className="w-full sm:max-w-lg gap-0 flex flex-col p-0" aria-describedby={undefined}>
+   721→        <SheetHeader className="p-4 border-b shrink-0">
+   722→          <div className="flex items-center justify-between gap-2">
+   723→            <SheetTitle className="text-base flex items-center gap-2">
+   724→              <CreditCard className="h-4 w-4" /> Payment Detail
+   725→            </SheetTitle>
+   726→            {data?.payment && (data.payment.status === 'matched' || data.payment.status === 'split') && (
+   727→              <Button
+   728→                variant="outline"
+   729→                size="sm"
+   730→                className="h-7 gap-1.5 text-xs"
+   731→                onClick={() => window.open(`/api/receipts/${data.payment.id}`, '_blank')}
+   732→              >
+   733→                <Receipt className="h-3 w-3" /> Receipt
+   734→              </Button>
+   735→            )}
+   736→          </div>
+   737→          <SheetDescription className="text-xs">
+   738→            Full record — verify against bank statement before confirming matches.
+   739→          </SheetDescription>
+   740→        </SheetHeader>
+   741→        <div className="flex-1 min-h-0 overflow-y-auto custom-scroll" tabIndex={0}>
+   742→          {!paymentId ? null : loading ? (
+   743→            <div className="p-4"><LoadingState rows={6} /></div>
+   744→          ) : error ? (
+   745→            <div className="p-4"><ErrorState message={error} /></div>
+   746→          ) : !data ? null : (
+   747→            <PaymentDetailContent data={data} />
+   748→          )}
+   749→        </div>
+   750→      </SheetContent>
+   751→    </Sheet>
+   752→  )
+   753→}
+   754→
+   755→function PaymentDetailContent({ data }: { data: PaymentDetail }) {
+   756→  const { payment: p } = data
+   757→  const confirmedMatch = p.matches?.find((m) => m.status === 'confirmed')
+   758→  const allocations = confirmedMatch?.allocations || []
+   759→  const screenshot = p.screenshots?.[0]
+   760→
+   761→  return (
+   762→    <div className="divide-y">
+   763→      {/* Header summary */}
+   764→      <section className="px-4 py-3">
+   765→        <div className="flex items-start justify-between gap-2">
+   766→          <div className="min-w-0">
+   767→            <p className="text-sm font-semibold truncate">{p.payerName || 'Unknown payer'}</p>
+   768→            <p className="text-[11px] text-muted-foreground tabular-nums mt-0.5">{fmtDateTime(p.paidAt)}</p>
+   769→          </div>
+   770→          <StatusBadge status={p.status} size="sm" />
+   771→        </div>
+   772→        <p className="text-2xl font-semibold tabular-nums mt-2">{inr(p.amount)}</p>
+   773→      </section>
+   774→
+   775→      {/* Payment Record */}
+   776→      <Section icon={Hash} title="Payment Record">
+   777→        <div className="space-y-px">
+   778→          <DetailRow label="Source" value={p.source?.label || p.type} />
+   779→          <DetailRow label="Type" value={<span className="capitalize">{p.type}</span>} />
+   780→          <DetailRow label="UTR" value={p.utr || '—'} mono />
+   781→          <DetailRow label="Reference" value={p.reference || '—'} mono />
+   782→          <DetailRow label="Payer phone" value={p.payerPhone || '—'} mono />
+   783→          <DetailRow label="Paid at" value={fmtDateTime(p.paidAt)} />
+   784→          {p.receivedAt && <DetailRow label="Received at" value={fmtDate(p.receivedAt)} />}
+   785→        </div>
+   786→      </Section>
+   787→
+   788→      {/* Screenshot & extracted fields */}
+   789→      {screenshot && (
+   790→        <Section icon={ImageIcon} title="Screenshot & Extracted Fields">
+   791→          {screenshot.storagePath && (
+   792→            <div className="rounded-md border overflow-hidden bg-muted/30 mb-2">
+   793→              <img
+   794→                src={screenshot.storagePath}
+   795→                alt="Payment screenshot"
+   796→                className="w-full h-auto max-h-56 object-contain"
+   797→              />
+   798→              <p className="text-[10px] text-amber-700 bg-amber-50/60 p-1.5 border-t flex items-center gap-1">
+   799→                <AlertTriangle className="h-3 w-3 shrink-0" />
+   800→                Screenshot is evidence, not confirmation. Verify against bank records.
+   801→              </p>
+   802→            </div>
+   803→          )}
+   804→          {screenshot.extracted && screenshot.extracted.length > 0 ? (
+   805→            <div className="space-y-1.5">
+   806→              {screenshot.extracted.map((f) => (
+   807→                <div
+   808→                  key={f.id}
+   809→                  className="flex items-center justify-between gap-2 rounded-md border p-2 text-xs"
+   810→                >
+   811→                  <div className="min-w-0">
+   812→                    <p className="text-muted-foreground capitalize">{f.field}</p>
+   813→                    <p className="font-medium truncate font-mono">{f.value}</p>
+   814→                  </div>
+   815→                  <div className="flex items-center gap-1.5 shrink-0">
+   816→                    <ConfidencePill score={Math.round(f.confidence * 100)} />
+   817→                    {f.verified ? (
+   818→                      <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+   819→                    ) : (
+   820→                      <FileWarning className="h-3 w-3 text-amber-500" />
+   821→                    )}
+   822→                  </div>
+   823→                </div>
+   824→              ))}
+   825→            </div>
+   826→          ) : (
+   827→            <p className="text-[11px] text-muted-foreground">No fields extracted yet.</p>
+   828→          )}
+   829→        </Section>
+   830→      )}
+   831→
+   832→      {/* Fee allocations */}
+   833→      {allocations.length > 0 && (
+   834→        <Section icon={ShieldCheck} title="Fee Allocations">
+   835→          <div className="space-y-1.5">
+   836→            {allocations.map((a) => (
+   837→              <div key={a.id} className="rounded-md border p-2 text-xs space-y-1">
+   838→                <div className="flex items-center justify-between gap-2">
+   839→                  <p className="font-medium truncate">{a.feeInstance.description}</p>
+   840→                  <span className="font-semibold tabular-nums">{inr(a.amount)}</span>
+   841→                </div>
+   842→                <div className="flex items-center justify-between gap-2 text-muted-foreground">
+   843→                  <span className="tabular-nums">Due {fmtDate(a.feeInstance.dueDate)} · {inr(a.feeInstance.amount)}</span>
+   844→                  <StatusBadge status={a.feeInstance.status} size="sm" />
+   845→                </div>
+   846→              </div>
+   847→            ))}
+   848→          </div>
+   849→        </Section>
+   850→      )}
+   851→
+   852→      {/* Matched student */}
+   853→      {confirmedMatch && (
+   854→        <Section icon={CheckCircle2} title="Matched Student">
+   855→          <div className="rounded-md border p-2.5 text-sm space-y-1">
+   856→            <div className="flex items-center justify-between gap-2">
+   857→              <span className="font-medium">{confirmedMatch.student.name}</span>
+   858→              <code className="text-[11px] text-muted-foreground font-mono">{confirmedMatch.student.studentCode}</code>
+   859→            </div>
+   860→            {confirmedMatch.student.batch && (
+   861→              <p className="text-[11px] text-muted-foreground">Batch: {confirmedMatch.student.batch.name}</p>
+   862→            )}
+   863→            {confirmedMatch.student.branch && (
+   864→              <p className="text-[11px] text-muted-foreground">Branch: {confirmedMatch.student.branch.name}</p>
+   865→            )}
+   866→          </div>
+   867→        </Section>
+   868→      )}
+   869→
+   870→      {/* Exceptions */}
+   871→      {p.exceptions && p.exceptions.length > 0 && (
+   872→        <Section icon={FileWarning} title="Exceptions">
+   873→          <div className="space-y-1.5">
+   874→            {p.exceptions.map((ex) => (
+   875→              <div key={ex.id} className="rounded-md border border-amber-200 bg-amber-50/50 p-2.5 text-xs">
+   876→                <div className="flex items-center justify-between gap-2">
+   877→                  <span className="font-medium capitalize">{ex.type.replace(/_/g, ' ')}</span>
+   878→                  <StatusBadge status={ex.severity} size="sm" />
+   879→                </div>
+   880→                {ex.suggestedAction && (
+   881→                  <p className="text-muted-foreground mt-1">{ex.suggestedAction}</p>
+   882→                )}
+   883→              </div>
+   884→            ))}
+   885→          </div>
+   886→        </Section>
+   887→      )}
+   888→
+   889→      {/* Notes */}
+   890→      {p.notes && (
+   891→        <Section icon={FileWarning} title="Notes">
+   892→          <p className="text-xs rounded-md bg-muted p-2.5 whitespace-pre-wrap">{p.notes}</p>
+   893→        </Section>
+   894→      )}
+   895→
+   896→      {/* Status Timeline */}
+   897→      <Section icon={History} title="Status Timeline">
+   898→        <PaymentTimelineSimple paymentId={p.id} />
+   899→      </Section>
+   900→    </div>
+   901→  )
+   902→}
+   903→
+   904→// ───────────────────────── Payment Timeline ─────────────────────────
+   905→
+   906→interface TimelineEvent {
+   907→  id: string
+   908→  timestamp: string
+   909→  type: string
+   910→  title: string
+   911→  description: string
+   912→  actor?: string
+   913→  severity?: string
+   914→}
+   915→
+   916→function PaymentTimelineSimple({ paymentId }: { paymentId: string }) {
+   917→  const [events, setEvents] = useState<TimelineEvent[]>([])
+   918→  const [loading, setLoading] = useState(true)
+   919→
+   920→  useEffect(() => {
+   921→    let active = true
+   922→    setLoading(true)
+   923→    fetch(`/api/payments/${paymentId}/timeline`, { credentials: 'same-origin' })
+   924→      .then(r => r.ok ? r.json() : Promise.reject())
+   925→      .then(d => { if (active && d.events) setEvents(d.events) })
+   926→      .catch(() => {})
+   927→      .finally(() => { if (active) setLoading(false) })
+   928→    return () => { active = false }
+   929→  }, [paymentId])
+   930→
+   931→  if (loading) return <div className="space-y-1.5">{Array.from({ length: 3 }).map((_, i) => <div key={i} className="h-8 rounded bg-muted animate-pulse" />)}</div>
+   932→  if (events.length === 0) return <p className="text-[11px] text-muted-foreground">No events recorded.</p>
+   933→
+   934→  const getSevColor = (sev?: string) => {
+   935→    switch (sev) {
+   936→      case 'success': return 'bg-emerald-500'
+   937→      case 'warning': return 'bg-amber-500'
+   938→      case 'error': return 'bg-red-500'
+   939→      default: return 'bg-blue-500'
+   940→    }
+   941→  }
+   942→
+   943→  return (
+   944→    <div className="relative border-l-2 border-muted ml-2 pl-4 space-y-2.5 max-h-60 overflow-y-auto pr-1 custom-scroll" tabIndex={0}>
+   945→      {events.map(e => (
+   946→        <div key={e.id} className="relative">
+   947→          <div className={`absolute -left-[21px] top-1 h-3 w-3 rounded-full ring-2 ring-background ${getSevColor(e.severity)}`} />
+   948→          <div className="rounded-md border p-2 text-xs hover:bg-muted/30 transition-colors">
+   949→            <div className="flex items-center justify-between gap-2">
+   950→              <span className="font-medium">{e.title}</span>
+   951→              <span className="text-[10px] text-muted-foreground tabular-nums">{new Date(e.timestamp).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+   952→            </div>
+   953→            {e.description && <p className="text-muted-foreground mt-0.5 truncate">{e.description}</p>}
+   954→            {e.actor && <p className="text-[10px] text-muted-foreground mt-0.5">by {e.actor}</p>}
+   955→          </div>
+   956→        </div>
+   957→      ))}
+   958→    </div>
+   959→  )
+   960→}
+   961→
+   962→function Section({
+   963→  icon: Icon, title, children,
+   964→}: {
+   965→  icon: React.ComponentType<{ className?: string }>
+   966→  title: string
+   967→  children: React.ReactNode
+   968→}) {
+   969→  return (
+   970→    <section className="px-4 py-3">
+   971→      <h4 className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
+   972→        <Icon className="h-3.5 w-3.5" /> {title}
+   973→      </h4>
+   974→      {children}
+   975→    </section>
+   976→  )
+   977→}
+   978→
+   979→function DetailRow({
+   980→  label, value, mono,
+   981→}: {
+   982→  label: string
+   983→  value: React.ReactNode
+   984→  mono?: boolean
+   985→}) {
+   986→  return (
+   987→    <div className="flex items-center justify-between gap-2 py-1 text-[13px]">
+   988→      <span className="text-xs text-muted-foreground">{label}</span>
+   989→      <span className={cn('font-medium text-right truncate tabular-nums', mono && 'font-mono text-[11px]')}>{value}</span>
+   990→    </div>
+   991→  )
+   992→}
+   993→

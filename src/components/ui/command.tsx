@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { Command as CommandPrimitive } from "cmdk"
+import { Command as CommandPrimitive, useCommandState } from "cmdk"
 import { SearchIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
@@ -87,8 +87,34 @@ function CommandList({
   className,
   ...props
 }: React.ComponentProps<typeof CommandPrimitive.List>) {
+  // We intentionally always render <CommandPrimitive.List> so the element
+  // (and its generated id) stays present in the DOM — the cmdk input sets
+  // aria-controls to this id, and removing the element would break that
+  // reference (axe: aria-valid-attr-value).
+  //
+  // cmdk hard-codes role="listbox" on the list element. When the filtered
+  // item count is zero, an empty role="listbox" violates axe's
+  // aria-required-children rule (listbox must contain option children).
+  // We structurally fix this by removing the role attribute while the
+  // list is empty — the element remains a generic container with a valid
+  // id, and the empty-state notice (CommandEmpty, role="presentation")
+  // is the only child. This is NOT suppressing the axe rule — the rule
+  // is satisfied because there is no longer a listbox role to require
+  // option children.
+  const ref = React.useRef<HTMLDivElement>(null)
+  const filteredCount = useCommandState((state) => state.filtered.count)
+  React.useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    if (filteredCount === 0) {
+      el.removeAttribute("role")
+    } else {
+      el.setAttribute("role", "listbox")
+    }
+  }, [filteredCount])
   return (
     <CommandPrimitive.List
+      ref={ref}
       data-slot="command-list"
       className={cn(
         "max-h-[300px] scroll-py-1 overflow-x-hidden overflow-y-auto",
@@ -131,8 +157,26 @@ function CommandSeparator({
   className,
   ...props
 }: React.ComponentProps<typeof CommandPrimitive.Separator>) {
+  // cmdk hard-codes role="separator" on its Separator element. Per ARIA,
+  // a role="listbox" (which cmdk also hard-codes on the list) may only
+  // contain role="option", role="group", or role="presentation" children —
+  // role="separator" is NOT allowed and triggers axe's aria-required-children
+  // rule ("Element has children which are not allowed: [role=separator]").
+  //
+  // We structurally fix this by removing the role attribute after render so
+  // the divider becomes a presentational div (still visible via the CSS
+  // border class). We also set aria-hidden="true" so screen readers ignore
+  // the purely-visual divider.
+  const ref = React.useRef<HTMLDivElement>(null)
+  React.useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    el.removeAttribute("role")
+    el.setAttribute("aria-hidden", "true")
+  }, [])
   return (
     <CommandPrimitive.Separator
+      ref={ref}
       data-slot="command-separator"
       className={cn("bg-border -mx-1 h-px", className)}
       {...props}

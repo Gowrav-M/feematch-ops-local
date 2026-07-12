@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useMemo } from 'react'
 import { api, inr, fmtDate, fmtDateTime } from '@/lib/api'
 import { StatusBadge } from '@/components/shared/status-badge'
 import { ConfidencePill } from '@/components/shared/confidence-meter'
@@ -34,6 +34,7 @@ import {
   FileWarning, Image as ImageIcon, Hash, Banknote, Landmark, Smartphone,
   Wallet, ShieldCheck, ChevronDown, Copy, RotateCcw, MessageSquare,
   StickyNote, SlidersHorizontal, X, CheckSquare, Bookmark, Download, Trash2, Plus, Receipt, History,
+  Webhook, FileText, Clock,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
@@ -100,6 +101,8 @@ interface Payment {
   receivedAt?: string
   status: string
   notes: string | null
+  bankTransactionId?: string | null
+  gatewayEventId?: string | null
   source?: PaymentSource | null
   matches?: PaymentMatch[]
   exceptions?: PaymentException[]
@@ -191,14 +194,18 @@ export function PaymentsView() {
   const exportSelectedCSV = () => {
     const selected = payments.filter(p => selectedIds.has(p.id))
     if (selected.length === 0) { toast.error('No payments selected'); return }
-    const headers = ['Paid At', 'Payer Name', 'Payer Phone', 'Amount', 'Source', 'UTR', 'Reference', 'Status', 'Matched Student', 'Matched Student Code']
+    const headers = ['Paid At', 'Payer Name', 'Payer Phone', 'Amount', 'Allocated', 'Unallocated', 'Source', 'UTR', 'Reference', 'Status', 'Matched Student', 'Matched Student Code']
     const rows = selected.map(p => {
       const m = p.matches?.find(mm => mm.status === 'confirmed')
+      const allocated = (m?.allocations || []).reduce((s, a) => s + (a.amount || 0), 0)
+      const unallocated = Math.max(0, p.amount - allocated)
       return [
         fmtDateTime(p.paidAt),
         p.payerName || '',
         p.payerPhone || '',
         String(p.amount),
+        String(allocated),
+        String(unallocated),
         p.source?.label || p.type,
         p.utr || '',
         p.reference || '',
@@ -501,8 +508,10 @@ export function PaymentsView() {
                   </TableHead>
                   <TableHead className="min-w-[150px] text-[10px] uppercase tracking-wider text-muted-foreground h-9">Paid At</TableHead>
                   <TableHead className="min-w-[170px] text-[10px] uppercase tracking-wider text-muted-foreground h-9">Payer</TableHead>
-                  <TableHead className="min-w-[120px] text-right text-[10px] uppercase tracking-wider text-muted-foreground h-9">Amount (INR)</TableHead>
-                  <TableHead className="min-w-[120px] text-[10px] uppercase tracking-wider text-muted-foreground h-9">Source</TableHead>
+                  <TableHead className="min-w-[110px] text-right text-[10px] uppercase tracking-wider text-muted-foreground h-9">Amount (INR)</TableHead>
+                  <TableHead className="min-w-[110px] text-right text-[10px] uppercase tracking-wider text-muted-foreground h-9">Allocated</TableHead>
+                  <TableHead className="min-w-[110px] text-right text-[10px] uppercase tracking-wider text-muted-foreground h-9">Unallocated</TableHead>
+                  <TableHead className="min-w-[150px] text-[10px] uppercase tracking-wider text-muted-foreground h-9">Source</TableHead>
                   <TableHead className="min-w-[150px] text-[10px] uppercase tracking-wider text-muted-foreground h-9">UTR / Ref</TableHead>
                   <TableHead className="min-w-[120px] text-[10px] uppercase tracking-wider text-muted-foreground h-9">Status</TableHead>
                   <TableHead className="min-w-[180px] text-[10px] uppercase tracking-wider text-muted-foreground h-9">Matched Student</TableHead>
@@ -512,9 +521,20 @@ export function PaymentsView() {
               <TableBody>
                 {payments.map((p) => {
                   const confirmedMatch = p.matches?.find((m) => m.status === 'confirmed')
+                  const allocated = (confirmedMatch?.allocations || []).reduce((s, a) => s + (a.amount || 0), 0)
+                  const unallocated = Math.max(0, p.amount - allocated)
                   const isSelected = selectedIds.has(p.id)
                   return (
-                    <TableRow key={p.id} data-state={isSelected ? 'selected' : undefined} className={cn('text-[13px] transition-colors hover:bg-muted/30', isSelected ? 'bg-primary/5' : 'even:bg-muted/20')}>
+                    <TableRow
+                      key={p.id}
+                      data-state={isSelected ? 'selected' : undefined}
+                      className={cn(
+                        'text-[13px] transition-colors hover:bg-muted/30',
+                        isSelected
+                          ? 'bg-primary/10 border-l-2 border-primary font-medium'
+                          : 'even:bg-muted/20',
+                      )}
+                    >
                       <TableCell className="py-2">
                         <Checkbox
                           checked={isSelected}
@@ -533,14 +553,33 @@ export function PaymentsView() {
                           <div className="text-[11px] text-muted-foreground font-mono tabular-nums">{p.payerPhone}</div>
                         )}
                       </TableCell>
-                      <TableCell className="py-2 text-right font-semibold">
-                        <span className="tabular-nums">{inr(p.amount)}</span>
+                      <TableCell className="py-2 text-right tabular-nums font-semibold">
+                        {inr(p.amount)}
+                      </TableCell>
+                      <TableCell className="py-2 text-right tabular-nums">
+                        {allocated > 0 ? (
+                          <span className={allocated >= p.amount ? 'text-emerald-600 font-medium' : 'text-amber-600 font-medium'}>
+                            {inr(allocated)}
+                          </span>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="py-2 text-right tabular-nums">
+                        {unallocated > 0 ? (
+                          <span className="text-red-700 font-medium">{inr(unallocated)}</span>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
                       </TableCell>
                       <TableCell className="py-2">
-                        <Badge variant="outline" className="capitalize text-[11px] gap-1 h-5 px-1.5">
+                        <div className="flex items-center gap-1.5">
                           <SourceIcon type={p.source?.type || p.type} />
-                          {p.source?.label || p.type}
-                        </Badge>
+                          <div className="min-w-0">
+                            <div className="text-[12px] truncate max-w-[120px]">{p.source?.label || p.type}</div>
+                            <VerificationLabel payment={p} />
+                          </div>
+                        </div>
                       </TableCell>
                       <TableCell className="py-2 font-mono text-[11px] text-muted-foreground tabular-nums">
                         <span className="block truncate max-w-[140px]">
@@ -579,6 +618,11 @@ export function PaymentsView() {
             </Table>
           </div>
         </div>
+      )}
+
+      {/* Filtered totals summary — sticky footer */}
+      {!loading && !error && payments.length > 0 && (
+        <PaymentsSummary payments={payments} />
       )}
 
       {/* Detail sheet */}
@@ -686,12 +730,108 @@ function StatChip({
 
 function SourceIcon({ type }: { type: string }) {
   const t = type.toLowerCase()
-  const cls = 'h-3 w-3'
+  const cls = 'h-3 w-3 shrink-0'
   if (t === 'bank') return <Landmark className={cls} />
   if (t === 'upi') return <Smartphone className={cls} />
   if (t === 'gateway') return <Wallet className={cls} />
   if (t === 'cash') return <Banknote className={cls} />
   return <Hash className={cls} />
+}
+
+/**
+ * Verification source label — shows how a payment was verified.
+ * Uses icon + tiny text label (no Badge wrapper) per design refinement.
+ */
+function VerificationLabel({ payment }: { payment: Payment }) {
+  let icon: React.ReactNode = null
+  let label = '—'
+  let tone = 'text-muted-foreground'
+
+  if (payment.screenshots && payment.screenshots.length > 0) {
+    icon = <ShieldCheck className="h-3 w-3 text-emerald-600" />
+    label = 'Screenshot verified'
+    tone = 'text-emerald-700'
+  } else if (payment.gatewayEventId) {
+    icon = <Webhook className="h-3 w-3 text-emerald-600" />
+    label = 'Gateway webhook'
+    tone = 'text-emerald-700'
+  } else if (payment.bankTransactionId) {
+    icon = <FileText className="h-3 w-3 text-emerald-600" />
+    label = 'Bank statement'
+    tone = 'text-emerald-700'
+  } else if (payment.type === 'manual') {
+    icon = <ShieldCheck className="h-3 w-3 text-amber-600" />
+    label = 'Manual entry'
+    tone = 'text-amber-700'
+  } else {
+    icon = <Clock className="h-3 w-3 text-muted-foreground" />
+    label = 'Unverified'
+    tone = 'text-muted-foreground'
+  }
+
+  return (
+    <div className={cn('flex items-center gap-1 text-[10px] leading-tight', tone)}>
+      {icon}
+      <span className="truncate">{label}</span>
+    </div>
+  )
+}
+
+/**
+ * Sticky summary footer — shows the financial totals for the filtered
+ * payment set, excluding duplicate-flagged payments from the financial total.
+ */
+function PaymentsSummary({ payments }: { payments: Payment[] }) {
+  const { included, duplicates, totalAmount, totalAllocated, totalUnallocated } = useMemo(() => {
+    const duplicates = payments.filter(p => p.status === 'duplicate')
+    const included = payments.filter(p => p.status !== 'duplicate')
+    let totalAmount = 0
+    let totalAllocated = 0
+    for (const p of included) {
+      totalAmount += p.amount
+      const confirmed = p.matches?.find(m => m.status === 'confirmed')
+      const alloc = (confirmed?.allocations || []).reduce((s, a) => s + (a.amount || 0), 0)
+      totalAllocated += alloc
+    }
+    return {
+      included: included.length,
+      duplicates,
+      totalAmount,
+      totalAllocated,
+      totalUnallocated: Math.max(0, totalAmount - totalAllocated),
+    }
+  }, [payments])
+
+  const dupCount = duplicates.length
+  const dupTotal = duplicates.reduce((s, p) => s + p.amount, 0)
+
+  return (
+    <div className="sticky bottom-0 z-10 rounded-lg border bg-card/95 backdrop-blur px-4 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 shadow-sm">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-xs">
+        <span className="text-muted-foreground">
+          Showing <b className="text-foreground tabular-nums">{included}</b> payment{included === 1 ? '' : 's'}
+        </span>
+        <span className="text-muted-foreground">·</span>
+        <span className="text-muted-foreground">
+          Total <b className="text-foreground tabular-nums font-semibold">{inr(totalAmount)}</b>
+        </span>
+        <span className="text-muted-foreground">·</span>
+        <span className="text-muted-foreground">
+          Allocated <b className="text-emerald-700 tabular-nums font-medium">{inr(totalAllocated)}</b>
+        </span>
+        <span className="text-muted-foreground">·</span>
+        <span className="text-muted-foreground">
+          Unallocated <b className="text-red-700 tabular-nums font-medium">{inr(totalUnallocated)}</b>
+        </span>
+      </div>
+      {dupCount > 0 && (
+        <div className="text-[11px] text-purple-700 flex items-center gap-1.5">
+          <Copy className="h-3 w-3" />
+          excludes <span className="tabular-nums font-medium">{dupCount}</span> duplicate reference{dupCount === 1 ? '' : 's'} of <span className="tabular-nums font-medium">{inr(dupTotal)}</span>
+        </div>
+      )}
+    </div>
+  )
 }
 
 // ───────────────────────────── Detail Sheet ─────────────────────────────

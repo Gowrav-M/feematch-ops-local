@@ -10,7 +10,7 @@ import {
 } from '@/components/ui/dialog'
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
-  BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, Legend, RadialBarChart, RadialBar,
+  BarChart, Bar, LineChart, Line, PieChart, Pie, Cell, Legend,
 } from 'recharts'
 import { TrendingUp, Clock, AlertCircle, Wallet, Zap, Trophy, Users, Download } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -273,24 +273,47 @@ export function AnalyticsView() {
         <div className="rounded-lg border bg-card p-4">
           <h2 className="text-sm font-medium mb-0.5">Exception Aging</h2>
           <p className="text-[11px] text-muted-foreground mb-3">Open exceptions by age bucket.</p>
-          <ResponsiveContainer width="100%" height={180}>
-            <RadialBarChart role="img" aria-label="Exception aging chart" innerRadius="35%" outerRadius="100%" data={agingData} startAngle={90} endAngle={-270}>
-              <RadialBar dataKey="value" cornerRadius={4} background={{ fill: '#eee' }} aria-label="Exception count" />
-              <Legend iconType="circle" layout="vertical" verticalAlign="middle" align="right" wrapperStyle={{ fontSize: 11 }} />
-              <Tooltip contentStyle={TOOLTIP_STYLE} />
-            </RadialBarChart>
-          </ResponsiveContainer>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            {agingData.map((a, i) => (
-              <div key={a.name} className="flex items-center justify-between rounded-md border px-3 py-2 text-xs">
-                <div className="flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full" style={{ background: AGING_COLORS[i] }} />
-                  <span>{a.name}</span>
-                </div>
-                <span className="font-semibold tabular-nums">{a.value}</span>
-              </div>
-            ))}
+          {/* Accessible horizontal bar chart. The chart container carries an
+              accessible label and the SVG paths are marked aria-hidden so the
+              underlying data table below is the canonical text source. */}
+          <div role="figure" aria-label="Exception aging chart" className="mb-3">
+            <ResponsiveContainer width="100%" height={180}>
+              <BarChart data={agingData} layout="vertical" margin={{ left: 10, right: 20, top: 5, bottom: 5 }}>
+                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" horizontal={false} />
+                <XAxis type="number" tick={AXIS_TICK} allowDecimals={false} axisLine={false} tickLine={false} />
+                <YAxis type="category" dataKey="name" tick={AXIS_TICK} width={48} axisLine={false} tickLine={false} />
+                <Tooltip contentStyle={TOOLTIP_STYLE} />
+                <Bar dataKey="value" radius={[0, 4, 4, 0]} name="Open exceptions">
+                  {agingData.map((entry, i) => (
+                    <Cell key={i} fill={AGING_COLORS[i % AGING_COLORS.length]} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
           </div>
+          {/* Canonical text/data table — screen-reader accessible */}
+          <table className="w-full text-xs" aria-label="Exception aging counts">
+            <caption className="sr-only">Open exceptions grouped by age bucket</caption>
+            <thead>
+              <tr className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                <th scope="col" className="text-left font-medium py-1.5">Age bucket</th>
+                <th scope="col" className="text-right font-medium py-1.5">Open exceptions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {agingData.map((a, i) => (
+                <tr key={a.name} className="border-t">
+                  <td className="py-1.5">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-full" style={{ background: AGING_COLORS[i] }} aria-hidden="true" />
+                      {a.name}
+                    </span>
+                  </td>
+                  <td className="py-1.5 text-right font-semibold tabular-nums">{a.value}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
 

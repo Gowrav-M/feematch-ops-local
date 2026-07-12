@@ -22,6 +22,18 @@ export async function GET() {
   const partialCount = feeInstances.filter(f => f.status === 'partial').length
   const overdueAmount = feeInstances.filter(f => f.status === 'overdue').reduce((s, f) => s + (f.amount - f.paidAmount - f.discount - f.scholarship - f.waiver), 0)
   const unmatchedAmount = payments.filter(p => p.status === 'unmatched' || p.status === 'unresolved').reduce((s, p) => s + p.amount, 0)
+  // Credit balance = sum of overpayments across fee instances (paidAmount
+  // greater than the net charge). This is money received and matched to a
+  // student but NOT yet allocated to a specific fee — held as credit.
+  const creditBalance = feeInstances.reduce((s, f) => {
+    const net = f.amount - f.discount - f.scholarship - f.waiver
+    return s + Math.max(0, f.paidAmount - net)
+  }, 0)
+  // Matched-but-unallocated = matched payments whose amount exceeds what
+  // has been allocated to fee instances. This is the bridge between the
+  // "matched payments" total and the "allocated to fees" total.
+  const matchedPaymentTotal = payments.filter(p => p.status === 'matched' || p.status === 'split').reduce((s, p) => s + p.amount, 0)
+  const matchedUnallocated = Math.max(0, matchedPaymentTotal - confirmedCollected)
   const unresolvedExceptions = exceptions.length
   const reconciliationPct = payments.length === 0 ? 0 : Math.round((payments.filter(p => p.status === 'matched').length / payments.length) * 100)
   const awaitingReview = payments.filter(p => p.status === 'unmatched').length
@@ -66,6 +78,7 @@ export async function GET() {
       totalDue, confirmedCollected, partialCount, overdueAmount,
       unmatchedAmount, unresolvedExceptions, reconciliationPct, awaitingReview,
       studentCount: students, screenshotCount: screenshots,
+      creditBalance, matchedUnallocated, matchedPaymentTotal,
     },
     charts: {
       collectionOverTime: months,

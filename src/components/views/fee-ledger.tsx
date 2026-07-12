@@ -16,6 +16,7 @@ import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuLabel,
 } from '@/components/ui/dropdown-menu'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
 import { toast } from 'sonner'
 import {
   Wallet, CheckCircle2, Clock, CircleSlash, BookPlus, MoreVertical, Ban, RotateCcw,
@@ -227,6 +228,75 @@ function InstancesTab({ instances, statusFilter, setStatusFilter, search, setSea
 
   const hasDateFilter = !!(dateFrom || dateTo)
 
+  // Compute per-instance opening balance (chained per student, chronologically).
+  // opening[N] = closing[N-1] where closing is the per-instance self-closing balance.
+  // First instance per student (chronologically) has opening = 0.
+  const ledger = useMemo(() => {
+    // Group by studentId, then sort each group chronologically (dueDate ASC)
+    const byStudent = new Map<string, FeeInstance[]>()
+    for (const fi of instances) {
+      const sid = fi.student?.id || '_unknown'
+      if (!byStudent.has(sid)) byStudent.set(sid, [])
+      byStudent.get(sid)!.push(fi)
+    }
+    // Sort each student's instances by dueDate ascending (oldest first)
+    for (const arr of byStudent.values()) {
+      arr.sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())
+    }
+
+    const openingMap = new Map<string, number>()
+    for (const arr of byStudent.values()) {
+      let prevClosing = 0
+      for (const fi of arr) {
+        openingMap.set(fi.id, prevClosing)
+        // Per-instance self-closing balance (does not include opening — see task spec)
+        const closing = fi.amount - fi.discount - fi.scholarship - fi.waiver - fi.paidAmount + fi.refundAmount
+        prevClosing = closing
+      }
+    }
+
+    // Compute ledger row values for each filtered instance
+    const rows = dateFiltered.map(fi => {
+      const charge = fi.amount
+      const discount = fi.discount
+      const waiver = fi.waiver + fi.scholarship
+      const allocation = fi.paidAmount
+      const netChargeAfterAdj = Math.max(0, fi.amount - fi.discount - fi.scholarship - fi.waiver)
+      const credit = Math.max(0, fi.paidAmount - netChargeAfterAdj)
+      const refund = fi.refundAmount
+      const opening = openingMap.get(fi.id) ?? 0
+      const closing = fi.amount - fi.discount - fi.scholarship - fi.waiver - fi.paidAmount + fi.refundAmount
+      return { fi, opening, charge, discount, waiver, allocation, credit, refund, closing }
+    })
+
+    // Totals
+    const totals = rows.reduce((acc, r) => {
+      acc.opening += r.opening
+      acc.charge += r.charge
+      acc.discount += r.discount
+      acc.waiver += r.waiver
+      acc.allocation += r.allocation
+      acc.credit += r.credit
+      acc.refund += r.refund
+      acc.closing += r.closing
+      return acc
+    }, { opening: 0, charge: 0, discount: 0, waiver: 0, allocation: 0, credit: 0, refund: 0, closing: 0 })
+
+    return { rows, totals }
+  }, [instances, dateFiltered])
+
+  // Money cell — em-dash for zero, colored otherwise
+  const Money = (value: number, tone: 'default' | 'positive' | 'negative' | 'muted' = 'default') => {
+    if (value === 0) return <span className="text-muted-foreground">—</span>
+    const cls = {
+      default: '',
+      positive: 'text-emerald-700 font-medium',
+      negative: 'text-red-700 font-medium',
+      muted: 'text-muted-foreground',
+    }[tone]
+    return <span className={cn('tabular-nums', cls)}>{inr(value)}</span>
+  }
+
   return (
     <div className="rounded-lg border bg-card">
       {/* Filter bar */}
@@ -291,72 +361,132 @@ function InstancesTab({ instances, statusFilter, setStatusFilter, search, setSea
               <TableRow className="hover:bg-transparent">
                 <TableHead className={TH}>Student</TableHead>
                 <TableHead className={TH}>Description</TableHead>
-                <TableHead className={cn(TH, 'text-right')}>Amount</TableHead>
-                <TableHead className={cn(TH, 'text-right')}>Paid</TableHead>
-                <TableHead className={cn(TH, 'text-right')}>Disc./Waiver</TableHead>
+                <TableHead className={cn(TH, 'text-right')}>Opening</TableHead>
+                <TableHead className={cn(TH, 'text-right')}>Charge</TableHead>
+                <TableHead className={cn(TH, 'text-right')}>Discount</TableHead>
+                <TableHead className={cn(TH, 'text-right')}>Waiver</TableHead>
+                <TableHead className={cn(TH, 'text-right')}>Allocation</TableHead>
+                <TableHead className={cn(TH, 'text-right')}>Credit</TableHead>
+                <TableHead className={cn(TH, 'text-right')}>Refund</TableHead>
+                <TableHead className={cn(TH, 'text-right')}>Closing</TableHead>
                 <TableHead className={TH}>Status</TableHead>
-                <TableHead className={TH}>Due Date</TableHead>
+                <TableHead className={TH}>Due</TableHead>
                 <TableHead className="w-10"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {dateFiltered.map(fi => {
-                const discWaiver = fi.discount + fi.scholarship + fi.waiver
-                return (
-                  <TableRow key={fi.id} className="hover:bg-muted/30 transition-colors">
-                    <TableCell className="text-[13px]">
-                      <div className="min-w-0">
-                        <p className="font-medium truncate">{fi.student?.name || '—'}</p>
-                        <p className="text-xs text-muted-foreground font-mono">{fi.student?.studentCode || ''}</p>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-[13px]">
-                      <p className="truncate max-w-[180px]">{fi.description}</p>
-                      {fi.feePlan && <p className="text-xs text-muted-foreground truncate max-w-[180px]">{fi.feePlan.name}</p>}
-                    </TableCell>
-                    <TableCell className="text-[13px] text-right tabular-nums">{inr(fi.amount)}</TableCell>
-                    <TableCell className="text-[13px] text-right tabular-nums">
-                      {fi.paidAmount > 0
-                        ? <span className="text-emerald-700 font-medium">{inr(fi.paidAmount)}</span>
+              {ledger.rows.map(({ fi, opening, charge, discount, waiver, allocation, credit, refund, closing }) => (
+                <TableRow key={fi.id} className="hover:bg-muted/30 transition-colors">
+                  <TableCell className="text-[13px]">
+                    <div className="min-w-0">
+                      <p className="font-medium truncate">{fi.student?.name || '—'}</p>
+                      <p className="text-xs text-muted-foreground font-mono">{fi.student?.studentCode || ''}</p>
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-[13px]">
+                    <p className="truncate max-w-[160px]">{fi.description}</p>
+                    <p className="text-[10px] text-muted-foreground font-mono truncate max-w-[160px]">{fi.id}</p>
+                    {fi.feePlan && <p className="text-xs text-muted-foreground truncate max-w-[160px]">{fi.feePlan.name}</p>}
+                  </TableCell>
+                  <TableCell className="text-[13px] text-right tabular-nums">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="cursor-help">
+                          {opening === 0 ? <span className="text-muted-foreground">—</span> : <span className="tabular-nums text-muted-foreground">{inr(opening)}</span>}
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent side="top" className="text-xs">
+                        {opening === 0
+                          ? 'Opening balance for new fee instance'
+                          : `Carried forward from prior instance: ${inr(opening)}`}
+                      </TooltipContent>
+                    </Tooltip>
+                  </TableCell>
+                  <TableCell className="text-[13px] text-right tabular-nums font-medium">{inr(charge)}</TableCell>
+                  <TableCell className="text-[13px] text-right">
+                    {Money(discount, 'muted')}
+                  </TableCell>
+                  <TableCell className="text-[13px] text-right">
+                    {waiver > 0 ? <span className="text-amber-700 tabular-nums">{inr(waiver)}</span> : <span className="text-muted-foreground">—</span>}
+                  </TableCell>
+                  <TableCell className="text-[13px] text-right">
+                    {Money(allocation, 'positive')}
+                  </TableCell>
+                  <TableCell className="text-[13px] text-right">
+                    {Money(credit, 'positive')}
+                  </TableCell>
+                  <TableCell className="text-[13px] text-right">
+                    {Money(refund, 'negative')}
+                  </TableCell>
+                  <TableCell className="text-[13px] text-right tabular-nums">
+                    {closing > 0
+                      ? <span className="text-red-700 font-medium">{inr(closing)}</span>
+                      : closing < 0
+                        ? <span className="text-emerald-700 font-medium">{inr(Math.abs(closing))}</span>
                         : <span className="text-muted-foreground">—</span>}
-                    </TableCell>
-                    <TableCell className="text-[13px] text-right tabular-nums">
-                      {discWaiver > 0
-                        ? <span className="text-amber-700">{inr(discWaiver)}</span>
-                        : <span className="text-muted-foreground">—</span>}
-                    </TableCell>
-                    <TableCell><StatusBadge status={fi.status} size="sm" /></TableCell>
-                    <TableCell className="text-[13px] text-muted-foreground">
-                      <div className="flex items-center gap-1.5">
-                        <CalendarClock className="h-3 w-3" />
-                        <span>{fmtDate(fi.dueDate)}</span>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0" aria-label="Fee actions">
-                            <MoreVertical className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-44">
-                          <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground">Fee actions</DropdownMenuLabel>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem onClick={() => onAction(fi, 'waiver')} className="gap-2 text-xs text-amber-700 focus:text-amber-700">
-                            <Ban className="h-3.5 w-3.5" /> Apply waiver
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => onAction(fi, 'refund')} className="gap-2 text-xs text-pink-700 focus:text-pink-700">
-                            <RotateCcw className="h-3.5 w-3.5" /> Record refund
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => onAction(fi, 'late_fee')} className="gap-2 text-xs text-red-700 focus:text-red-700">
-                            <TrendingUp className="h-3.5 w-3.5" /> Add late fee
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
+                  </TableCell>
+                  <TableCell><StatusBadge status={fi.status} size="sm" /></TableCell>
+                  <TableCell className="text-[13px] text-muted-foreground whitespace-nowrap">
+                    <div className="flex items-center gap-1.5">
+                      <CalendarClock className="h-3 w-3" />
+                      <span>{fmtDate(fi.dueDate)}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="sm" className="h-7 w-7 p-0" aria-label="Fee actions">
+                          <MoreVertical className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-44">
+                        <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground">Fee actions</DropdownMenuLabel>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem onClick={() => onAction(fi, 'waiver')} className="gap-2 text-xs text-amber-700 focus:text-amber-700">
+                          <Ban className="h-3.5 w-3.5" /> Apply waiver
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => onAction(fi, 'refund')} className="gap-2 text-xs text-pink-700 focus:text-pink-700">
+                          <RotateCcw className="h-3.5 w-3.5" /> Record refund
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => onAction(fi, 'late_fee')} className="gap-2 text-xs text-red-700 focus:text-red-700">
+                          <TrendingUp className="h-3.5 w-3.5" /> Add late fee
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))}
+              {/* Summary footer row */}
+              <TableRow className="border-t-2 bg-muted/40 hover:bg-muted/40 font-medium">
+                <TableCell colSpan={2} className="text-[11px] uppercase tracking-wider text-muted-foreground">
+                  Totals ({ledger.rows.length} instance{ledger.rows.length === 1 ? '' : 's'})
+                </TableCell>
+                <TableCell className="text-[13px] text-right tabular-nums text-muted-foreground">
+                  {ledger.totals.opening === 0 ? '—' : inr(ledger.totals.opening)}
+                </TableCell>
+                <TableCell className="text-[13px] text-right tabular-nums">{inr(ledger.totals.charge)}</TableCell>
+                <TableCell className="text-[13px] text-right tabular-nums">
+                  {ledger.totals.discount === 0 ? <span className="text-muted-foreground">—</span> : <span className="text-amber-700">{inr(ledger.totals.discount)}</span>}
+                </TableCell>
+                <TableCell className="text-[13px] text-right tabular-nums">
+                  {ledger.totals.waiver === 0 ? <span className="text-muted-foreground">—</span> : <span className="text-amber-700">{inr(ledger.totals.waiver)}</span>}
+                </TableCell>
+                <TableCell className="text-[13px] text-right tabular-nums text-emerald-700">{inr(ledger.totals.allocation)}</TableCell>
+                <TableCell className="text-[13px] text-right tabular-nums">
+                  {ledger.totals.credit === 0 ? <span className="text-muted-foreground">—</span> : <span className="text-emerald-700">{inr(ledger.totals.credit)}</span>}
+                </TableCell>
+                <TableCell className="text-[13px] text-right tabular-nums">
+                  {ledger.totals.refund === 0 ? <span className="text-muted-foreground">—</span> : <span className="text-red-700">{inr(ledger.totals.refund)}</span>}
+                </TableCell>
+                <TableCell className="text-[13px] text-right tabular-nums font-semibold">
+                  {ledger.totals.closing > 0
+                    ? <span className="text-red-700">{inr(ledger.totals.closing)}</span>
+                    : ledger.totals.closing < 0
+                      ? <span className="text-emerald-700">{inr(Math.abs(ledger.totals.closing))}</span>
+                      : <span className="text-muted-foreground">—</span>}
+                </TableCell>
+                <TableCell colSpan={3}></TableCell>
+              </TableRow>
             </TableBody>
           </Table>
         </div>

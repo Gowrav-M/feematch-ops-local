@@ -1,0 +1,895 @@
+     1→'use client'
+     2→import { useEffect, useState, useMemo, useCallback } from 'react'
+     3→import { api, fmtDateTime } from '@/lib/api'
+     4→import { StatusBadge } from '@/components/shared/status-badge'
+     5→import { EmptyState, LoadingState, ErrorState } from '@/components/shared/states'
+     6→import { Button } from '@/components/ui/button'
+     7→import { Input } from '@/components/ui/input'
+     8→import { Label } from '@/components/ui/label'
+     9→import { Textarea } from '@/components/ui/textarea'
+    10→import { Badge } from '@/components/ui/badge'
+    11→import { ScrollArea } from '@/components/ui/scroll-area'
+    12→import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+    13→import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose, DialogDescription } from '@/components/ui/dialog'
+    14→import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
+    15→import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip'
+    16→import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+    17→import { toast } from 'sonner'
+    18→import {
+    19→  Upload, Users, Receipt, Landmark, Smartphone, Image as ImageIcon, HandCoins,
+    20→  ChevronRight, ChevronDown, FileSpreadsheet, AlertTriangle, CheckCircle2, XCircle,
+    21→  RefreshCw, ArrowRight, Wand2, Loader2,
+    22→} from 'lucide-react'
+    23→import { cn } from '@/lib/utils'
+    24→
+    25→type ImportType = 'students' | 'fee_ledger' | 'bank_statement' | 'upi_export' | 'manual_payment'
+    26→type ImportTypeOrScreenshot = ImportType | 'screenshots'
+    27→
+    28→interface ImportRecord {
+    29→  id: string
+    30→  type: string
+    31→  fileName: string | null
+    32→  status: string
+    33→  totalRows: number
+    34→  errorRows: number
+    35→  committedRows: number
+    36→  rollbackable: boolean
+    37→  createdAt: string
+    38→  committedAt: string | null
+    39→}
+    40→
+    41→interface ImportRow {
+    42→  id: string
+    43→  rowIndex: number
+    44→  rawData: string
+    45→  mappedData: string | null
+    46→  status: string
+    47→  errors: string | null
+    48→}
+    49→
+    50→interface ImportDetail extends ImportRecord {
+    51→  rows: ImportRow[]
+    52→}
+    53→
+    54→const IMPORT_CARDS: {
+    55→  type: ImportTypeOrScreenshot
+    56→  title: string
+    57→  description: string
+    58→  icon: React.ComponentType<{ className?: string }>
+    59→}[] = [
+    60→  { type: 'students', title: 'Student CSV / XLSX', description: 'Bulk-import students with code, name, phone, batch.', icon: Users },
+    61→  { type: 'fee_ledger', title: 'Fee Ledger CSV', description: 'Load fee instances per student with due dates.', icon: Receipt },
+    62→  { type: 'bank_statement', title: 'Bank Statement CSV', description: 'Import NEFT/RTGS/IMPS credits for matching.', icon: Landmark },
+    63→  { type: 'upi_export', title: 'UPI Export', description: 'Import UPI settlement file from PSP.', icon: Smartphone },
+    64→  { type: 'screenshots', title: 'Screenshot Batch', description: 'Upload payment screenshots for extraction.', icon: ImageIcon },
+    65→  { type: 'manual_payment', title: 'Manual Payment Entry', description: 'Record a single payment by hand (audited).', icon: HandCoins },
+    66→]
+    67→
+    68→const SYSTEM_FIELDS: Record<ImportType, string[]> = {
+    69→  students: ['studentCode', 'name', 'phone', 'batchId', 'branchId'],
+    70→  fee_ledger: ['studentId', 'description', 'amount', 'dueDate'],
+    71→  bank_statement: ['amount', 'date', 'payerName', 'payerPhone', 'utr', 'reference'],
+    72→  upi_export: ['amount', 'date', 'payerName', 'payerPhone', 'utr', 'reference'],
+    73→  manual_payment: ['amount', 'date', 'payerName', 'payerPhone', 'utr', 'reference'],
+    74→}
+    75→
+    76→const REQUIRED_FIELDS: Record<ImportType, string[]> = {
+    77→  students: ['studentCode', 'name'],
+    78→  fee_ledger: ['studentId', 'amount', 'dueDate'],
+    79→  bank_statement: ['amount', 'date'],
+    80→  upi_export: ['amount', 'date'],
+    81→  manual_payment: ['amount', 'date'],
+    82→}
+    83→
+    84→const TH = 'text-[10px] uppercase tracking-wider text-muted-foreground font-medium'
+    85→
+    86→export function ImportsView() {
+    87→  const [history, setHistory] = useState<ImportRecord[]>([])
+    88→  const [loading, setLoading] = useState(true)
+    89→  const [error, setError] = useState<string | null>(null)
+    90→  const [wizardType, setWizardType] = useState<ImportType | null>(null)
+    91→
+    92→  const load = useCallback(() => {
+    93→    setLoading(true); setError(null)
+    94→    api<ImportRecord[]>('/api/imports')
+    95→      .then(setHistory).catch(e => setError(e.message)).finally(() => setLoading(false))
+    96→  }, [])
+    97→
+    98→  useEffect(() => { load() }, [load])
+    99→
+   100→  return (
+   101→    <div className="space-y-6">
+   102→      {/* Page header */}
+   103→      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+   104→        <div>
+   105→          <h1 className="text-lg font-semibold tracking-tight">Import Centre</h1>
+   106→          <p className="text-xs text-muted-foreground mt-0.5">Bulk-import students, fees, bank &amp; UPI payments. Every import is audited and rollbackable.</p>
+   107→        </div>
+   108→        <Button variant="outline" size="sm" onClick={load} className="h-8 text-xs gap-1.5">
+   109→          <RefreshCw className="h-3.5 w-3.5" /> Refresh
+   110→        </Button>
+   111→      </div>
+   112→
+   113→      {/* Import type cards — flat bordered panels */}
+   114→      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+   115→        {IMPORT_CARDS.map(card => (
+   116→          <ImportCard key={card.type} card={card} onStart={() => setWizardType(card.type as ImportType)} />
+   117→        ))}
+   118→      </div>
+   119→
+   120→      {/* Import history */}
+   121→      <ImportHistory history={history} loading={loading} error={error} onRetry={load} onChanged={load} />
+   122→
+   123→      {/* Wizard */}
+   124→      <ImportWizard type={wizardType} onClose={() => setWizardType(null)} onDone={load} />
+   125→    </div>
+   126→  )
+   127→}
+   128→
+   129→// ───────────────────────── Import Card ─────────────────────────
+   130→
+   131→function ImportCard({ card, onStart }: {
+   132→  card: { type: ImportTypeOrScreenshot; title: string; description: string; icon: React.ComponentType<{ className?: string }> }
+   133→  onStart: () => void
+   134→}) {
+   135→  const isScreenshot = card.type === 'screenshots'
+   136→  return (
+   137→    <div className="rounded-lg border bg-card px-4 py-3.5 flex flex-col gap-3 hover:bg-muted/30 transition-colors">
+   138→      <div className="flex items-start gap-3">
+   139→        <div className="rounded-md bg-muted p-2 text-emerald-600 shrink-0">
+   140→          <card.icon className="h-4 w-4" />
+   141→        </div>
+   142→        <div className="min-w-0 flex-1">
+   143→          <h3 className="text-sm font-medium">{card.title}</h3>
+   144→          <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{card.description}</p>
+   145→        </div>
+   146→      </div>
+   147→      <div className="mt-auto">
+   148→        {isScreenshot ? (
+   149→          <Tooltip>
+   150→            <TooltipTrigger asChild>
+   151→              <div>
+   152→                <Button disabled variant="outline" size="sm" className="w-full h-8 text-xs gap-1.5 pointer-events-none">
+   153→                  <Upload className="h-3.5 w-3.5" /> Start import
+   154→                </Button>
+   155→              </div>
+   156→            </TooltipTrigger>
+   157→            <TooltipContent>Use Reconciliation → screenshot upload</TooltipContent>
+   158→          </Tooltip>
+   159→        ) : (
+   160→          <Button variant="outline" size="sm" className="w-full h-8 text-xs gap-1.5" onClick={onStart}>
+   161→            <Upload className="h-3.5 w-3.5" /> Start import
+   162→          </Button>
+   163→        )}
+   164→      </div>
+   165→    </div>
+   166→  )
+   167→}
+   168→
+   169→// ───────────────────────── Import History ─────────────────────────
+   170→
+   171→function ImportHistory({ history, loading, error, onRetry, onChanged }: {
+   172→  history: ImportRecord[]
+   173→  loading: boolean
+   174→  error: string | null
+   175→  onRetry: () => void
+   176→  onChanged: () => void
+   177→}) {
+   178→  return (
+   179→    <div className="rounded-lg border bg-card">
+   180→      <div className="px-4 py-3 border-b">
+   181→        <h2 className="text-sm font-medium flex items-center gap-2">
+   182→          <FileSpreadsheet className="h-4 w-4" /> Import History
+   183→        </h2>
+   184→        <p className="text-[11px] text-muted-foreground mt-0.5">Past 50 imports. Committed bank/UPI/manual imports can be rolled back (deletes only unmatched entries).</p>
+   185→      </div>
+   186→      {loading && history.length === 0 ? (
+   187→        <LoadingState rows={4} />
+   188→      ) : error ? (
+   189→        <ErrorState message={error} onRetry={onRetry} />
+   190→      ) : history.length === 0 ? (
+   191→        <EmptyState icon={Upload} title="No imports yet" description="Run your first import from the cards above." />
+   192→      ) : (
+   193→        <div className="max-h-[640px] overflow-auto custom-scroll">
+   194→          <Table>
+   195→            <TableHeader className="sticky top-0 bg-card z-10 border-b">
+   196→              <TableRow className="hover:bg-transparent">
+   197→                <TableHead className={cn(TH, 'w-10')}></TableHead>
+   198→                <TableHead className={TH}>Type</TableHead>
+   199→                <TableHead className={TH}>File</TableHead>
+   200→                <TableHead className={TH}>Status</TableHead>
+   201→                <TableHead className={cn(TH, 'text-right')}>Rows</TableHead>
+   202→                <TableHead className={cn(TH, 'text-right')}>Committed</TableHead>
+   203→                <TableHead className={cn(TH, 'text-right')}>Errors</TableHead>
+   204→                <TableHead className={TH}>Created</TableHead>
+   205→                <TableHead className={cn(TH, 'text-right')}>Actions</TableHead>
+   206→              </TableRow>
+   207→            </TableHeader>
+   208→            <TableBody>
+   209→              {history.map(imp => <HistoryRow key={imp.id} imp={imp} onChanged={onChanged} />)}
+   210→            </TableBody>
+   211→          </Table>
+   212→        </div>
+   213→      )}
+   214→    </div>
+   215→  )
+   216→}
+   217→
+   218→function HistoryRow({ imp, onChanged }: { imp: ImportRecord; onChanged: () => void }) {
+   219→  const [expanded, setExpanded] = useState(false)
+   220→  const [detail, setDetail] = useState<ImportDetail | null>(null)
+   221→  const [loadingDetail, setLoadingDetail] = useState(false)
+   222→  const [rollbackOpen, setRollbackOpen] = useState(false)
+   223→  const [rollingBack, setRollingBack] = useState(false)
+   224→
+   225→  const toggleExpand = async () => {
+   226→    if (!expanded && !detail) {
+   227→      setLoadingDetail(true)
+   228→      try {
+   229→        const d = await api<ImportDetail>(`/api/imports/${imp.id}`)
+   230→        setDetail(d)
+   231→      } catch (e) { toast.error((e as Error).message) }
+   232→      finally { setLoadingDetail(false) }
+   233→    }
+   234→    setExpanded(!expanded)
+   235→  }
+   236→
+   237→  const rollback = async () => {
+   238→    setRollingBack(true)
+   239→    try {
+   240→      await api(`/api/imports/${imp.id}`, { method: 'DELETE' })
+   241→      toast.success('Import rolled back')
+   242→      setRollbackOpen(false)
+   243→      onChanged()
+   244→    } catch (e) { toast.error((e as Error).message) }
+   245→    finally { setRollingBack(false) }
+   246→  }
+   247→
+   248→  const canRollback = imp.rollbackable && imp.status === 'committed'
+   249→
+   250→  return (
+   251→    <>
+   252→      <TableRow className="hover:bg-muted/30 transition-colors">
+   253→        <TableCell>
+   254→          <Button variant="ghost" size="sm" className="h-6 w-6 p-0" onClick={toggleExpand} aria-label="Toggle rows">
+   255→            {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+   256→          </Button>
+   257→        </TableCell>
+   258→        <TableCell className="text-[13px] font-medium capitalize">{imp.type.replace(/_/g, ' ')}</TableCell>
+   259→        <TableCell className="text-[13px] text-muted-foreground truncate max-w-[180px] font-mono">{imp.fileName || '—'}</TableCell>
+   260→        <TableCell><StatusBadge status={imp.status} size="sm" /></TableCell>
+   261→        <TableCell className="text-[13px] text-right tabular-nums">{imp.totalRows}</TableCell>
+   262→        <TableCell className="text-[13px] text-right tabular-nums">
+   263→          <span className={imp.committedRows > 0 ? 'text-emerald-700 font-medium' : 'text-muted-foreground'}>{imp.committedRows}</span>
+   264→        </TableCell>
+   265→        <TableCell className="text-[13px] text-right tabular-nums">
+   266→          <span className={imp.errorRows > 0 ? 'text-red-700 font-medium' : 'text-muted-foreground'}>{imp.errorRows}</span>
+   267→        </TableCell>
+   268→        <TableCell className="text-xs text-muted-foreground whitespace-nowrap tabular-nums">{fmtDateTime(imp.createdAt)}</TableCell>
+   269→        <TableCell className="text-right">
+   270→          {canRollback ? (
+   271→            <Button variant="outline" size="sm" className="h-7 text-xs gap-1 text-red-700 hover:text-red-700" onClick={() => setRollbackOpen(true)}>
+   272→              <RefreshCw className="h-3 w-3" /> Rollback
+   273→            </Button>
+   274→          ) : <span className="text-xs text-muted-foreground">—</span>}
+   275→        </TableCell>
+   276→      </TableRow>
+   277→      {expanded && (
+   278→        <TableRow className="hover:bg-transparent">
+   279→          <TableCell colSpan={9} className="bg-muted/20 p-3 border-t-0">
+   280→            {loadingDetail ? <LoadingState rows={2} /> :
+   281→             detail ? <RowDetail detail={detail} /> :
+   282→             <p className="text-xs text-muted-foreground">No detail available.</p>}
+   283→          </TableCell>
+   284→        </TableRow>
+   285→      )}
+   286→      <AlertDialog open={rollbackOpen} onOpenChange={setRollbackOpen}>
+   287→        <AlertDialogContent className="p-0 gap-0 max-w-md">
+   288→          <AlertDialogHeader className="px-5 py-4 border-b">
+   289→            <AlertDialogTitle className="flex items-center gap-2 text-sm font-semibold">
+   290→              <RefreshCw className="h-4 w-4 text-red-600" /> Rollback this import?
+   291→            </AlertDialogTitle>
+   292→            <AlertDialogDescription className="text-xs leading-relaxed">
+   293→              This will reverse unconfirmed entries created by this import (unmatched payments with matching UTR/reference). Confirmed/matched payments are preserved. The import will be marked as rolled_back. This action is audited.
+   294→            </AlertDialogDescription>
+   295→          </AlertDialogHeader>
+   296→          <AlertDialogFooter className="px-5 py-3 border-t flex items-center justify-end gap-2 bg-muted/20">
+   297→            <AlertDialogCancel disabled={rollingBack} className="h-8 text-xs">Cancel</AlertDialogCancel>
+   298→            <AlertDialogAction
+   299→              className="bg-red-600 hover:bg-red-700 text-white h-8 text-xs gap-1.5"
+   300→              onClick={(e) => { e.preventDefault(); rollback() }}
+   301→              disabled={rollingBack}
+   302→            >
+   303→              {rollingBack ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Rolling back…</> : 'Rollback import'}
+   304→            </AlertDialogAction>
+   305→          </AlertDialogFooter>
+   306→        </AlertDialogContent>
+   307→      </AlertDialog>
+   308→    </>
+   309→  )
+   310→}
+   311→
+   312→function RowDetail({ detail }: { detail: ImportDetail }) {
+   313→  if (detail.rows.length === 0) {
+   314→    return <p className="text-xs text-muted-foreground">No rows recorded.</p>
+   315→  }
+   316→  return (
+   317→    <div className="space-y-2">
+   318→      <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+   319→        <span>Total rows: <b className="text-foreground tabular-nums">{detail.totalRows}</b></span>
+   320→        <span>·</span>
+   321→        <span>Committed: <b className="text-emerald-700 tabular-nums">{detail.committedRows}</b></span>
+   322→        <span>·</span>
+   323→        <span>Errors: <b className="text-red-700 tabular-nums">{detail.errorRows}</b></span>
+   324→      </div>
+   325→      <ScrollArea className="max-h-72">
+   326→        <div className="space-y-1.5 pr-2">
+   327→          {detail.rows.map(r => {
+   328→            let raw: Record<string, unknown> = {}
+   329→            let mapped: Record<string, unknown> = {}
+   330→            let errs: string[] = []
+   331→            try { raw = JSON.parse(r.rawData) } catch { /* noop */ }
+   332→            try { mapped = JSON.parse(r.mappedData || '{}') } catch { /* noop */ }
+   333→            try { errs = JSON.parse(r.errors || '[]') } catch { /* noop */ }
+   334→            const isError = r.status === 'error' || errs.length > 0
+   335→            const displayObj = Object.keys(mapped).length > 0 ? mapped : raw
+   336→            return (
+   337→              <div key={r.id} className={cn('rounded-md border p-2 text-xs', isError ? 'border-red-200 bg-red-50/50' : 'border-border bg-card')}>
+   338→                <div className="flex items-center justify-between gap-2">
+   339→                  <span className="font-mono text-muted-foreground tabular-nums">#{r.rowIndex + 1}</span>
+   340→                  <div className="flex items-center gap-1.5">
+   341→                    {r.status === 'committed' && <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] px-1.5 py-0 h-5">committed</Badge>}
+   342→                    {r.status === 'valid' && <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 text-[10px] px-1.5 py-0 h-5">valid</Badge>}
+   343→                    {isError && <Badge variant="outline" className="bg-red-50 text-red-700 border-red-200 text-[10px] px-1.5 py-0 h-5">error</Badge>}
+   344→                    {r.status === 'pending' && <Badge variant="outline" className="bg-slate-100 text-slate-600 border-slate-200 text-[10px] px-1.5 py-0 h-5">pending</Badge>}
+   345→                  </div>
+   346→                </div>
+   347→                <div className="mt-1 grid grid-cols-2 md:grid-cols-3 gap-x-3 gap-y-0.5">
+   348→                  {Object.entries(displayObj).map(([k, v]) => (
+   349→                    <div key={k} className="truncate">
+   350→                      <span className="text-muted-foreground">{k}:</span>{' '}
+   351→                      <span className="font-medium">{String(v)}</span>
+   352→                    </div>
+   353→                  ))}
+   354→                </div>
+   355→                {errs.length > 0 && (
+   356→                  <div className="mt-1.5 flex items-start gap-1 text-red-700">
+   357→                    <AlertTriangle className="h-3 w-3 mt-0.5 shrink-0" />
+   358→                    <span>{errs.join('; ')}</span>
+   359→                  </div>
+   360→                )}
+   361→              </div>
+   362→            )
+   363→          })}
+   364→        </div>
+   365→      </ScrollArea>
+   366→    </div>
+   367→  )
+   368→}
+   369→
+   370→// ───────────────────────── Import Wizard ─────────────────────────
+   371→
+   372→function ImportWizard({ type, onClose, onDone }: {
+   373→  type: ImportType | null
+   374→  onClose: () => void
+   375→  onDone: () => void
+   376→}) {
+   377→  const [step, setStep] = useState<1 | 2 | 3 | 4>(1)
+   378→  const [csvText, setCsvText] = useState('')
+   379→  const [manual, setManual] = useState({ amount: '', date: '', payerName: '', payerPhone: '', utr: '', reference: '' })
+   380→  const [mapping, setMapping] = useState<Record<string, string>>({})
+   381→  const [importId, setImportId] = useState<string | null>(null)
+   382→  const [importRecord, setImportRecord] = useState<ImportDetail | null>(null)
+   383→  const [validating, setValidating] = useState(false)
+   384→  const [committing, setCommitting] = useState(false)
+   385→  const [commitResult, setCommitResult] = useState<number | null>(null)
+   386→  const [fileName, setFileName] = useState('')
+   387→
+   388→  // Reset state when wizard opens with a (new) type
+   389→  useEffect(() => {
+   390→    if (type) {
+   391→      setStep(1)
+   392→      setCsvText('')
+   393→      setManual({ amount: '', date: '', payerName: '', payerPhone: '', utr: '', reference: '' })
+   394→      setMapping({})
+   395→      setImportId(null)
+   396→      setImportRecord(null)
+   397→      setCommitResult(null)
+   398→      setFileName(`${type}_${new Date().toISOString().slice(0, 10)}.csv`)
+   399→    }
+   400→  }, [type])
+   401→
+   402→  const parsed = useMemo<{ headers: string[]; rows: Record<string, string>[] }>(() => {
+   403→    if (!csvText.trim()) return { headers: [], rows: [] }
+   404→    return parseCsv(csvText)
+   405→  }, [csvText])
+   406→
+   407→  // Auto-init mapping when CSV is parsed (heuristic: exact header match → system field)
+   408→  useEffect(() => {
+   409→    if (!type || parsed.headers.length === 0) return
+   410→    const sys = SYSTEM_FIELDS[type]
+   411→    const auto: Record<string, string> = {}
+   412→    for (const h of parsed.headers) {
+   413→      const lower = h.toLowerCase()
+   414→      const match = sys.find(f => f.toLowerCase() === lower)
+   415→      if (match) auto[h] = match
+   416→    }
+   417→    setMapping(auto)
+   418→  }, [parsed, type])
+   419→
+   420→  if (!type) return null
+   421→
+   422→  const isManual = type === 'manual_payment'
+   423→
+   424→  const loadSample = () => {
+   425→    if (isManual) {
+   426→      setManual({
+   427→        amount: '15000',
+   428→        date: new Date().toISOString().slice(0, 10),
+   429→        payerName: 'Demo Student 1',
+   430→        payerPhone: '9876543210',
+   431→        utr: 'DEMO-UTR-' + Math.floor(Math.random() * 1000000),
+   432→        reference: 'MANUAL-' + Math.floor(Math.random() * 1000),
+   433→      })
+   434→    } else {
+   435→      setCsvText(sampleCsv(type))
+   436→    }
+   437→  }
+   438→
+   439→  const buildRows = (): Record<string, unknown>[] => {
+   440→    if (isManual) return [{ ...manual }]
+   441→    return parsed.rows as Record<string, unknown>[]
+   442→  }
+   443→
+   444→  const doValidate = async () => {
+   445→    const rows = buildRows()
+   446→    if (rows.length === 0) { toast.error('No rows to import'); return }
+   447→    setValidating(true)
+   448→    try {
+   449→      const payload: Record<string, unknown> = { type, fileName, phase: 'preview', rows }
+   450→      if (!isManual) payload.mapping = mapping
+   451→      const res = await api<ImportDetail>('/api/imports', { method: 'POST', body: JSON.stringify(payload) })
+   452→      setImportRecord(res)
+   453→      setImportId(res.id)
+   454→      setStep(3)
+   455→    } catch (e) { toast.error((e as Error).message) }
+   456→    finally { setValidating(false) }
+   457→  }
+   458→
+   459→  const doCommit = async () => {
+   460→    if (!importId) return
+   461→    setCommitting(true)
+   462→    try {
+   463→      const res = await api<{ committed: number }>('/api/imports', {
+   464→        method: 'POST', body: JSON.stringify({ phase: 'commit', importId }),
+   465→      })
+   466→      setCommitResult(res.committed)
+   467→      setStep(4)
+   468→      toast.success(`Import committed — ${res.committed} row${res.committed === 1 ? '' : 's'} written`)
+   469→      onDone()
+   470→    } catch (e) { toast.error((e as Error).message) }
+   471→    finally { setCommitting(false) }
+   472→  }
+   473→
+   474→  const close = () => onClose()
+   475→
+   476→  const mappingValid = (() => {
+   477→    const req = REQUIRED_FIELDS[type]
+   478→    return req.every(f => Object.values(mapping).includes(f))
+   479→  })()
+   480→
+   481→  const manualValid = !!manual.amount && Number(manual.amount) > 0 && !!manual.date
+   482→
+   483→  const validCount = importRecord ? importRecord.totalRows - importRecord.errorRows : 0
+   484→
+   485→  const STEP_LABELS = ['Paste data', 'Map columns', 'Validate', 'Commit']
+   486→
+   487→  return (
+   488→    <Dialog open={!!type} onOpenChange={(o) => !o && close()}>
+   489→      <DialogContent className="max-w-3xl max-h-[90vh] p-0 gap-0 flex flex-col">
+   490→        {/* Header — flat with bottom border */}
+   491→        <div className="px-5 py-4 border-b">
+   492→          <DialogTitle className="flex items-center gap-2 text-sm font-semibold">
+   493→            <Wand2 className="h-4 w-4" /> Import wizard — <span className="capitalize">{type.replace(/_/g, ' ')}</span>
+   494→          </DialogTitle>
+   495→          <DialogDescription className="text-xs mt-1">
+   496→            Step {step} of 4 — {STEP_LABELS[step - 1]}
+   497→          </DialogDescription>
+   498→
+   499→          {/* Stepper — clean segmented indicator */}
+   500→          <div className="flex items-center gap-1 mt-3">
+   501→            {[1, 2, 3, 4].map((n) => (
+   502→              <div key={n} className="flex-1 flex items-center gap-1">
+   503→                <div
+   504→                  className={cn(
+   505→                    'h-1 flex-1 rounded-full transition-colors',
+   506→                    n < step ? 'bg-emerald-500' : n === step ? 'bg-foreground' : 'bg-muted'
+   507→                  )}
+   508→                />
+   509→              </div>
+   510→            ))}
+   511→          </div>
+   512→          <div className="flex items-center justify-between mt-1.5">
+   513→            {STEP_LABELS.map((label, i) => (
+   514→              <span
+   515→                key={label}
+   516→                className={cn(
+   517→                  'text-[10px] uppercase tracking-wide',
+   518→                  i + 1 <= step ? 'text-foreground font-medium' : 'text-muted-foreground'
+   519→                )}
+   520→              >
+   521→                {label}
+   522→              </span>
+   523→            ))}
+   524→          </div>
+   525→        </div>
+   526→
+   527→        {/* Body — scrollable */}
+   528→        <div className="flex-1 min-h-0 overflow-auto px-5 py-4">
+   529→          {step === 1 && (
+   530→            <Step1Paste
+   531→              type={type}
+   532→              csvText={csvText}
+   533→              setCsvText={setCsvText}
+   534→              manual={manual}
+   535→              setManual={setManual}
+   536→              parsed={parsed}
+   537→              onLoadSample={loadSample}
+   538→            />
+   539→          )}
+   540→          {step === 2 && !isManual && (
+   541→            <Step2Map
+   542→              headers={parsed.headers}
+   543→              mapping={mapping}
+   544→              setMapping={setMapping}
+   545→              systemFields={SYSTEM_FIELDS[type]}
+   546→              requiredFields={REQUIRED_FIELDS[type]}
+   547→            />
+   548→          )}
+   549→          {step === 2 && isManual && (
+   550→            <div className="text-xs text-muted-foreground text-center py-12">
+   551→              Column mapping is not required for manual entries — proceeding straight to validation.
+   552→            </div>
+   553→          )}
+   554→          {step === 3 && importRecord && <Step3Validate importRecord={importRecord} />}
+   555→          {step === 4 && commitResult !== null && <Step4Commit committed={commitResult} type={type} />}
+   556→        </div>
+   557→
+   558→        {/* Footer — flat with top border */}
+   559→        <DialogFooter className="border-t px-5 py-3 bg-muted/20">
+   560→          <DialogClose asChild><Button variant="outline" size="sm" className="h-8 text-xs">Close</Button></DialogClose>
+   561→          {step === 1 && (
+   562→            <Button
+   563→              size="sm"
+   564→              onClick={() => isManual
+   565→                ? (manualValid ? doValidate() : toast.error('Enter amount and date'))
+   566→                : (parsed.rows.length > 0 ? setStep(2) : toast.error('Paste CSV with at least one data row'))}
+   567→              className="h-8 text-xs gap-1.5"
+   568→              disabled={validating}
+   569→            >
+   570→              {isManual && validating
+   571→                ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Validating…</>
+   572→                : <>Next <ArrowRight className="h-3.5 w-3.5" /></>}
+   573→            </Button>
+   574→          )}
+   575→          {step === 2 && !isManual && (
+   576→            <>
+   577→              <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => setStep(1)}>Back</Button>
+   578→              <Button size="sm" onClick={() => mappingValid ? doValidate() : toast.error(`Map required fields: ${REQUIRED_FIELDS[type].join(', ')}`)} disabled={validating} className="h-8 text-xs gap-1.5">
+   579→                {validating ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Validating…</> : <>Validate <ArrowRight className="h-3.5 w-3.5" /></>}
+   580→              </Button>
+   581→            </>
+   582→          )}
+   583→          {step === 2 && isManual && (
+   584→            <Button size="sm" onClick={() => doValidate()} disabled={validating} className="h-8 text-xs gap-1.5">
+   585→              {validating ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Validating…</> : <>Validate <ArrowRight className="h-3.5 w-3.5" /></>}
+   586→            </Button>
+   587→          )}
+   588→          {step === 3 && (
+   589→            <>
+   590→              <Button variant="outline" size="sm" className="h-8 text-xs" onClick={() => setStep(isManual ? 1 : 2)}>Back</Button>
+   591→              <Button size="sm" onClick={() => doCommit()} disabled={committing} className="h-8 text-xs gap-1.5">
+   592→                {committing
+   593→                  ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Committing…</>
+   594→                  : <>Commit (<span className="tabular-nums">{validCount}</span> valid row{validCount === 1 ? '' : 's'})</>}
+   595→              </Button>
+   596→            </>
+   597→          )}
+   598→          {step === 4 && <Button size="sm" className="h-8 text-xs" onClick={close}>Done</Button>}
+   599→        </DialogFooter>
+   600→      </DialogContent>
+   601→    </Dialog>
+   602→  )
+   603→}
+   604→
+   605→function Step1Paste({ type, csvText, setCsvText, manual, setManual, parsed, onLoadSample }: {
+   606→  type: ImportType
+   607→  csvText: string
+   608→  setCsvText: (s: string) => void
+   609→  manual: { amount: string; date: string; payerName: string; payerPhone: string; utr: string; reference: string }
+   610→  setManual: (m: { amount: string; date: string; payerName: string; payerPhone: string; utr: string; reference: string }) => void
+   611→  parsed: { headers: string[]; rows: Record<string, string>[] }
+   612→  onLoadSample: () => void
+   613→}) {
+   614→  const isManual = type === 'manual_payment'
+   615→  return (
+   616→    <div className="space-y-3">
+   617→      <div className="flex items-center justify-between">
+   618→        <p className="text-xs text-muted-foreground">
+   619→          {isManual
+   620→            ? 'Enter the payment details below. This will create one unmatched payment (audited).'
+   621→            : 'Paste your CSV content below. First row should be the column headers.'}
+   622→        </p>
+   623→        <Button variant="outline" size="sm" className="h-7 text-xs gap-1.5" onClick={onLoadSample}>
+   624→          <Wand2 className="h-3 w-3" /> Demo data
+   625→        </Button>
+   626→      </div>
+   627→
+   628→      {isManual ? (
+   629→        <div className="grid grid-cols-2 gap-3">
+   630→          <div className="space-y-1.5">
+   631→            <Label className="text-xs">Amount (₹) *</Label>
+   632→            <Input type="number" className="h-8 text-sm tabular-nums" value={manual.amount} onChange={(e) => setManual({ ...manual, amount: e.target.value })} placeholder="15000" />
+   633→          </div>
+   634→          <div className="space-y-1.5">
+   635→            <Label className="text-xs">Date *</Label>
+   636→            <Input type="date" className="h-8 text-xs" value={manual.date} onChange={(e) => setManual({ ...manual, date: e.target.value })} />
+   637→          </div>
+   638→          <div className="space-y-1.5">
+   639→            <Label className="text-xs">Payer name</Label>
+   640→            <Input className="h-8 text-sm" value={manual.payerName} onChange={(e) => setManual({ ...manual, payerName: e.target.value })} placeholder="Demo Student 1" />
+   641→          </div>
+   642→          <div className="space-y-1.5">
+   643→            <Label className="text-xs">Payer phone</Label>
+   644→            <Input className="h-8 text-sm tabular-nums" value={manual.payerPhone} onChange={(e) => setManual({ ...manual, payerPhone: e.target.value })} placeholder="9876543210" />
+   645→          </div>
+   646→          <div className="space-y-1.5">
+   647→            <Label className="text-xs">UTR</Label>
+   648→            <Input className="h-8 font-mono text-xs" value={manual.utr} onChange={(e) => setManual({ ...manual, utr: e.target.value })} placeholder="UTR…" />
+   649→          </div>
+   650→          <div className="space-y-1.5">
+   651→            <Label className="text-xs">Reference</Label>
+   652→            <Input className="h-8 font-mono text-xs" value={manual.reference} onChange={(e) => setManual({ ...manual, reference: e.target.value })} placeholder="REF…" />
+   653→          </div>
+   654→        </div>
+   655→      ) : (
+   656→        <>
+   657→          <Textarea
+   658→            placeholder={'studentCode,name,phone,batchId\nDEMO001,Demo Student 1,9876543210,BATCH-A'}
+   659→            className="font-mono text-xs min-h-[160px]"
+   660→            value={csvText}
+   661→            onChange={(e) => setCsvText(e.target.value)}
+   662→          />
+   663→          {parsed.headers.length > 0 && (
+   664→            <div>
+   665→              <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1.5">Preview (first 5 rows)</p>
+   666→              <div className="rounded-md border max-h-52 overflow-auto">
+   667→                <Table>
+   668→                  <TableHeader className="sticky top-0 bg-card border-b">
+   669→                    <TableRow className="hover:bg-transparent">
+   670→                      {parsed.headers.map(h => <TableHead key={h} className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">{h}</TableHead>)}
+   671→                    </TableRow>
+   672→                  </TableHeader>
+   673→                  <TableBody>
+   674→                    {parsed.rows.slice(0, 5).map((r, i) => (
+   675→                      <TableRow key={i} className="hover:bg-muted/30">
+   676→                        {parsed.headers.map(h => <TableCell key={h} className="text-xs font-mono">{r[h]}</TableCell>)}
+   677→                      </TableRow>
+   678→                    ))}
+   679→                  </TableBody>
+   680→                </Table>
+   681→              </div>
+   682→              <p className="text-[11px] text-muted-foreground mt-1 tabular-nums">{parsed.rows.length} row{parsed.rows.length === 1 ? '' : 's'} detected · showing first 5</p>
+   683→            </div>
+   684→          )}
+   685→        </>
+   686→      )}
+   687→    </div>
+   688→  )
+   689→}
+   690→
+   691→function Step2Map({ headers, mapping, setMapping, systemFields, requiredFields }: {
+   692→  headers: string[]
+   693→  mapping: Record<string, string>
+   694→  setMapping: (m: Record<string, string>) => void
+   695→  systemFields: string[]
+   696→  requiredFields: string[]
+   697→}) {
+   698→  return (
+   699→    <div className="space-y-3">
+   700→      <p className="text-xs text-muted-foreground">
+   701→        For each source column, pick the system field it maps to. Required fields: <b className="text-foreground">{requiredFields.join(', ')}</b>.
+   702→      </p>
+   703→      {headers.length === 0 ? (
+   704→        <p className="text-xs text-muted-foreground text-center py-6">No columns detected — go back and paste CSV data.</p>
+   705→      ) : (
+   706→        <div className="space-y-2">
+   707→          {headers.map(h => {
+   708→            const mapped = mapping[h] || ''
+   709→            const isRequired = requiredFields.includes(mapped)
+   710→            return (
+   711→              <div key={h} className="grid grid-cols-2 gap-2 items-center">
+   712→                <div className="rounded-md border bg-muted/30 px-2.5 py-1.5 text-xs font-mono truncate flex items-center gap-1.5">
+   713→                  {h}
+   714→                  {mapped && isRequired && <CheckCircle2 className="h-3 w-3 text-emerald-600 shrink-0" />}
+   715→                </div>
+   716→                <Select
+   717→                  value={mapped || '__none__'}
+   718→                  onValueChange={(v) => setMapping({ ...mapping, [h]: v === '__none__' ? '' : v })}
+   719→                >
+   720→                  <SelectTrigger className="h-8 text-xs" aria-label="(skip)"><SelectValue placeholder="(skip)" /></SelectTrigger>
+   721→                  <SelectContent>
+   722→                    <SelectItem value="__none__">(skip)</SelectItem>
+   723→                    {systemFields.map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}
+   724→                  </SelectContent>
+   725→                </Select>
+   726→              </div>
+   727→            )
+   728→          })}
+   729→        </div>
+   730→      )}
+   731→    </div>
+   732→  )
+   733→}
+   734→
+   735→function Step3Validate({ importRecord }: { importRecord: ImportDetail }) {
+   736→  const errorRows = (importRecord.rows || []).filter(r => r.status === 'error')
+   737→  const validCount = importRecord.totalRows - importRecord.errorRows
+   738→  return (
+   739→    <div className="space-y-3">
+   740→      <div className="grid grid-cols-3 gap-2">
+   741→        <div className="rounded-md border bg-card p-3">
+   742→          <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Total rows</p>
+   743→          <p className="text-xl font-semibold tabular-nums mt-0.5">{importRecord.totalRows}</p>
+   744→        </div>
+   745→        <div className="rounded-md border border-emerald-200 bg-emerald-50/50 p-3">
+   746→          <p className="text-[10px] uppercase tracking-wide text-emerald-700">Valid</p>
+   747→          <p className="text-xl font-semibold tabular-nums text-emerald-700 mt-0.5">{validCount}</p>
+   748→        </div>
+   749→        <div className="rounded-md border border-red-200 bg-red-50/50 p-3">
+   750→          <p className="text-[10px] uppercase tracking-wide text-red-700">Errors</p>
+   751→          <p className="text-xl font-semibold tabular-nums text-red-700 mt-0.5">{importRecord.errorRows}</p>
+   752→        </div>
+   753→      </div>
+   754→
+   755→      {importRecord.errorRows > 0 && (
+   756→        <div className="rounded-md border border-amber-200 bg-amber-50/50 p-2.5 text-xs text-amber-800 flex items-start gap-1.5">
+   757→          <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+   758→          <span>Some rows failed validation. You can still commit — the error rows will be skipped, only valid rows will be written.</span>
+   759→        </div>
+   760→      )}
+   761→
+   762→      {errorRows.length > 0 && (
+   763→        <div>
+   764→          <p className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1.5">Error rows</p>
+   765→          <ScrollArea className="max-h-60">
+   766→            <div className="space-y-1.5 pr-2">
+   767→              {errorRows.map(r => {
+   768→                let errs: string[] = []
+   769→                let raw: Record<string, unknown> = {}
+   770→                try { errs = JSON.parse(r.errors || '[]') } catch { /* noop */ }
+   771→                try { raw = JSON.parse(r.rawData) } catch { /* noop */ }
+   772→                return (
+   773→                  <div key={r.id} className="rounded-md border border-red-200 bg-red-50/50 p-2 text-xs">
+   774→                    <div className="flex items-center justify-between gap-2 mb-1">
+   775→                      <span className="font-mono text-red-700 tabular-nums">Row #{r.rowIndex + 1}</span>
+   776→                      <span className="text-muted-foreground truncate max-w-[260px] font-mono">{Object.values(raw).join(' · ')}</span>
+   777→                    </div>
+   778→                    <div className="flex items-start gap-1 text-red-700">
+   779→                      <XCircle className="h-3 w-3 mt-0.5 shrink-0" />
+   780→                      <span>{errs.join('; ')}</span>
+   781→                    </div>
+   782→                  </div>
+   783→                )
+   784→              })}
+   785→            </div>
+   786→          </ScrollArea>
+   787→        </div>
+   788→      )}
+   789→
+   790→      {importRecord.errorRows === 0 && (
+   791→        <div className="rounded-md border border-emerald-200 bg-emerald-50/40 p-2.5 text-xs text-emerald-800 flex items-center gap-1.5">
+   792→          <CheckCircle2 className="h-3.5 w-3.5" />
+   793→          <span>All rows passed validation. Ready to commit.</span>
+   794→        </div>
+   795→      )}
+   796→    </div>
+   797→  )
+   798→}
+   799→
+   800→function Step4Commit({ committed, type }: { committed: number; type: ImportType }) {
+   801→  return (
+   802→    <div className="py-8 text-center space-y-3">
+   803→      <div className="mx-auto rounded-md bg-emerald-50 p-3 w-fit border border-emerald-200">
+   804→        <CheckCircle2 className="h-8 w-8 text-emerald-600" />
+   805→      </div>
+   806→      <div>
+   807→        <h3 className="text-sm font-semibold">Import committed</h3>
+   808→        <p className="text-xs text-muted-foreground mt-1">
+   809→          <span className="tabular-nums font-medium text-foreground">{committed}</span> row{committed === 1 ? '' : 's'} written successfully for <span className="capitalize font-medium text-foreground">{type.replace(/_/g, ' ')}</span>.
+   810→        </p>
+   811→      </div>
+   812→      <p className="text-[11px] text-muted-foreground">History has been refreshed. You can rollback this import from the history table if needed.</p>
+   813→    </div>
+   814→  )
+   815→}
+   816→
+   817→// ───────────────────────── Helpers ─────────────────────────
+   818→
+   819→/** Minimal CSV parser: handles quoted fields with embedded commas and "" escapes. */
+   820→function parseCsv(text: string): { headers: string[]; rows: Record<string, string>[] } {
+   821→  const lines = text.replace(/\r/g, '').split('\n').filter(l => l.trim().length > 0)
+   822→  if (lines.length === 0) return { headers: [], rows: [] }
+   823→  const parseLine = (line: string): string[] => {
+   824→    const out: string[] = []
+   825→    let cur = ''
+   826→    let inQuotes = false
+   827→    for (let i = 0; i < line.length; i++) {
+   828→      const ch = line[i]
+   829→      if (ch === '"') {
+   830→        if (inQuotes && line[i + 1] === '"') { cur += '"'; i++ }
+   831→        else inQuotes = !inQuotes
+   832→      } else if (ch === ',' && !inQuotes) {
+   833→        out.push(cur); cur = ''
+   834→      } else cur += ch
+   835→    }
+   836→    out.push(cur)
+   837→    return out.map(s => s.trim())
+   838→  }
+   839→  const headers = parseLine(lines[0])
+   840→  const rows = lines.slice(1).map(line => {
+   841→    const cells = parseLine(line)
+   842→    const obj: Record<string, string> = {}
+   843→    headers.forEach((h, i) => { obj[h] = cells[i] ?? '' })
+   844→    return obj
+   845→  })
+   846→  return { headers, rows }
+   847→}
+   848→
+   849→/** Generate realistic fictional demo CSV per import type. Uses "Demo Student N" / "Demo Parent N". */
+   850→function sampleCsv(type: ImportType): string {
+   851→  const today = new Date()
+   852→  const fmt = (d: Date) => d.toISOString().slice(0, 10)
+   853→  const offset = (days: number) => { const d = new Date(today); d.setDate(d.getDate() + days); return fmt(d) }
+   854→
+   855→  if (type === 'students') {
+   856→    return [
+   857→      'studentCode,name,phone,batchId',
+   858→      'DEMO001,Demo Student 1,9876543210,BATCH-A',
+   859→      'DEMO002,Demo Student 2,9876543211,BATCH-A',
+   860→      'DEMO003,Demo Student 3,9876543212,BATCH-B',
+   861→      'DEMO004,Demo Student 4,9876543213,BATCH-B',
+   862→      'DEMO005,Demo Student 5,9876543214,BATCH-C',
+   863→    ].join('\n')
+   864→  }
+   865→  if (type === 'fee_ledger') {
+   866→    return [
+   867→      'studentId,description,amount,dueDate',
+   868→      'DEMO001,Tuition Fee Q1,15000,' + offset(-2),
+   869→      'DEMO002,Tuition Fee Q1,15000,' + offset(-2),
+   870→      'DEMO003,Lab Fee,3000,' + offset(3),
+   871→      'DEMO004,Tuition Fee Q1,15000,' + offset(-2),
+   872→      'DEMO005,Exam Fee,1200,' + offset(7),
+   873→    ].join('\n')
+   874→  }
+   875→  if (type === 'bank_statement') {
+   876→    return [
+   877→      'date,amount,payerName,utr,reference',
+   878→      `${offset(-3)},15000,Demo Parent 1,UTR123456789,NEFT-0001`,
+   879→      `${offset(-2)},15000,Demo Parent 2,UTR223456789,NEFT-0002`,
+   880→      `${offset(-1)},3000,Demo Student 3,UTR323456789,UPI-0003`,
+   881→      `${offset(0)},15000,Demo Parent 4,UTR423456789,NEFT-0004`,
+   882→      `${offset(0)},1200,Demo Student 5,UTR523456789,UPI-0005`,
+   883→    ].join('\n')
+   884→  }
+   885→  // upi_export
+   886→  return [
+   887→    'date,amount,payerName,utr,reference',
+   888→    `${offset(-2)},15000,Demo Student 1,UPI-884721,GPAY-A1`,
+   889→    `${offset(-1)},5000,Demo Parent 2,UPI-884722,PHONEPE-B2`,
+   890→    `${offset(0)},3000,Demo Student 3,UPI-884723,GPAY-C3`,
+   891→    `${offset(0)},7500,Demo Parent 4,UPI-884724,PAYTM-D4`,
+   892→    `${offset(0)},1200,Demo Student 5,UPI-884725,GPAY-E5`,
+   893→  ].join('\n')
+   894→}
+   895→

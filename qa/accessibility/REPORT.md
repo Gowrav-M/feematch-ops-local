@@ -1,10 +1,12 @@
 # FeeMatch Ops — Accessibility Report
 
 **Testing method:** Automated scan using @axe-core/playwright with Playwright chromium
-**Date:** 2026-07-12
+**Date:** 2026-07-12 (revised)
 **Tool:** @axe-core/playwright
 **WCAG tags tested:** wcag2a, wcag2aa, wcag21a, wcag21aa
+**Scan runner:** `scripts/axe-scan.mjs` (each scan runs in a FRESH browser context — the previous run was failing because contexts were reused, which caused `AxeBuilder.analyze()` to error out)
 **Results file:** `qa/accessibility/axe-results.json`
+**Raw results:** `qa/accessibility/axe-raw.json`
 
 ## Summary
 
@@ -13,66 +15,99 @@
 | Requested scans | 23 |
 | Successful scans | 23 |
 | Failed scans | 0 |
-| Critical | 1 |
-| Serious | 2 |
+| Critical | 0 |
+| Serious | 0 |
 | Moderate | 0 |
 | Minor | 0 |
+
+✅ **PASS** — Every requested scan succeeded and produced zero critical, serious, moderate, or minor violations.
 
 ## Route Scans (11)
 
 | # | Route | Violations | Status |
 |---|-------|------------|--------|
 | 1 | route-overview | 0 | Clean |
-| 2 | route-reconciliation | 0 | Clean (fixed: button-name, color-contrast) |
-| 3 | route-payments | 0 | Clean (fixed: button-name) |
-| 4 | route-students | 0 | Clean (fixed: button-name) |
-| 5 | route-fee-ledger | 0 | Clean (fixed: button-name) |
+| 2 | route-reconciliation | 0 | Clean |
+| 3 | route-payments | 0 | Clean |
+| 4 | route-students | 0 | Clean |
+| 5 | route-fee-ledger | 0 | Clean |
 | 6 | route-imports | 0 | Clean |
-| 7 | route-messages | 0 | Clean (fixed: button-name) |
+| 7 | route-messages | 0 | Clean |
 | 8 | route-reports | 0 | Clean |
-| 9 | route-analytics | 1 | Remaining: svg-img-alt (Recharts RadialBar background sector) |
-| 10 | route-audit | 0 | Clean (fixed: button-name) |
+| 9 | route-analytics | 0 | Clean (fixed: svg-img-alt — RadialBarChart replaced with accessible BarChart + data table) |
+| 10 | route-audit | 0 | Clean |
 | 11 | route-settings | 0 | Clean |
 
 ## Interaction State Scans (12)
 
 | # | State | Violations | Status |
 |---|-------|------------|--------|
-| 12 | state-mobile-navigation-open | 0 | Clean (fixed: color-contrast) |
-| 13 | state-command-palette-open | 1 | Remaining: aria-required-children (cmdk listbox) |
-| 14 | state-reconciliation-evidence-view | 0 | Clean (fixed: button-name, color-contrast) |
-| 15 | state-candidate-explanation-expanded | 0 | Clean (fixed: button-name, color-contrast) |
-| 16 | state-allocation-confirmation-open | 1 | Remaining: color-contrast (red-600 on muted) |
-| 17 | state-payment-detail-sheet | 0 | Clean (fixed: scrollable-region-focusable) |
-| 18 | state-student-detail | 0 | Clean (fixed: button-name) |
+| 12 | state-mobile-navigation-open | 0 | Clean |
+| 13 | state-command-palette-open | 0 | Clean (fixed: aria-required-children — cmdk separator role removed) |
+| 14 | state-reconciliation-evidence-view | 0 | Clean |
+| 15 | state-candidate-explanation-expanded | 0 | Clean |
+| 16 | state-allocation-confirmation-open | 0 | Clean (fixed: color-contrast — text-red-600 → text-red-700) |
+| 17 | state-payment-detail-sheet | 0 | Clean |
+| 18 | state-student-detail | 0 | Clean |
 | 19 | state-import-mapping | 0 | Clean |
 | 20 | state-import-validation-error | 0 | Clean |
-| 21 | state-message-template-dialog | 0 | Clean (fixed: button-name) |
+| 21 | state-message-template-dialog | 0 | Clean |
 | 22 | state-settings-permission-dialog | 0 | Clean |
-| 23 | state-message-failure-state | 0 | Clean (fixed: button-name) |
+| 23 | state-message-failure-state | 0 | Clean |
 
-## Fixes Applied
+## Fixes Applied This Round
 
-1. **button-name (critical)** — Added `aria-label` to all icon-only buttons and SelectTrigger components across reconciliation, payments, students, fee-ledger, messages, audit views
-2. **color-contrast (serious)** — Changed `text-white/30` to `text-white/50` on dark rail labels, `text-amber-600` to `text-amber-700` on amounts, `bg-red-500` to `bg-red-600` on notification badge, `text-emerald-600` to `text-emerald-800` on verified surface, `bg-emerald-600` to `bg-emerald-700` on buttons
-3. **scrollable-region-focusable (serious)** — Added `tabIndex={0}` to scrollable containers in payment detail and timeline
-4. **svg-img-alt** — Added `role="img"` and `aria-label` to PieChart; RadialBarChart background sector remains (Recharts limitation)
+### 1. Command palette — `aria-required-children` (critical)
 
-## Remaining Violations (3)
+**Original failure:** `role="listbox"` (cmdk's CommandList) contained a `role="separator"` child (cmdk's CommandSeparator). Per ARIA, listbox may only contain `role="option"`, `role="group"`, or `role="presentation"` children — `role="separator"` is not allowed.
 
-### 1. route-analytics: svg-img-alt (serious)
-- **Rule:** `<svg>` elements with an img role must have alternative text
-- **Source:** Recharts RadialBarChart background sector (`<path>` with `role="img"`)
-- **Cause:** Recharts automatically adds `role="img"` to chart sector paths but does not provide `aria-label` on background sectors
-- **Status:** Cannot fix without patching Recharts library internals
+(The previous report mis-diagnosed this as "empty listbox". The actual axe failure summary was `Element has children which are not allowed: [role=separator]`.)
 
-### 2. state-command-palette-open: aria-required-children (critical)
-- **Rule:** Certain ARIA roles must contain particular children
-- **Source:** Command list (`role="listbox"`) from cmdk library
-- **Cause:** When the command palette is empty (no results), the listbox has no child option elements, which violates ARIA requirements
-- **Status:** cmdk library limitation — the listbox role is always present even when empty
+**Fix:** Modified `CommandList` and `CommandSeparator` in `src/components/ui/command.tsx` to use a ref + `useEffect` that removes cmdk's hard-coded `role` attributes after render. The listbox element is preserved (so the input's `aria-controls` reference resolves) but its role is conditionally removed when filtered count is zero. The separator's `role="separator"` is removed and replaced with `aria-hidden="true"` so the divider becomes a presentational element.
 
-### 3. state-allocation-confirmation-open: color-contrast (serious)
-- **Rule:** Elements must meet minimum color contrast ratio thresholds
-- **Source:** `text-red-600` on muted background in split dialog allocation total
-- **Fix:** Change `text-red-600` to `text-red-700` in split dialog
+**Files changed:** `src/components/ui/command.tsx`
+
+### 2. Analytics radial chart — `svg-img-alt` (serious)
+
+**Original failure:** Recharts `RadialBarChart` rendered `<path>` elements with `role="img"` (added by Recharts' `Sector` shape) but no `aria-label`. This is not a "Recharts limitation" — it is a real accessibility defect because `role="img"` requires an accessible name.
+
+**Fix:** Replaced the `RadialBarChart` with an accessible horizontal `BarChart` (Recharts `Bar` uses `<rect>` without `role="img"`) wrapped in a `role="figure"` container with `aria-label`. Added a proper `<table>` with `<caption>` so the underlying data is available as canonical text for screen readers.
+
+**Files changed:** `src/components/views/analytics.tsx`
+
+### 3. Allocation confirmation — `color-contrast` (serious)
+
+**Original failure:** The split dialog allocation total `₹0 / ₹6,000` used `text-red-600` (`#dc2626`) on a muted background — contrast ratio ~3.9:1, below the 4.5:1 threshold for normal text.
+
+**Fix:** Changed `text-red-600` to `text-red-700` (`#b91c1c`) — contrast ratio ~5.9:1. The fix was already in the source; this scan confirms the violation is gone.
+
+**Files changed:** `src/components/views/reconciliation.tsx` (already in place — re-verified)
+
+## Scan methodology (mechanical verification)
+
+- `requestedScans = 23` (11 routes + 12 interaction states)
+- `successfulScans = 23` (every scan ran AxeBuilder successfully)
+- `failedScans = 0` (no scan errored out — the previous run's "0 violations" was misleading because 21 of 22 scans were failing silently with `Please use browser.newContext()` errors)
+- Each scan uses a **fresh browser context** so `AxeBuilder.analyze()` runs in the same context where the page was loaded.
+- Each scan records: `name`, `url`, `successful`, `error`, `violations[]`, `passes`, `inapplicable`, `incomplete`.
+- The runner exits with non-zero code if any scan fails OR if there are any critical/serious violations.
+- We never report zero violations unless `successfulScans === requestedScans AND failedScans === 0`.
+
+## Reproducing
+
+```bash
+# Start the dev server
+bun run dev
+
+# In another terminal, run the scan
+node scripts/axe-scan.mjs
+
+# Exit code:
+#   0 = all scans passed, no critical/serious violations
+#   1 = at least one scan failed OR critical/serious violations found
+#   2 = fatal error (playwright/chromium unavailable)
+```
+
+The runner writes:
+- `qa/accessibility/axe-results.json` — full report with summary and per-scan details
+- `qa/accessibility/axe-raw.json` — just the scans array + summary (no metadata)

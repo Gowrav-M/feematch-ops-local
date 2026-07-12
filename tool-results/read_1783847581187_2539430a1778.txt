@@ -1,0 +1,703 @@
+     1→'use client'
+     2→import { useEffect, useState, useMemo, useCallback } from 'react'
+     3→import { api, inr, fmtDate } from '@/lib/api'
+     4→import { KpiCard } from '@/components/shared/kpi-card'
+     5→import { StatusBadge } from '@/components/shared/status-badge'
+     6→import { EmptyState, ErrorState, CardSkeleton, TableSkeleton } from '@/components/shared/states'
+     7→import { Button } from '@/components/ui/button'
+     8→import { Input } from '@/components/ui/input'
+     9→import { Label } from '@/components/ui/label'
+    10→import { Badge } from '@/components/ui/badge'
+    11→import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+    12→import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+    13→import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose, DialogDescription } from '@/components/ui/dialog'
+    14→import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
+    15→import {
+    16→  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuLabel,
+    17→} from '@/components/ui/dropdown-menu'
+    18→import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+    19→import { toast } from 'sonner'
+    20→import {
+    21→  Wallet, CheckCircle2, Clock, CircleSlash, BookPlus, MoreVertical, Ban, RotateCcw,
+    22→  TrendingUp, RefreshCw, Search, Receipt, FileText, CalendarClock, Loader2, ArrowRight, X,
+    23→} from 'lucide-react'
+    24→import { cn } from '@/lib/utils'
+    25→
+    26→interface FeePlan {
+    27→  id: string; name: string; frequency: string; amount: number; active: boolean; createdAt: string
+    28→}
+    29→
+    30→interface FeeInstance {
+    31→  id: string
+    32→  description: string
+    33→  amount: number
+    34→  paidAmount: number
+    35→  discount: number
+    36→  scholarship: number
+    37→  waiver: number
+    38→  lateFee: number
+    39→  refundAmount: number
+    40→  dueDate: string
+    41→  status: string
+    42→  createdAt: string
+    43→  updatedAt: string
+    44→  student: { id: string; name: string; studentCode: string }
+    45→  feePlan?: { id: string; name: string } | null
+    46→  batch?: { id: string; name: string } | null
+    47→}
+    48→
+    49→interface Student {
+    50→  id: string; name: string; studentCode: string
+    51→}
+    52→
+    53→const STATUS_OPTIONS = [
+    54→  { value: 'all', label: 'All status' },
+    55→  { value: 'due', label: 'Due' },
+    56→  { value: 'partial', label: 'Partial' },
+    57→  { value: 'paid', label: 'Paid' },
+    58→  { value: 'overdue', label: 'Overdue' },
+    59→  { value: 'waived', label: 'Waived' },
+    60→  { value: 'refunded', label: 'Refunded' },
+    61→]
+    62→
+    63→const FREQUENCIES = [
+    64→  { value: 'monthly', label: 'Monthly' },
+    65→  { value: 'quarterly', label: 'Quarterly' },
+    66→  { value: 'one_time', label: 'One-time' },
+    67→  { value: 'instalment', label: 'Instalment' },
+    68→]
+    69→
+    70→type ActionKind = 'waiver' | 'refund' | 'late_fee'
+    71→
+    72→const TH = 'text-[10px] uppercase tracking-wider text-muted-foreground font-medium'
+    73→
+    74→export function FeeLedgerView() {
+    75→  const [tab, setTab] = useState<'instances' | 'plans'>('instances')
+    76→  const [instances, setInstances] = useState<FeeInstance[]>([])
+    77→  const [plans, setPlans] = useState<FeePlan[]>([])
+    78→  const [students, setStudents] = useState<Student[]>([])
+    79→  const [loading, setLoading] = useState(true)
+    80→  const [error, setError] = useState<string | null>(null)
+    81→  const [statusFilter, setStatusFilter] = useState('all')
+    82→  const [search, setSearch] = useState('')
+    83→
+    84→  const [planDialogOpen, setPlanDialogOpen] = useState(false)
+    85→  const [instanceDialogOpen, setInstanceDialogOpen] = useState(false)
+    86→  const [actionDialog, setActionDialog] = useState<{ instance: FeeInstance; action: ActionKind } | null>(null)
+    87→
+    88→  const load = useCallback(() => {
+    89→    setLoading(true); setError(null)
+    90→    Promise.all([
+    91→      api<FeeInstance[]>(`/api/fee-instances?status=${statusFilter}`),
+    92→      api<FeePlan[]>('/api/fee-plans'),
+    93→      api<Student[]>('/api/students').catch(() => [] as Student[]),
+    94→    ]).then(([fi, fp, st]) => {
+    95→      setInstances(fi); setPlans(fp); setStudents(st)
+    96→    }).catch(e => setError(e.message)).finally(() => setLoading(false))
+    97→  }, [statusFilter])
+    98→
+    99→  useEffect(() => { load() }, [load])
+   100→
+   101→  const filtered = useMemo(() => {
+   102→    const q = search.trim().toLowerCase()
+   103→    if (!q) return instances
+   104→    return instances.filter(fi =>
+   105→      (fi.student?.name || '').toLowerCase().includes(q) ||
+   106→      (fi.student?.studentCode || '').toLowerCase().includes(q)
+   107→    )
+   108→  }, [instances, search])
+   109→
+   110→  const kpis = useMemo(() => {
+   111→    const outstanding = (fi: FeeInstance) => Math.max(0, fi.amount - fi.paidAmount - fi.discount - fi.scholarship - fi.waiver)
+   112→    const totalDue = instances.reduce((s, fi) => s + outstanding(fi), 0)
+   113→    const collected = instances.reduce((s, fi) => s + fi.paidAmount, 0)
+   114→    const overdue = instances.filter(fi => fi.status === 'overdue').reduce((s, fi) => s + outstanding(fi), 0)
+   115→    const waivedRefunded = instances.reduce((s, fi) => s + fi.waiver + fi.refundAmount, 0)
+   116→    return { totalDue, collected, overdue, waivedRefunded }
+   117→  }, [instances])
+   118→
+   119→  if (loading && instances.length === 0 && plans.length === 0) return (
+   120→    <div className="space-y-6">
+   121→      <div>
+   122→        <div className="h-6 w-32 rounded bg-muted/60 animate-pulse mb-1.5" />
+   123→        <div className="h-3.5 w-64 rounded bg-muted/40 animate-pulse" />
+   124→      </div>
+   125→      <CardSkeleton count={4} />
+   126→      <div className="rounded-lg border bg-card p-4">
+   127→        <div className="h-9 w-full rounded bg-muted/40 animate-pulse mb-4" />
+   128→        <TableSkeleton rows={6} cols={7} />
+   129→      </div>
+   130→    </div>
+   131→  )
+   132→  if (error) return <ErrorState message={error} onRetry={load} />
+   133→
+   134→  return (
+   135→    <div className="space-y-6">
+   136→      {/* Page header */}
+   137→      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+   138→        <div>
+   139→          <h1 className="text-lg font-semibold tracking-tight">Fee Ledger</h1>
+   140→          <p className="text-xs text-muted-foreground mt-0.5">Fee plans, instances, discounts, waivers, refunds.</p>
+   141→        </div>
+   142→        <div className="flex flex-wrap gap-2">
+   143→          <Button variant="outline" size="sm" onClick={load} className="h-8 text-xs gap-1.5">
+   144→            <RefreshCw className="h-3.5 w-3.5" /> Refresh
+   145→          </Button>
+   146→          <Button variant="outline" size="sm" className="h-8 text-xs gap-1.5" onClick={() => setPlanDialogOpen(true)}>
+   147→            <FileText className="h-3.5 w-3.5" /> New Fee Plan
+   148→          </Button>
+   149→          <Button size="sm" className="h-8 text-xs gap-1.5" onClick={() => setInstanceDialogOpen(true)}>
+   150→            <BookPlus className="h-3.5 w-3.5" /> Add Fee Instance
+   151→          </Button>
+   152→        </div>
+   153→      </div>
+   154→
+   155→      {/* KPIs — flat, scannable */}
+   156→      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+   157→        <KpiCard label="Total Due" value={inr(kpis.totalDue)} icon={Wallet} accent="default" hint={`${instances.length} instances`} />
+   158→        <KpiCard label="Total Collected" value={inr(kpis.collected)} icon={CheckCircle2} accent="emerald" />
+   159→        <KpiCard label="Overdue Amount" value={inr(kpis.overdue)} icon={Clock} accent="red" hint={`${instances.filter(fi => fi.status === 'overdue').length} overdue`} />
+   160→        <KpiCard label="Waived / Refunded" value={inr(kpis.waivedRefunded)} icon={CircleSlash} accent="amber" />
+   161→      </div>
+   162→
+   163→      <Tabs value={tab} onValueChange={(v) => setTab(v as 'instances' | 'plans')}>
+   164→        <TabsList className="h-8 p-0.5 bg-muted/50">
+   165→          <TabsTrigger value="instances" className="text-xs gap-1.5 h-7 px-3 data-[state=active]:shadow-none">
+   166→            <Receipt className="h-3.5 w-3.5" /> Fee Instances
+   167→            <span className="tabular-nums text-muted-foreground">{instances.length}</span>
+   168→          </TabsTrigger>
+   169→          <TabsTrigger value="plans" className="text-xs gap-1.5 h-7 px-3 data-[state=active]:shadow-none">
+   170→            <FileText className="h-3.5 w-3.5" /> Fee Plans
+   171→            <span className="tabular-nums text-muted-foreground">{plans.length}</span>
+   172→          </TabsTrigger>
+   173→        </TabsList>
+   174→
+   175→        <TabsContent value="instances" className="mt-3">
+   176→          <InstancesTab
+   177→            instances={filtered}
+   178→            statusFilter={statusFilter}
+   179→            setStatusFilter={setStatusFilter}
+   180→            search={search}
+   181→            setSearch={setSearch}
+   182→            onAction={(instance, action) => setActionDialog({ instance, action })}
+   183→          />
+   184→        </TabsContent>
+   185→
+   186→        <TabsContent value="plans" className="mt-3">
+   187→          <PlansTab plans={plans} />
+   188→        </TabsContent>
+   189→      </Tabs>
+   190→
+   191→      {/* Dialogs */}
+   192→      <NewPlanDialog open={planDialogOpen} onOpenChange={setPlanDialogOpen} onDone={load} />
+   193→      <AddInstanceDialog open={instanceDialogOpen} onOpenChange={setInstanceDialogOpen} students={students} plans={plans} onDone={load} />
+   194→      <ActionDialog state={actionDialog} onOpenChange={(o) => !o && setActionDialog(null)} onDone={load} />
+   195→    </div>
+   196→  )
+   197→}
+   198→
+   199→// ───────────────────────── Fee Instances tab ─────────────────────────
+   200→
+   201→function InstancesTab({ instances, statusFilter, setStatusFilter, search, setSearch, onAction }: {
+   202→  instances: FeeInstance[]
+   203→  statusFilter: string
+   204→  setStatusFilter: (v: string) => void
+   205→  search: string
+   206→  setSearch: (v: string) => void
+   207→  onAction: (instance: FeeInstance, action: ActionKind) => void
+   208→}) {
+   209→  const [dateFrom, setDateFrom] = useState('')
+   210→  const [dateTo, setDateTo] = useState('')
+   211→  const [showDateFilter, setShowDateFilter] = useState(false)
+   212→
+   213→  // Apply date-range filter client-side on dueDate
+   214→  const dateFiltered = useMemo(() => {
+   215→    if (!dateFrom && !dateTo) return instances
+   216→    return instances.filter(fi => {
+   217→      const due = new Date(fi.dueDate).getTime()
+   218→      if (dateFrom && due < new Date(dateFrom).getTime()) return false
+   219→      if (dateTo) {
+   220→        const end = new Date(dateTo)
+   221→        end.setHours(23, 59, 59, 999)
+   222→        if (due > end.getTime()) return false
+   223→      }
+   224→      return true
+   225→    })
+   226→  }, [instances, dateFrom, dateTo])
+   227→
+   228→  const hasDateFilter = !!(dateFrom || dateTo)
+   229→
+   230→  return (
+   231→    <div className="rounded-lg border bg-card">
+   232→      {/* Filter bar */}
+   233→      <div className="px-4 py-3 border-b">
+   234→        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+   235→          <div className="relative flex-1">
+   236→            <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+   237→            <Input
+   238→              placeholder="Search by student name or code…"
+   239→              className="h-8 pl-8 text-xs"
+   240→              value={search}
+   241→              onChange={(e) => setSearch(e.target.value)}
+   242→            />
+   243→          </div>
+   244→          <Select value={statusFilter} onValueChange={setStatusFilter}>
+   245→            <SelectTrigger className="h-8 w-full sm:w-40 text-xs" aria-label="Status"><SelectValue placeholder="Status" /></SelectTrigger>
+   246→            <SelectContent>
+   247→              {STATUS_OPTIONS.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+   248→            </SelectContent>
+   249→          </Select>
+   250→          <Button
+   251→            variant={showDateFilter || hasDateFilter ? 'default' : 'outline'}
+   252→            size="sm"
+   253→            className="h-8 text-xs gap-1.5"
+   254→            onClick={() => setShowDateFilter(s => !s)}
+   255→          >
+   256→            <CalendarClock className="h-3.5 w-3.5" />
+   257→            <span className="hidden sm:inline">Due date</span>
+   258→            {hasDateFilter && <span className="ml-0.5 flex h-1.5 w-1.5 rounded-full bg-primary-foreground" />}
+   259→          </Button>
+   260→        </div>
+   261→        {showDateFilter && (
+   262→          <div className="mt-3 pt-3 border-t grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
+   263→            <div className="space-y-1">
+   264→              <Label className="text-[11px] text-muted-foreground">Due from</Label>
+   265→              <Input type="date" className="h-8 text-xs" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+   266→            </div>
+   267→            <div className="space-y-1">
+   268→              <Label className="text-[11px] text-muted-foreground">Due to</Label>
+   269→              <Input type="date" className="h-8 text-xs" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+   270→            </div>
+   271→            {hasDateFilter && (
+   272→              <Button variant="ghost" size="sm" className="h-8 text-xs gap-1" onClick={() => { setDateFrom(''); setDateTo('') }}>
+   273→                <X className="h-3 w-3" /> Clear dates
+   274→              </Button>
+   275→            )}
+   276→          </div>
+   277→        )}
+   278→      </div>
+   279→
+   280→      {/* Table */}
+   281→      {dateFiltered.length === 0 ? (
+   282→        <EmptyState
+   283→          icon={Receipt}
+   284→          title="No fee instances"
+   285→          description="No fee instances match these filters. Use “Add Fee Instance” to create one."
+   286→        />
+   287→      ) : (
+   288→        <div className="max-h-[calc(100vh-440px)] min-h-[260px] overflow-auto custom-scroll">
+   289→          <Table>
+   290→            <TableHeader className="sticky top-0 bg-card z-10 border-b">
+   291→              <TableRow className="hover:bg-transparent">
+   292→                <TableHead className={TH}>Student</TableHead>
+   293→                <TableHead className={TH}>Description</TableHead>
+   294→                <TableHead className={cn(TH, 'text-right')}>Amount</TableHead>
+   295→                <TableHead className={cn(TH, 'text-right')}>Paid</TableHead>
+   296→                <TableHead className={cn(TH, 'text-right')}>Disc./Waiver</TableHead>
+   297→                <TableHead className={TH}>Status</TableHead>
+   298→                <TableHead className={TH}>Due Date</TableHead>
+   299→                <TableHead className="w-10"></TableHead>
+   300→              </TableRow>
+   301→            </TableHeader>
+   302→            <TableBody>
+   303→              {dateFiltered.map(fi => {
+   304→                const discWaiver = fi.discount + fi.scholarship + fi.waiver
+   305→                return (
+   306→                  <TableRow key={fi.id} className="hover:bg-muted/30 transition-colors">
+   307→                    <TableCell className="text-[13px]">
+   308→                      <div className="min-w-0">
+   309→                        <p className="font-medium truncate">{fi.student?.name || '—'}</p>
+   310→                        <p className="text-xs text-muted-foreground font-mono">{fi.student?.studentCode || ''}</p>
+   311→                      </div>
+   312→                    </TableCell>
+   313→                    <TableCell className="text-[13px]">
+   314→                      <p className="truncate max-w-[180px]">{fi.description}</p>
+   315→                      {fi.feePlan && <p className="text-xs text-muted-foreground truncate max-w-[180px]">{fi.feePlan.name}</p>}
+   316→                    </TableCell>
+   317→                    <TableCell className="text-[13px] text-right tabular-nums">{inr(fi.amount)}</TableCell>
+   318→                    <TableCell className="text-[13px] text-right tabular-nums">
+   319→                      {fi.paidAmount > 0
+   320→                        ? <span className="text-emerald-700 font-medium">{inr(fi.paidAmount)}</span>
+   321→                        : <span className="text-muted-foreground">—</span>}
+   322→                    </TableCell>
+   323→                    <TableCell className="text-[13px] text-right tabular-nums">
+   324→                      {discWaiver > 0
+   325→                        ? <span className="text-amber-700">{inr(discWaiver)}</span>
+   326→                        : <span className="text-muted-foreground">—</span>}
+   327→                    </TableCell>
+   328→                    <TableCell><StatusBadge status={fi.status} size="sm" /></TableCell>
+   329→                    <TableCell className="text-[13px] text-muted-foreground">
+   330→                      <div className="flex items-center gap-1.5">
+   331→                        <CalendarClock className="h-3 w-3" />
+   332→                        <span>{fmtDate(fi.dueDate)}</span>
+   333→                      </div>
+   334→                    </TableCell>
+   335→                    <TableCell>
+   336→                      <DropdownMenu>
+   337→                        <DropdownMenuTrigger asChild>
+   338→                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0" aria-label="Fee actions">
+   339→                            <MoreVertical className="h-4 w-4" />
+   340→                          </Button>
+   341→                        </DropdownMenuTrigger>
+   342→                        <DropdownMenuContent align="end" className="w-44">
+   343→                          <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground">Fee actions</DropdownMenuLabel>
+   344→                          <DropdownMenuSeparator />
+   345→                          <DropdownMenuItem onClick={() => onAction(fi, 'waiver')} className="gap-2 text-xs text-amber-700 focus:text-amber-700">
+   346→                            <Ban className="h-3.5 w-3.5" /> Apply waiver
+   347→                          </DropdownMenuItem>
+   348→                          <DropdownMenuItem onClick={() => onAction(fi, 'refund')} className="gap-2 text-xs text-pink-700 focus:text-pink-700">
+   349→                            <RotateCcw className="h-3.5 w-3.5" /> Record refund
+   350→                          </DropdownMenuItem>
+   351→                          <DropdownMenuItem onClick={() => onAction(fi, 'late_fee')} className="gap-2 text-xs text-red-700 focus:text-red-700">
+   352→                            <TrendingUp className="h-3.5 w-3.5" /> Add late fee
+   353→                          </DropdownMenuItem>
+   354→                        </DropdownMenuContent>
+   355→                      </DropdownMenu>
+   356→                    </TableCell>
+   357→                  </TableRow>
+   358→                )
+   359→              })}
+   360→            </TableBody>
+   361→          </Table>
+   362→        </div>
+   363→      )}
+   364→    </div>
+   365→  )
+   366→}
+   367→
+   368→// ───────────────────────── Fee Plans tab ─────────────────────────
+   369→
+   370→function PlansTab({ plans }: { plans: FeePlan[] }) {
+   371→  if (plans.length === 0) {
+   372→    return (
+   373→      <div className="rounded-lg border bg-card">
+   374→        <EmptyState icon={FileText} title="No fee plans" description="Create a fee plan to define recurring charges like monthly tuition or one-time exam fees." />
+   375→      </div>
+   376→    )
+   377→  }
+   378→  return (
+   379→    <div className="rounded-lg border bg-card">
+   380→      <div className="px-4 py-3 border-b">
+   381→        <h2 className="text-sm font-medium">Fee Plans</h2>
+   382→        <p className="text-[11px] text-muted-foreground mt-0.5">Reusable charge templates — frequency, amount, active state.</p>
+   383→      </div>
+   384→      <div className="max-h-[calc(100vh-440px)] min-h-[200px] overflow-auto">
+   385→        <Table>
+   386→          <TableHeader className="sticky top-0 bg-card z-10 border-b">
+   387→            <TableRow className="hover:bg-transparent">
+   388→              <TableHead className={TH}>Name</TableHead>
+   389→              <TableHead className={TH}>Frequency</TableHead>
+   390→              <TableHead className={cn(TH, 'text-right')}>Amount</TableHead>
+   391→              <TableHead className={TH}>State</TableHead>
+   392→              <TableHead className={TH}>Created</TableHead>
+   393→            </TableRow>
+   394→          </TableHeader>
+   395→          <TableBody>
+   396→            {plans.map(p => (
+   397→              <TableRow key={p.id} className="hover:bg-muted/30 transition-colors">
+   398→                <TableCell className="text-[13px] font-medium">{p.name}</TableCell>
+   399→                <TableCell className="text-[13px]">
+   400→                  <Badge variant="outline" className="capitalize text-[10px] px-1.5 py-0 h-5 font-medium">{p.frequency.replace(/_/g, ' ')}</Badge>
+   401→                </TableCell>
+   402→                <TableCell className="text-[13px] text-right tabular-nums">{inr(p.amount)}</TableCell>
+   403→                <TableCell className="text-[13px]">
+   404→                  {p.active
+   405→                    ? <Badge variant="outline" className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[10px] px-1.5 py-0 h-5 capitalize">active</Badge>
+   406→                    : <Badge variant="outline" className="bg-slate-100 text-slate-600 border-slate-200 text-[10px] px-1.5 py-0 h-5 capitalize">inactive</Badge>}
+   407→                </TableCell>
+   408→                <TableCell className="text-xs text-muted-foreground tabular-nums">{fmtDate(p.createdAt)}</TableCell>
+   409→              </TableRow>
+   410→            ))}
+   411→          </TableBody>
+   412→        </Table>
+   413→      </div>
+   414→    </div>
+   415→  )
+   416→}
+   417→
+   418→// ───────────────────────── New Plan Dialog ─────────────────────────
+   419→
+   420→function NewPlanDialog({ open, onOpenChange, onDone }: {
+   421→  open: boolean
+   422→  onOpenChange: (o: boolean) => void
+   423→  onDone: () => void
+   424→}) {
+   425→  const [name, setName] = useState('')
+   426→  const [frequency, setFrequency] = useState('monthly')
+   427→  const [amount, setAmount] = useState('')
+   428→  const [saving, setSaving] = useState(false)
+   429→
+   430→  useEffect(() => {
+   431→    if (open) { setName(''); setFrequency('monthly'); setAmount('') }
+   432→  }, [open])
+   433→
+   434→  const submit = async () => {
+   435→    if (!name.trim()) { toast.error('Enter a plan name'); return }
+   436→    const amt = Number(amount)
+   437→    if (!amt || amt <= 0) { toast.error('Enter a valid amount'); return }
+   438→    setSaving(true)
+   439→    try {
+   440→      await api('/api/fee-plans', { method: 'POST', body: JSON.stringify({ name: name.trim(), frequency, amount: amt }) })
+   441→      toast.success('Fee plan created')
+   442→      onOpenChange(false); onDone()
+   443→    } catch (e) { toast.error((e as Error).message) }
+   444→    finally { setSaving(false) }
+   445→  }
+   446→
+   447→  return (
+   448→    <Dialog open={open} onOpenChange={onOpenChange}>
+   449→      <DialogContent className="max-w-md p-0 gap-0">
+   450→        <div className="px-5 py-4 border-b">
+   451→          <DialogTitle className="flex items-center gap-2 text-sm font-semibold">
+   452→            <FileText className="h-4 w-4" /> New Fee Plan
+   453→          </DialogTitle>
+   454→          <DialogDescription className="text-xs mt-1">Define a reusable charge template that can generate fee instances.</DialogDescription>
+   455→        </div>
+   456→        <div className="px-5 py-4 space-y-3">
+   457→          <div className="space-y-1.5">
+   458→            <Label className="text-xs">Plan name *</Label>
+   459→            <Input className="h-8 text-sm" placeholder="e.g. Monthly Tuition — Batch A" value={name} onChange={(e) => setName(e.target.value)} />
+   460→          </div>
+   461→          <div className="space-y-1.5">
+   462→            <Label className="text-xs">Frequency *</Label>
+   463→            <Select value={frequency} onValueChange={setFrequency}>
+   464→              <SelectTrigger className="h-8 text-xs" aria-label="Select option"><SelectValue /></SelectTrigger>
+   465→              <SelectContent>
+   466→                {FREQUENCIES.map(f => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}
+   467→              </SelectContent>
+   468→            </Select>
+   469→          </div>
+   470→          <div className="space-y-1.5">
+   471→            <Label className="text-xs">Amount (₹) *</Label>
+   472→            <Input type="number" className="h-8 text-sm tabular-nums" placeholder="15000" value={amount} onChange={(e) => setAmount(e.target.value)} />
+   473→          </div>
+   474→        </div>
+   475→        <div className="px-5 py-3 border-t flex items-center justify-end gap-2 bg-muted/20">
+   476→          <DialogClose asChild><Button variant="outline" size="sm" className="h-8 text-xs">Cancel</Button></DialogClose>
+   477→          <Button onClick={submit} disabled={saving} size="sm" className="h-8 text-xs gap-1.5">
+   478→            {saving ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Saving…</> : <>Create plan <ArrowRight className="h-3.5 w-3.5" /></>}
+   479→          </Button>
+   480→        </div>
+   481→      </DialogContent>
+   482→    </Dialog>
+   483→  )
+   484→}
+   485→
+   486→// ───────────────────────── Add Instance Dialog ─────────────────────────
+   487→
+   488→function AddInstanceDialog({ open, onOpenChange, students, plans, onDone }: {
+   489→  open: boolean
+   490→  onOpenChange: (o: boolean) => void
+   491→  students: Student[]
+   492→  plans: FeePlan[]
+   493→  onDone: () => void
+   494→}) {
+   495→  const [studentId, setStudentId] = useState('')
+   496→  const [description, setDescription] = useState('')
+   497→  const [amount, setAmount] = useState('')
+   498→  const [dueDate, setDueDate] = useState('')
+   499→  const [feePlanId, setFeePlanId] = useState('__none__')
+   500→  const [saving, setSaving] = useState(false)
+   501→
+   502→  useEffect(() => {
+   503→    if (open) {
+   504→      setStudentId(students[0]?.id || '')
+   505→      setDescription(''); setAmount('')
+   506→      setDueDate(new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10))
+   507→      setFeePlanId('__none__')
+   508→    }
+   509→  }, [open, students])
+   510→
+   511→  const submit = async () => {
+   512→    if (!studentId) { toast.error('Select a student'); return }
+   513→    if (!description.trim()) { toast.error('Enter a description'); return }
+   514→    const amt = Number(amount)
+   515→    if (!amt || amt <= 0) { toast.error('Enter a valid amount'); return }
+   516→    if (!dueDate) { toast.error('Pick a due date'); return }
+   517→    setSaving(true)
+   518→    try {
+   519→      await api('/api/fee-instances', {
+   520→        method: 'POST',
+   521→        body: JSON.stringify({
+   522→          studentId,
+   523→          description: description.trim(),
+   524→          amount: amt,
+   525→          dueDate,
+   526→          feePlanId: feePlanId === '__none__' ? undefined : feePlanId,
+   527→        }),
+   528→      })
+   529→      toast.success('Fee instance created')
+   530→      onOpenChange(false); onDone()
+   531→    } catch (e) { toast.error((e as Error).message) }
+   532→    finally { setSaving(false) }
+   533→  }
+   534→
+   535→  return (
+   536→    <Dialog open={open} onOpenChange={onOpenChange}>
+   537→      <DialogContent className="max-w-md p-0 gap-0">
+   538→        <div className="px-5 py-4 border-b">
+   539→          <DialogTitle className="flex items-center gap-2 text-sm font-semibold">
+   540→            <BookPlus className="h-4 w-4" /> Add Fee Instance
+   541→          </DialogTitle>
+   542→          <DialogDescription className="text-xs mt-1">Create a single chargeable fee line for a student.</DialogDescription>
+   543→        </div>
+   544→        <div className="px-5 py-4 space-y-3">
+   545→          <div className="space-y-1.5">
+   546→            <Label className="text-xs">Student *</Label>
+   547→            <Select value={studentId} onValueChange={setStudentId}>
+   548→              <SelectTrigger className="h-8 text-xs" aria-label="Select student"><SelectValue placeholder="Select student" /></SelectTrigger>
+   549→              <SelectContent>
+   550→                {students.length === 0 && <div className="px-2 py-1.5 text-xs text-muted-foreground">No students — import students first.</div>}
+   551→                {students.map(s => <SelectItem key={s.id} value={s.id}>{s.name} ({s.studentCode})</SelectItem>)}
+   552→              </SelectContent>
+   553→            </Select>
+   554→          </div>
+   555→          <div className="space-y-1.5">
+   556→            <Label className="text-xs">Description *</Label>
+   557→            <Input className="h-8 text-sm" placeholder="e.g. Tuition Fee — April 2025" value={description} onChange={(e) => setDescription(e.target.value)} />
+   558→          </div>
+   559→          <div className="grid grid-cols-2 gap-3">
+   560→            <div className="space-y-1.5">
+   561→              <Label className="text-xs">Amount (₹) *</Label>
+   562→              <Input type="number" className="h-8 text-sm tabular-nums" placeholder="15000" value={amount} onChange={(e) => setAmount(e.target.value)} />
+   563→            </div>
+   564→            <div className="space-y-1.5">
+   565→              <Label className="text-xs">Due date *</Label>
+   566→              <Input type="date" className="h-8 text-xs" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+   567→            </div>
+   568→          </div>
+   569→          <div className="space-y-1.5">
+   570→            <Label className="text-xs">Fee plan (optional)</Label>
+   571→            <Select value={feePlanId} onValueChange={setFeePlanId}>
+   572→              <SelectTrigger className="h-8 text-xs" aria-label="None"><SelectValue placeholder="None" /></SelectTrigger>
+   573→              <SelectContent>
+   574→                <SelectItem value="__none__">— None —</SelectItem>
+   575→                {plans.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+   576→              </SelectContent>
+   577→            </Select>
+   578→          </div>
+   579→        </div>
+   580→        <div className="px-5 py-3 border-t flex items-center justify-end gap-2 bg-muted/20">
+   581→          <DialogClose asChild><Button variant="outline" size="sm" className="h-8 text-xs">Cancel</Button></DialogClose>
+   582→          <Button onClick={submit} disabled={saving} size="sm" className="h-8 text-xs gap-1.5">
+   583→            {saving ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Saving…</> : <>Create instance <ArrowRight className="h-3.5 w-3.5" /></>}
+   584→          </Button>
+   585→        </div>
+   586→      </DialogContent>
+   587→    </Dialog>
+   588→  )
+   589→}
+   590→
+   591→// ───────────────────────── Action Dialog (waiver / refund / late_fee) ─────────────────────────
+   592→
+   593→function ActionDialog({ state, onOpenChange, onDone }: {
+   594→  state: { instance: FeeInstance; action: ActionKind } | null
+   595→  onOpenChange: (o: boolean) => void
+   596→  onDone: () => void
+   597→}) {
+   598→  const [amount, setAmount] = useState('')
+   599→  const [loading, setLoading] = useState(false)
+   600→
+   601→  useEffect(() => {
+   602→    if (state) setAmount('')
+   603→  }, [state])
+   604→
+   605→  if (!state) return null
+   606→  const { instance, action } = state
+   607→
+   608→  const config = {
+   609→    waiver: {
+   610→      title: 'Apply waiver',
+   611→      description: `Waive off part or all of the outstanding balance for ${instance.student?.name || 'this student'}. The fee instance will be marked as waived and removed from overdue tracking.`,
+   612→      label: 'Waiver amount (₹)',
+   613→      icon: Ban,
+   614→      accent: 'text-amber-700',
+   615→      actionLabel: 'Apply waiver',
+   616→      body: () => ({ waiver: Number(amount), status: 'waived' }),
+   617→    },
+   618→    refund: {
+   619→      title: 'Record refund',
+   620→      description: `Record a refund against ${instance.student?.name || 'this student'}'s fee. The instance will be marked as refunded and excluded from collection totals.`,
+   621→      label: 'Refund amount (₹)',
+   622→      icon: RotateCcw,
+   623→      accent: 'text-pink-700',
+   624→      actionLabel: 'Record refund',
+   625→      body: () => ({ refundAmount: Number(amount), status: 'refunded' }),
+   626→    },
+   627→    late_fee: {
+   628→      title: 'Add late fee',
+   629→      description: `Add a late-payment fee to ${instance.student?.name || 'this student'}'s fee instance. The outstanding balance will increase by the entered amount.`,
+   630→      label: 'Late fee amount (₹)',
+   631→      icon: TrendingUp,
+   632→      accent: 'text-red-700',
+   633→      actionLabel: 'Add late fee',
+   634→      body: () => ({ lateFee: Number(amount) }),
+   635→    },
+   636→  }[action]
+   637→
+   638→  const submit = async () => {
+   639→    const amt = Number(amount)
+   640→    if (!amt || amt <= 0) { toast.error('Enter a valid amount'); return }
+   641→    setLoading(true)
+   642→    try {
+   643→      await api(`/api/fee-instances/${instance.id}`, { method: 'PATCH', body: JSON.stringify(config.body()) })
+   644→      toast.success(`${config.title} applied`)
+   645→      onOpenChange(false); onDone()
+   646→    } catch (e) { toast.error((e as Error).message) }
+   647→    finally { setLoading(false) }
+   648→  }
+   649→
+   650→  const outstanding = Math.max(0, instance.amount - instance.paidAmount - instance.discount - instance.scholarship - instance.waiver)
+   651→
+   652→  return (
+   653→    <AlertDialog open={!!state} onOpenChange={onOpenChange}>
+   654→      <AlertDialogContent className="p-0 gap-0 max-w-md">
+   655→        <AlertDialogHeader className="px-5 py-4 border-b">
+   656→          <AlertDialogTitle className="flex items-center gap-2 text-sm font-semibold">
+   657→            <config.icon className={cn('h-4 w-4', config.accent)} />
+   658→            {config.title}
+   659→          </AlertDialogTitle>
+   660→          <AlertDialogDescription className="text-xs leading-relaxed">{config.description}</AlertDialogDescription>
+   661→        </AlertDialogHeader>
+   662→        <div className="px-5 py-4 space-y-3">
+   663→          <div className="space-y-1.5">
+   664→            <Label className="text-xs">{config.label} *</Label>
+   665→            <Input
+   666→              type="number"
+   667→              autoFocus
+   668→              placeholder="0"
+   669→              value={amount}
+   670→              onChange={(e) => setAmount(e.target.value)}
+   671→              className="h-8 text-sm tabular-nums"
+   672→            />
+   673→          </div>
+   674→          <div className="rounded-md border bg-muted/30 p-2.5 grid grid-cols-3 gap-2">
+   675→            <div>
+   676→              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Original</p>
+   677→              <p className="text-[13px] font-medium tabular-nums mt-0.5">{inr(instance.amount)}</p>
+   678→            </div>
+   679→            <div className="border-l pl-2">
+   680→              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Paid</p>
+   681→              <p className="text-[13px] font-medium tabular-nums mt-0.5">{inr(instance.paidAmount)}</p>
+   682→            </div>
+   683→            <div className="border-l pl-2">
+   684→              <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Outstanding</p>
+   685→              <p className="text-[13px] font-medium tabular-nums mt-0.5">{inr(outstanding)}</p>
+   686→            </div>
+   687→          </div>
+   688→        </div>
+   689→        <AlertDialogFooter className="px-5 py-3 border-t flex items-center justify-end gap-2 bg-muted/20">
+   690→          <AlertDialogCancel disabled={loading} className="h-8 text-xs">Cancel</AlertDialogCancel>
+   691→          <AlertDialogAction
+   692→            onClick={(e) => { e.preventDefault(); submit() }}
+   693→            disabled={loading}
+   694→            className="h-8 text-xs gap-1.5"
+   695→          >
+   696→            {loading ? <><Loader2 className="h-3.5 w-3.5 animate-spin" /> Processing…</> : config.actionLabel}
+   697→          </AlertDialogAction>
+   698→        </AlertDialogFooter>
+   699→      </AlertDialogContent>
+   700→    </AlertDialog>
+   701→  )
+   702→}
+   703→
