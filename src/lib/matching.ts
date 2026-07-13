@@ -30,6 +30,7 @@ export interface MatchCandidate {
   conflicts: MatchReason[]
   requiresReview: boolean
   openBalance: number
+  suggestionId?: string
 }
 
 export interface PaymentForMatching {
@@ -263,7 +264,7 @@ export async function persistSuggestions(paymentId: string, organizationId: stri
     type: payment.type,
     sourceId: payment.sourceId,
   })
-  const created = []
+  const created: MatchCandidate[] = []
   for (const c of candidates) {
     const s = await db.matchSuggestion.create({
       data: {

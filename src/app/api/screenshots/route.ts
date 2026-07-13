@@ -86,6 +86,7 @@ async function extractWithVLM(storagePath: string, buf: Buffer, mimeType: string
     const zai = await ZAI.create()
     const base64 = buf.toString('base64')
     const response = await zai.chat.completions.createVision({
+      model: 'glm-4v',
       messages: [
         {
           role: 'user',
@@ -99,7 +100,7 @@ async function extractWithVLM(storagePath: string, buf: Buffer, mimeType: string
         },
       ],
       thinking: { type: 'disabled' },
-    })
+    } as any)
     const content = response.choices[0]?.message?.content || ''
     // Extract JSON from possibly-markdown response
     const jsonMatch = content.match(/\{[\s\S]*\}/)

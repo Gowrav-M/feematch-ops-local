@@ -7,13 +7,11 @@ import { ThemeProvider } from "@/components/theme-provider";
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
-  features: ["tnum", "cv01", "cv03", "ss01"],
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
-  features: ["tnum"],
 });
 
 export const metadata: Metadata = {

@@ -32,7 +32,7 @@ export async function POST(req: Request) {
   }
 
   // Create payment sources
-  const createdSources = []
+  const createdSources: Array<{ id: string }> = []
   if (body.sources) {
     for (const s of body.sources) {
       const src = await db.paymentSource.create({

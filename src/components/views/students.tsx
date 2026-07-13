@@ -63,6 +63,7 @@ interface FeeInstance {
   amount: number
   paidAmount: number
   discount: number
+  scholarship: number
   waiver: number
   dueDate: string
   status: string

@@ -26,7 +26,7 @@ async function readSession() {
     role: session.role as Role,
     memberships: session.user.memberships
       .filter(m => m.active)
-      .map(m => ({ organizationId: m.organizationId, organizationName: m.organization.name, role: m.role, isDemo: m.organization.isDemo })),
+      .map(m => ({ organizationId: m.organizationId, organizationName: m.organization.name, role: m.role as Role, isDemo: m.organization.isDemo })),
   }
 }
 

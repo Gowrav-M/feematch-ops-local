@@ -69,7 +69,7 @@ export async function POST(req: Request) {
       batchId: body.batchId || null,
       branchId: body.branchId || null,
       active: body.active ?? true,
-      contacts: body.contacts?.length ? { create: body.contacts } : undefined,
+      contacts: body.contacts?.length ? { create: body.contacts.map(c => ({ ...c, organizationId: orgId })) } : undefined,
     },
     include: { contacts: true, batch: true, branch: true },
   })

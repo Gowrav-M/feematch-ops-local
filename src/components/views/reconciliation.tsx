@@ -26,9 +26,10 @@ interface Payment {
   id: string; type: string; amount: number; payerName: string | null; payerPhone: string | null
   utr: string | null; reference: string | null; paidAt: string; status: string; notes: string | null
   source?: { id: string; label: string; type: string } | null
-  matches?: { id: string; status: string; student: { id: string; name: string; studentCode: string } }[]
+  matches?: { id: string; status: string; confirmedAt?: string | null; student: { id: string; name: string; studentCode: string } }[]
   exceptions?: { id: string; type: string; severity: string; status: string; suggestedAction: string | null }[]
   screenshots?: { id: string; storagePath: string; status: string; extracted: { field: string; value: string; confidence: number; verified: boolean }[] }[]
+  bankTransactions?: { id: string; amount: number; payerName: string | null; utr: string | null; date: string; reconciled: boolean }[]
 }
 
 interface Suggestion {
@@ -262,7 +263,7 @@ function PaymentDetailPanel({ paymentId, onChanged }: { paymentId: string; onCha
 
   const { payment: p } = data
   const screenshot = p.screenshots?.[0]
-  const recentMatch = p.matches?.find(m => m.status === 'confirmed' && m.confirmedAt && (Date.now() - new Date(m.confirmedAt as any).getTime()) < 5 * 60 * 1000)
+  const recentMatch = p.matches?.find(m => m.status === 'confirmed' && m.confirmedAt && (Date.now() - new Date(m.confirmedAt).getTime()) < 5 * 60 * 1000)
 
   const act = async (action: string, body?: any) => { try { await api(`/api/payments/${paymentId}/action`, { method: 'POST', body: JSON.stringify({ action, ...body }) }); toast.success(`Action recorded`); onChanged(); load() } catch (e) { toast.error((e as Error).message) } }
   const addNote = async () => { if (!note.trim()) return; await act('note', { note }); setNote('') }
@@ -314,13 +315,13 @@ function PaymentDetailPanel({ paymentId, onChanged }: { paymentId: string; onCha
           </div>
 
           {/* Bank verification — distinct visual treatment for verified data */}
-          {p.bankTransactions?.length > 0 && (
+          {(p.bankTransactions?.length ?? 0) > 0 && (
             <div className="verified-surface rounded-md border p-2.5">
               <div className="flex items-center gap-1.5 mb-1.5">
                 <CheckCircle2 className="h-3 w-3 text-emerald-600" />
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700">Bank Statement Verified</span>
               </div>
-              {p.bankTransactions.map(bt => (
+              {p.bankTransactions?.map(bt => (
                 <div key={bt.id} className="text-[11px] flex justify-between">
                   <span className="tabular-nums">{inr(bt.amount)} · {bt.payerName} · {fmtDate(bt.date)}</span>
                   <span className="text-emerald-800 text-[10px]">✓ reconciled</span>
@@ -330,13 +331,13 @@ function PaymentDetailPanel({ paymentId, onChanged }: { paymentId: string; onCha
           )}
 
           {/* Exceptions — conflict treatment */}
-          {p.exceptions?.length > 0 && (
+          {(p.exceptions?.length ?? 0) > 0 && (
             <div className="conflict-surface rounded-md border p-2.5">
               <div className="flex items-center gap-1.5 mb-1.5">
                 <AlertTriangle className="h-3 w-3 text-red-600" />
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-red-700">Exceptions</span>
               </div>
-              {p.exceptions.map(ex => (
+              {p.exceptions?.map(ex => (
                 <div key={ex.id} className="text-[11px] mb-1">
                   <span className="font-medium capitalize">{ex.type.replace(/_/g, ' ')}</span>
                   {ex.suggestedAction && <p className="text-muted-foreground">{ex.suggestedAction}</p>}
@@ -602,7 +603,7 @@ function BatchConfirmDialog({ open, onOpenChange, onDone }: { open: boolean; onO
 
   const runBatch = async () => {
     setProcessing(true)
-    try { const res = await api('/api/payments/batch-confirm', { method: 'POST', body: JSON.stringify({ threshold }) }); toast.success(`Confirmed ${res.confirmed} payments${res.skipped ? ` · ${res.skipped} skipped` : ''}`); onOpenChange(false); onDone() }
+    try { const res = await api<{ confirmed: number; skipped?: number }>('/api/payments/batch-confirm', { method: 'POST', body: JSON.stringify({ threshold }) }); toast.success(`Confirmed ${res.confirmed} payments${res.skipped ? ` · ${res.skipped} skipped` : ''}`); onOpenChange(false); onDone() }
     catch (e) { toast.error((e as Error).message) } finally { setProcessing(false) }
   }
 
