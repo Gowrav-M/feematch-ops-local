@@ -71,17 +71,25 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   for (const log of auditLogs) {
     const action = log.action
     let type: TimelineEvent['type'] = 'action'
-    let title = action.split('.').map(s => s.charAt(0).toUpperCase() + s.slice(1)).join(' ')
+    // Default title — only used if no specific branch below matches. We
+    // intentionally leave it empty for actions we don't recognise so we
+    // never fall back to the raw "receipt.generate" → "Receipt Generate"
+    // formatting that leaks internal action names to operators.
+    let title = 'Action recorded'
     let severity: TimelineEvent['severity'] = 'info'
 
     if (action.includes('match.confirm')) { type = 'matched'; title = 'Match confirmed'; severity = 'success' }
     else if (action.includes('match.undo')) { type = 'undo'; title = 'Match undone'; severity = 'warning' }
+    else if (action.includes('reject_match') || action.includes('match.reject')) { type = 'unmatched'; title = 'Match rejected'; severity = 'warning' }
     else if (action.includes('split')) { type = 'split'; title = 'Payment split'; severity = 'info' }
     else if (action.includes('duplicate')) { type = 'duplicate'; title = 'Marked as duplicate'; severity = 'error' }
     else if (action.includes('refund')) { type = 'refund'; title = 'Marked for refund'; severity = 'warning' }
     else if (action.includes('unresolved')) { type = 'unresolved'; title = 'Marked unresolved'; severity = 'warning' }
     else if (action.includes('note')) { type = 'note'; title = 'Note added'; severity = 'info' }
     else if (action.includes('batch_confirm')) { type = 'matched'; title = 'Auto-confirmed (batch)'; severity = 'success' }
+    else if (action.includes('receipt.generate') || action.includes('receipt')) { type = 'action'; title = 'Receipt generated'; severity = 'success' }
+    else if (action.includes('screenshot.upload')) { type = 'screenshot'; title = 'Screenshot uploaded'; severity = 'info' }
+    else if (action.includes('webhook')) { type = 'action'; title = 'Gateway webhook received'; severity = 'info' }
 
     events.push({
       id: `audit-${log.id}`,
