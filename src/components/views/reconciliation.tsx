@@ -76,7 +76,10 @@ export function ReconciliationView() {
       api<any[]>(`/api/exceptions`),
     ]).then(([p, e]) => {
       setPayments(p); setExceptions(e)
-      if (!selectedId && p.length) setSelectedId(p[0].id)
+      // Only auto-select the first payment on desktop (width >= 1024 / lg).
+      // On mobile, the sequential workflow should start at the Queue step
+      // so the user can pick a payment rather than being jumped to Evidence.
+      if (!selectedId && p.length && typeof window !== 'undefined' && window.innerWidth >= 1024) setSelectedId(p[0].id)
     }).catch(e => setError(e.message)).finally(() => setLoading(false))
   }, [filters, selectedId])
 
@@ -145,21 +148,23 @@ export function ReconciliationView() {
         </TabsList>
 
         <TabsContent value="queue" className="mt-3">
-          {/* Desktop: 3-panel */}
-          <div className="hidden lg:grid grid-cols-12 gap-3 h-[calc(100vh-200px)]">
-            <div className="col-span-3">
+          {/* Desktop: 3-panel — completely removed from DOM on mobile to
+              prevent zero-height collapsed children from blocking layout.
+              On mobile only the MobileReconciliation flow below renders. */}
+          <div className="hidden lg:grid lg:grid-cols-12 gap-3 h-[calc(100vh-200px)]">
+            <div className="col-span-3 h-full min-h-0 overflow-hidden">
               <PaymentQueue payments={payments} filters={filters} setFilters={setFilters} selectedId={selectedId} onSelect={setSelectedId} />
             </div>
-            <div className="col-span-6">
+            <div className="col-span-6 h-full min-h-0 overflow-hidden">
               {selectedId ? <PaymentDetailPanel paymentId={selectedId} key={selectedId} onChanged={load} /> : <div className="rounded-lg border bg-card h-full flex items-center justify-center"><EmptyState icon={GitCompareArrows} title="Select a payment" description="Choose a payment from the queue to review evidence and matches." /></div>}
             </div>
-            <div className="col-span-3">
+            <div className="col-span-3 h-full min-h-0 overflow-hidden">
               {selectedId ? <MatchCandidatesPanel paymentId={selectedId} key={selectedId + '-m'} onChanged={load} onActionsReady={(a) => { matchActionsRef.current = a }} onMatched={advanceToNext} /> : <div className="rounded-lg border bg-card h-full flex items-center justify-center"><p className="text-xs text-muted-foreground text-center px-4">Match candidates appear here.</p></div>}
             </div>
           </div>
 
-          {/* Mobile: sequential flow */}
-          <div className="lg:hidden space-y-3">
+          {/* Mobile: sequential flow — visible on screens narrower than lg (1024px) */}
+          <div className="block lg:hidden space-y-3">
             <MobileReconciliation payments={payments} filters={filters} setFilters={setFilters} selectedId={selectedId} onSelect={setSelectedId} onChanged={load} onActionsReady={(a) => { matchActionsRef.current = a }} onMatched={advanceToNext} />
           </div>
         </TabsContent>
@@ -203,7 +208,7 @@ function PaymentQueue({ payments, filters, setFilters, selectedId, onSelect }: {
   payments: Payment[]; filters: any; setFilters: (f: any) => void; selectedId: string | null; onSelect: (id: string) => void
 }) {
   return (
-    <div className="rounded-lg border bg-card h-full flex flex-col overflow-hidden">
+    <div className="rounded-lg border bg-card flex flex-col overflow-hidden h-full max-h-[calc(100vh-220px)]">
       <div className="p-2.5 border-b space-y-2">
         <div className="relative">
           <Search className="absolute left-2 top-1.5 h-3 w-3 text-muted-foreground" />
@@ -431,11 +436,11 @@ function MatchCandidatesPanel({ paymentId, onChanged, onActionsReady, onMatched 
     return () => onActionsReady?.({ confirmTop: () => {}, rejectAll: () => {}, openSplit: () => {} })
   }, [data])
 
-  if (loading) return <div className="rounded-lg border bg-card h-full p-4"><LoadingState rows={3} /></div>
-  if (!data || data.suggestions.length === 0) return <div className="rounded-lg border bg-card h-full flex items-center justify-center"><EmptyState icon={HelpCircle} title="No candidates" description="No students match. Request info or keep unresolved." /></div>
+  if (loading) return <div className="rounded-lg border bg-card p-4"><LoadingState rows={3} /></div>
+  if (!data || data.suggestions.length === 0) return <div className="rounded-lg border bg-card flex items-center justify-center min-h-[200px]"><EmptyState icon={HelpCircle} title="No candidates" description="No students match. Request info or keep unresolved." /></div>
 
   return (
-    <div className="rounded-lg border bg-card h-full flex flex-col overflow-hidden">
+    <div className="rounded-lg border bg-card flex flex-col overflow-hidden max-h-[calc(100vh-280px)]">
       <div className="px-3 py-2 border-b">
         <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Suggested Matches</h3>
         <p className="text-[9px] text-muted-foreground mt-0.5">AI suggests · humans confirm</p>

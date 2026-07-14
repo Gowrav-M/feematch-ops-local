@@ -16,8 +16,8 @@
       "successful": true,
       "error": null,
       "violations": [],
-      "passes": 24,
-      "inapplicable": 38,
+      "passes": 25,
+      "inapplicable": 37,
       "incomplete": 2
     },
     {
@@ -136,8 +136,8 @@
       "successful": true,
       "error": null,
       "violations": [],
-      "passes": 24,
-      "inapplicable": 38,
+      "passes": 25,
+      "inapplicable": 37,
       "incomplete": 2
     },
     {
@@ -146,8 +146,8 @@
       "successful": true,
       "error": null,
       "violations": [],
-      "passes": 24,
-      "inapplicable": 38,
+      "passes": 25,
+      "inapplicable": 37,
       "incomplete": 2
     },
     {

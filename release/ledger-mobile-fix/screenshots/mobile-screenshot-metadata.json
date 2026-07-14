@@ -1,0 +1,37 @@
+{
+  "generatedAt": "2026-07-14T09:29:30.197Z",
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "screenshots": [
+    {
+      "filename": "mobile-reconciliation-queue.png",
+      "route": "/?view=reconciliation",
+      "viewport": "390x844",
+      "state": "queue",
+      "sha256": "1682ce3bf9c36256610c3148286acc32e58454af09d9d5488e925fec123e52a5"
+    },
+    {
+      "filename": "mobile-reconciliation-evidence.png",
+      "route": "/?view=reconciliation",
+      "viewport": "390x844",
+      "state": "evidence",
+      "sha256": "53bbc60c70b9ab592aa2b6a948965de4b9edd6530da3165b5eee4cef4cdfb68e"
+    },
+    {
+      "filename": "mobile-reconciliation-match.png",
+      "route": "/?view=reconciliation",
+      "viewport": "390x844",
+      "state": "match",
+      "sha256": "9c6676d84d5bec40c5b8c8139d312a39d63e15800f44aef285933554847a77ba"
+    },
+    {
+      "filename": "mobile-reconciliation-confirmation.png",
+      "route": "/?view=reconciliation",
+      "viewport": "390x844",
+      "state": "confirmation",
+      "sha256": "2fdf74be78c8683758dae284d69a6c8b60f14af304b2a0d7d55dd87c1ec28f2c"
+    }
+  ]
+}
