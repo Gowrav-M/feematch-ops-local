@@ -2366,3 +2366,63 @@ The subagent made focused improvements (no redesign, no new backend systems) to:
 1. **"Before" screenshots are static HTML reconstructions** of commit 451be76, not live screenshots from a git checkout. They are faithful to the original code structure and clearly labelled as "reconstructed" in both the PDF cover note and each page's caption. This was necessary because the current dev server runs the redesigned dark-sidebar version, and reverting would risk breaking the running session.
 2. **Import workflow screenshots** — only the file-upload step was captured. The spreadsheet preview and column mapping steps require interactive CSV input that the automated capture script couldn't fully drive. The `import-file-upload.png` screenshot shows the new dropzone UI.
 3. **Mobile screenshots** — not re-captured this round. The previous round's mobile screenshots in `qa/final-visual/mobile/` remain valid since no mobile-specific code changed.
+
+---
+
+## Checkpoint 1: Production Readiness Audit + Architecture + Data Model
+
+### Agent: main orchestrator (Explore subagent for audit)
+
+### Task
+Phase 0 audit of the FeeMatch Ops workspace and creation of all Checkpoint 1 planning documents for the "PRODUCTION FOUNDATION AND CONTROLLED AGENTIC AUTOMATION V1" effort.
+
+### Work Log
+
+- Launched an Explore subagent to systematically inspect every source file, configuration, and seed data. The subagent returned a comprehensive 18-section audit report covering framework, database, API routes, auth, multi-tenancy, demo-data deps, env vars, background jobs, import pipeline, matching engine, ledger calc, audit logging, message delivery, receipt generation, deployment, tests, observability, and security risks.
+- Based on the audit findings, wrote 10 planning documents:
+  1. `docs/PRODUCTION_READINESS_AUDIT.md` — full audit with 5 CRITICAL, 7 HIGH, 8 MEDIUM, 5 LOW security risks
+  2. `docs/ARCHITECTURE.md` — proposed architecture preserving the approved frontend, adding Financial Transaction Service Layer, Inngest job queue, PostgreSQL, real auth
+  3. `docs/DATA_MODEL.md` — 30+ entities with relationships, financial ownership rules, indexes, RLS patterns
+  4. `docs/FINANCIAL_INVARIANTS.md` — closing formula, credit-is-informational rule, prohibited mutations, transaction safety, concurrency control, 15 test cases
+  5. `docs/AGENTIC_WORKFLOWS.md` — 6 agents (Ingestion, Matching, Reconciliation, Exception Triage, Communication, Monitoring) as durable Inngest workflows
+  6. `docs/SECURITY_MODEL.md` — security requirements, risk register with remediation plan, verification checklist
+  7. `docs/DEPLOYMENT_RUNBOOK.md` — staging env, build, env vars, migrations, health checks, rollback (outline)
+  8. `docs/INCIDENT_RUNBOOK.md` — severity levels, response steps, common incidents, escalation (outline)
+  9. `docs/BACKUP_AND_RESTORE.md` — backup strategy, restore procedure, retention policy (outline)
+  10. `docs/PILOT_CHECKLIST.md` — 15-section checklist for institute pilot readiness (outline)
+- Created `.env.example` documenting all required environment variables.
+
+### Key Findings (from audit)
+
+- **Overall verdict: NOT PRODUCTION READY.** The project's own runbook says "NO-GO for public launch."
+- **5 CRITICAL security vulnerabilities:** auto-provisioned owner session, role escalation, webhook secret fallback, receipt XSS, webhook orgId from body.
+- **No real authentication** — `next-auth` installed but never used. Auto-provision gives any visitor full owner access.
+- **Float currency storage** in SQLite — rounding errors will accumulate.
+- **No transactions** on financial mutations — crash leaves inconsistent state.
+- **No background jobs** — `setTimeout` fakes message delivery.
+- **No tests** beyond the 9-case ledger formula script.
+- **No observability** — no structured logging, no Sentry, no health endpoint.
+- **Production ships with dev database** — `db/custom.db` is copied into the build tarball.
+- **Ledger formula is correct** (the one bright spot — opening balance is included, credit is not double-subtracted).
+- **38 API routes all exist and are tenant-scoped** — good application-level multi-tenancy.
+- **Audit logging has good coverage** but `ipAddress` is always null and `actorRole` is untrustable post-escalation.
+
+### Stage Summary
+
+- All 10 planning documents written.
+- `.env.example` created.
+- No code changes made (Checkpoint 1 is planning only).
+- No migrations created.
+- No cron jobs created.
+- Ready for user review before proceeding to Checkpoint 2.
+
+### Unresolved Risks / Business Decisions Needed
+
+1. **Auth platform choice:** NextAuth.js vs Supabase Auth — both are viable; NextAuth is already installed.
+2. **Job queue platform:** Inngest vs QStash vs BullMQ — Inngest recommended for Next.js integration.
+3. **Deployment platform:** Vercel vs Docker+VM — Vercel is simpler but requires Supabase; Docker gives more control.
+4. **WhatsApp Business API:** Need Meta Business verification + DLT template approval (Indian regulation) — timeline?
+5. **lateFee in closing formula:** Currently excluded. Should it be included? (Recommendation: yes.)
+6. **Auto-match default:** Disabled by default for pilot. When to enable?
+7. **Pilot institute:** Which institute? How many students? Real bank statement format?
+8. **Message delivery:** WhatsApp Cloud API requires a verified Business account. Is there an SMS fallback?
