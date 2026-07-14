@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requireSession, requireRole, tenant, audit, serialize, ForbiddenError } from '@/lib/session'
+import {requireSession, requireRole, tenant, audit, serialize, ForbiddenError, num } from '@/lib/session'
 
 export const dynamic = 'force-dynamic'
 
@@ -53,28 +53,28 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         where: { organizationId: orgId, studentId: student.id, status: { in: ['due', 'partial', 'overdue'] } },
         orderBy: { dueDate: 'asc' },
       })
-      if (fi) allocations = [{ feeInstanceId: fi.id, amount: payment.amount }]
+      if (fi) allocations = [{ feeInstanceId: fi.id, amount: num(payment.amount) }]
     }
 
     if (allocations) {
       let allocated = 0
       for (const a of allocations) {
-        if (a.amount <= 0) continue
+        if (num(a.amount) <= 0) continue
         await db.paymentAllocation.create({
-          data: { organizationId: orgId, paymentId: payment.id, paymentMatchId: match.id, feeInstanceId: a.feeInstanceId, amount: a.amount },
+          data: { organizationId: orgId, paymentId: payment.id, paymentMatchId: match.id, feeInstanceId: a.feeInstanceId, amount: num(a.amount) },
         })
         const fi = await db.feeInstance.findFirst({ where: { id: a.feeInstanceId, organizationId: orgId } })
         if (fi) {
-          const newPaid = fi.paidAmount + a.amount
-          const remaining = fi.amount - fi.discount - fi.scholarship - fi.waiver - newPaid
+          const newPaid = num(fi.paidAmount) + num(a.amount)
+          const remaining = num(fi.amount) - num(fi.discount) - num(fi.scholarship) - num(fi.waiver) - newPaid
           await db.feeInstance.update({
             where: { id: fi.id },
             data: { paidAmount: newPaid, status: remaining <= 0 ? 'paid' : 'partial' },
           })
-          allocated += a.amount
+          allocated += num(a.amount)
         }
       }
-      await db.payment.update({ where: { id: payment.id }, data: { status: allocated < payment.amount ? 'split' : 'matched' } })
+      await db.payment.update({ where: { id: payment.id }, data: { status: allocated < num(payment.amount) ? 'split' : 'matched' } })
     } else {
       await db.payment.update({ where: { id: payment.id }, data: { status: 'matched' } })
     }
@@ -87,7 +87,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       action: 'payment.match.confirm',
       entityType: 'payment',
       entityId: payment.id,
-      after: { studentId: student.id, studentName: student.name, amount: payment.amount, allocations },
+      after: { studentId: student.id, studentName: student.name, amount: num(payment.amount), allocations },
     })
 
     return NextResponse.json(serialize({ ok: true, matchId: match.id }))

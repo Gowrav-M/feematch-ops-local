@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireSession, requireRole, tenant, audit, serialize } from '@/lib/session'
+import { handleApiError } from '@/lib/api-handler'
 
 export const dynamic = 'force-dynamic'
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+
   const ctx = await requireSession()
   requireRole(ctx, 'accountant')
   const orgId = tenant(ctx)
@@ -22,4 +25,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const fi = await db.feeInstance.update({ where: { id }, data: body })
   await audit(ctx, { action: 'fee_instance.update', entityType: 'fee_instance', entityId: id, before, after: body })
   return NextResponse.json(serialize(fi))
+  } catch (e) {
+    const r = handleApiError(e)
+    if (r) return r
+    throw e
+  }
 }

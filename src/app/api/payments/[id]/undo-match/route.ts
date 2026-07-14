@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requireSession, requireRole, tenant, audit, serialize, ForbiddenError } from '@/lib/session'
+import {requireSession, requireRole, tenant, audit, serialize, ForbiddenError, num } from '@/lib/session'
 
 export const dynamic = 'force-dynamic'
 
@@ -44,8 +44,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     for (const alloc of match.allocations) {
       const fi = await db.feeInstance.findFirst({ where: { id: alloc.feeInstanceId, organizationId: orgId } })
       if (fi) {
-        const newPaid = Math.max(0, fi.paidAmount - alloc.amount)
-        const remaining = fi.amount - fi.discount - fi.scholarship - fi.waiver - newPaid
+        const newPaid = Math.max(0, num(fi.paidAmount) - num(alloc.amount))
+        const remaining = num(fi.amount) - num(fi.discount) - num(fi.scholarship) - num(fi.waiver) - newPaid
         await db.feeInstance.update({
           where: { id: fi.id },
           data: {

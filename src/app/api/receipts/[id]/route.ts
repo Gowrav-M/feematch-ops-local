@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requireSession, tenant, audit } from '@/lib/session'
+import { requireOrganisationContext, requirePermission } from '@/lib/org-context'
+import { audit, serialize, tenant } from '@/lib/session'
+import { handleApiError } from '@/lib/api-handler'
 
 export const dynamic = 'force-dynamic'
 
@@ -8,9 +10,16 @@ export const dynamic = 'force-dynamic'
  * Returns a printable HTML receipt for a confirmed payment.
  * The HTML is designed to be opened in a new tab and printed to PDF via the browser.
  * Only confirmed/matched payments can have receipts.
+ *
+ * CRITICAL FIX C4 (Checkpoint 2): ALL interpolated DB values are HTML-escaped
+ * via `escapeHtml()` to prevent session-hijacking via payer/student names
+ * containing `<script>` tags.
  */
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const ctx = await requireSession()
+  try {
+
+  const ctx = await requireOrganisationContext()
+  requirePermission(ctx, 'receipts.generate')
   const orgId = tenant(ctx)
   const { id } = await params
 
@@ -30,34 +39,87 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const allocations = match?.allocations || []
 
   // Audit the receipt generation
-  await audit(ctx, { action: 'receipt.generate', entityType: 'payment', entityId: payment.id, after: { studentId: student?.id, amount: payment.amount } })
+  await audit(ctx, { action: 'receipt.generate', entityType: 'payment', entityId: payment.id, after: { studentId: student?.id, amount: payment.amount.toString() } })
 
   const html = generateReceiptHTML(payment, org, student, allocations)
   return new NextResponse(html, {
     headers: { 'content-type': 'text/html; charset=utf-8' },
   })
+  } catch (e) {
+    const r = handleApiError(e)
+    if (r) return r
+    throw e
+  }
 }
 
-function generateReceiptHTML(payment: any, org: any, student: any, allocations: any[]): string {
+/** Escape a string for safe interpolation into HTML text content or attributes. */
+function escapeHtml(value: unknown): string {
+  if (value === null || value === undefined) return ''
+  const s = String(value)
+  return s
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+function generateReceiptHTML(
+  payment: {
+    id: string
+    paidAt: Date
+    amount: { toString: () => string }
+    status: string
+    payerName: string | null
+    utr: string | null
+    reference: string | null
+    type: string
+    source?: { label: string | null } | null
+  },
+  org: { name: string; city: string | null; contactPerson: string | null; timezone: string } | null,
+  student: {
+    name: string
+    studentCode: string
+    batch?: { name: string } | null
+    contacts: { name: string; phone: string; isPrimary: boolean }[]
+  } | null,
+  allocations: { amount: { toString: () => string }; feeInstance?: { description: string } | null }[]
+): string {
   const date = new Date(payment.paidAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
   const time = new Date(payment.paidAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
-  const amount = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(payment.amount)
-  const receiptNo = `RCPT-${payment.id.slice(-8).toUpperCase()}`
-  const primaryContact = student?.contacts.find((c: any) => c.isPrimary) || student?.contacts[0]
+  const amount = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Number(payment.amount.toString()))
+  const receiptNo = `RCPT-${escapeHtml(payment.id.slice(-8).toUpperCase())}`
+  const primaryContact = student?.contacts.find((c) => c.isPrimary) || student?.contacts[0]
 
-  const allocationsRows = allocations.map((a: any) => `
-    <tr>
-      <td>${a.feeInstance?.description || 'Fee'}</td>
-      <td style="text-align:right">${new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(a.amount)}</td>
-    </tr>
-  `).join('')
+  // EVERY interpolated value below is escaped. Never concatenate raw DB values.
+  const allocationsRows = allocations
+    .map((a) => {
+      const label = escapeHtml(a.feeInstance?.description || 'Fee')
+      const amt = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Number(a.amount.toString()))
+      return `<tr><td>${label}</td><td style="text-align:right">${escapeHtml(amt)}</td></tr>`
+    })
+    .join('')
+
+  const orgName = escapeHtml(org?.name)
+  const orgCity = escapeHtml(org?.city || '')
+  const orgContact = escapeHtml(org?.contactPerson || '')
+  const orgTimezone = escapeHtml(org?.timezone || '')
+  const paymentStatus = escapeHtml(payment.status)
+  const studentName = escapeHtml(student?.name || '—')
+  const studentCode = escapeHtml(student?.studentCode || '—')
+  const batchName = escapeHtml(student?.batch?.name || '—')
+  const payerName = escapeHtml(payment.payerName || '—')
+  const sourceLabel = escapeHtml(payment.source?.label || payment.type)
+  const utr = escapeHtml(payment.utr || payment.reference || '—')
+  const parentName = escapeHtml(primaryContact?.name || '')
+  const parentPhone = escapeHtml(primaryContact?.phone || '')
 
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Receipt ${receiptNo} — ${org.name}</title>
+<title>Receipt ${receiptNo} — ${orgName}</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f5; padding: 24px; color: #1a1a1a; }
@@ -100,46 +162,46 @@ function generateReceiptHTML(payment: any, org: any, student: any, allocations: 
   </div>
   <div class="body">
     <div class="org-info">
-      <h2>${org.name}</h2>
-      <p>${org.city || ''} · ${org.contactPerson || ''} · ${org.timezone}</p>
+      <h2>${orgName}</h2>
+      <p>${orgCity} · ${orgContact} · ${orgTimezone}</p>
     </div>
     <div class="grid">
       <div class="field">
         <div class="label">Receipt Date</div>
-        <div class="value">${date} · ${time}</div>
+        <div class="value">${escapeHtml(date)} · ${escapeHtml(time)}</div>
       </div>
       <div class="field">
         <div class="label">Payment Status</div>
-        <div class="value"><span class="status-badge">${payment.status}</span></div>
+        <div class="value"><span class="status-badge">${paymentStatus}</span></div>
       </div>
       <div class="field">
         <div class="label">Student</div>
-        <div class="value">${student?.name || '—'}</div>
+        <div class="value">${studentName}</div>
       </div>
       <div class="field">
         <div class="label">Student Code</div>
-        <div class="value" style="font-family: monospace">${student?.studentCode || '—'}</div>
+        <div class="value" style="font-family: monospace">${studentCode}</div>
       </div>
       <div class="field">
         <div class="label">Payer Name</div>
-        <div class="value">${payment.payerName || '—'}</div>
+        <div class="value">${payerName}</div>
       </div>
       <div class="field">
         <div class="label">Payment Source</div>
-        <div class="value">${payment.source?.label || payment.type}</div>
+        <div class="value">${sourceLabel}</div>
       </div>
       <div class="field">
         <div class="label">UTR / Reference</div>
-        <div class="value" style="font-family: monospace">${payment.utr || payment.reference || '—'}</div>
+        <div class="value" style="font-family: monospace">${utr}</div>
       </div>
       <div class="field">
         <div class="label">Batch</div>
-        <div class="value">${student?.batch?.name || '—'}</div>
+        <div class="value">${batchName}</div>
       </div>
     </div>
     <div class="amount-box">
       <span class="label">Amount Received</span>
-      <span class="value">${amount}</span>
+      <span class="value">${escapeHtml(amount)}</span>
     </div>
     ${allocations.length > 0 ? `
     <table>
@@ -154,13 +216,13 @@ function generateReceiptHTML(payment: any, org: any, student: any, allocations: 
     ${primaryContact ? `
     <div class="field" style="margin-top: 16px">
       <div class="label">Parent / Guardian</div>
-      <div class="value">${primaryContact.name} · ${primaryContact.phone}</div>
+      <div class="value">${parentName} · ${parentPhone}</div>
     </div>
     ` : ''}
   </div>
   <div class="footer">
     <p>This receipt is generated by FeeMatch Ops based on a confirmed payment record.</p>
-    <p>Source of truth: ${payment.source?.label || payment.type} ${payment.utr ? `· UTR: ${payment.utr}` : ''}</p>
+    <p>Source of truth: ${sourceLabel} ${payment.utr ? `· UTR: ${utr}` : ''}</p>
     <p class="note">Screenshots are evidence, not confirmation. This receipt is valid only for confirmed payments.</p>
   </div>
 </div>

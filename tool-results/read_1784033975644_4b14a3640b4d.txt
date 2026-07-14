@@ -1,0 +1,711 @@
+    37→async function main() {
+    38→  console.log('🌱 Seeding FeeMatch Ops demo data...')
+    39→
+    40→  // ── Demo org ──────────────────────────────────────────────
+    41→  const demoOrg = await db.organization.upsert({
+    42→    where: { id: 'org_demo_brightminds' },
+    43→    update: {},
+    44→    create: {
+    45→      id: 'org_demo_brightminds',
+    46→      name: 'BrightMinds Academy (Demo)',
+    47→      city: 'Pune',
+    48→      currency: 'INR',
+    49→      timezone: 'Asia/Kolkata',
+    50→      contactPerson: 'Demo Owner',
+    51→      isDemo: true,
+    52→      retentionDays: 365,
+    53→    },
+    54→  })
+    55→
+    56→  // ── Second org (isolation proof) ─────────────────────────
+    57→  const otherOrg = await db.organization.upsert({
+    58→    where: { id: 'org_other_institute' },
+    59→    update: {},
+    60→    create: {
+    61→      id: 'org_other_institute',
+    62→      name: 'Sunrise Tutorials',
+    63→      city: 'Nagpur',
+    64→      currency: 'INR',
+    65→      timezone: 'Asia/Kolkata',
+    66→      contactPerson: 'Other Owner',
+    67→      isDemo: false,
+    68→      retentionDays: 365,
+    69→    },
+    70→  })
+    71→
+    72→  // ── Users ────────────────────────────────────────────────
+    73→  const demoOwner = await db.user.upsert({
+    74→    where: { email: 'owner@demo.feematch.in' },
+    75→    update: {},
+    76→    create: { email: 'owner@demo.feematch.in', name: 'Demo Owner' },
+    77→  })
+    78→  const demoAccountant = await db.user.upsert({
+    79→    where: { email: 'accountant@demo.feematch.in' },
+    80→    update: {},
+    81→    create: { email: 'accountant@demo.feematch.in', name: 'Demo Accountant' },
+    82→  })
+    83→  const demoReviewer = await db.user.upsert({
+    84→    where: { email: 'reviewer@demo.feematch.in' },
+    85→    update: {},
+    86→    create: { email: 'reviewer@demo.feematch.in', name: 'Demo Reviewer' },
+    87→  })
+    88→  const demoReadonly = await db.user.upsert({
+    89→    where: { email: 'readonly@demo.feematch.in' },
+    90→    update: {},
+    91→    create: { email: 'readonly@demo.feematch.in', name: 'Demo Auditor' },
+    92→  })
+    93→  const otherOwner = await db.user.upsert({
+    94→    where: { email: 'owner@sunrise.in' },
+    95→    update: {},
+    96→    create: { email: 'owner@sunrise.in', name: 'Sunrise Owner' },
+    97→  })
+    98→
+    99→  // ── Memberships ──────────────────────────────────────────
+   100→  await db.organizationMember.upsert({
+   101→    where: { organizationId_userId: { organizationId: demoOrg.id, userId: demoOwner.id } },
+   102→    update: { role: 'owner' },
+   103→    create: { organizationId: demoOrg.id, userId: demoOwner.id, role: 'owner' },
+   104→  })
+   105→  await db.organizationMember.upsert({
+   106→    where: { organizationId_userId: { organizationId: demoOrg.id, userId: demoAccountant.id } },
+   107→    update: { role: 'accountant' },
+   108→    create: { organizationId: demoOrg.id, userId: demoAccountant.id, role: 'accountant' },
+   109→  })
+   110→  await db.organizationMember.upsert({
+   111→    where: { organizationId_userId: { organizationId: demoOrg.id, userId: demoReviewer.id } },
+   112→    update: { role: 'reviewer' },
+   113→    create: { organizationId: demoOrg.id, userId: demoReviewer.id, role: 'reviewer' },
+   114→  })
+   115→  await db.organizationMember.upsert({
+   116→    where: { organizationId_userId: { organizationId: demoOrg.id, userId: demoReadonly.id } },
+   117→    update: { role: 'read_only' },
+   118→    create: { organizationId: demoOrg.id, userId: demoReadonly.id, role: 'read_only' },
+   119→  })
+   120→  // demoOwner also belongs to otherOrg (to demo tenant switching & isolation)
+   121→  await db.organizationMember.upsert({
+   122→    where: { organizationId_userId: { organizationId: otherOrg.id, userId: demoOwner.id } },
+   123→    update: { role: 'owner' },
+   124→    create: { organizationId: otherOrg.id, userId: demoOwner.id, role: 'owner' },
+   125→  })
+   126→  await db.organizationMember.upsert({
+   127→    where: { organizationId_userId: { organizationId: otherOrg.id, userId: otherOwner.id } },
+   128→    update: { role: 'owner' },
+   129→    create: { organizationId: otherOrg.id, userId: otherOwner.id, role: 'owner' },
+   130→  })
+   131→
+   132→  // ── Branches ─────────────────────────────────────────────
+   133→  const branchMain = await db.branch.upsert({
+   134→    where: { id: 'demo_branch_main' },
+   135→    update: {},
+   136→    create: { id: 'demo_branch_main', organizationId: demoOrg.id, name: 'FC Road', city: 'Pune' },
+   137→  })
+   138→  const branchKothrud = await db.branch.upsert({
+   139→    where: { id: 'demo_branch_kothrud' },
+   140→    update: {},
+   141→    create: { id: 'demo_branch_kothrud', organizationId: demoOrg.id, name: 'Kothrud', city: 'Pune' },
+   142→  })
+   143→  // other org branch
+   144→  await db.branch.upsert({
+   145→    where: { id: 'other_branch_main' },
+   146→    update: {},
+   147→    create: { id: 'other_branch_main', organizationId: otherOrg.id, name: 'Main', city: 'Nagpur' },
+   148→  })
+   149→
+   150→  // ── Batches ──────────────────────────────────────────────
+   151→  const batches = [] as { id: string; name: string; code: string; branchId: string }[]
+   152→  for (let i = 0; i < BATCHES.length; i++) {
+   153→    const b = BATCHES[i]
+   154→    const id = `demo_batch_${i}`
+   155→    await db.batch.upsert({
+   156→      where: { id },
+   157→      update: {},
+   158→      create: { id, organizationId: demoOrg.id, name: b.name, code: b.code, branchId: i === 2 ? branchKothrud.id : branchMain.id },
+   159→    })
+   160→    batches.push({ id, ...b, branchId: i === 2 ? branchKothrud.id : branchMain.id })
+   161→  }
+   162→
+   163→  // ── Fee plans ────────────────────────────────────────────
+   164→  const planMonthly = await db.feePlan.upsert({
+   165→    where: { id: 'demo_plan_monthly' },
+   166→    update: {},
+   167→    create: { id: 'demo_plan_monthly', organizationId: demoOrg.id, name: 'Monthly Tuition', frequency: 'monthly', amount: 6000 },
+   168→  })
+   169→  const planQuarterly = await db.feePlan.upsert({
+   170→    where: { id: 'demo_plan_quarterly' },
+   171→    update: {},
+   172→    create: { id: 'demo_plan_quarterly', organizationId: demoOrg.id, name: 'Quarterly Tuition', frequency: 'quarterly', amount: 16000 },
+   173→  })
+   174→  const planOneTime = await db.feePlan.upsert({
+   175→    where: { id: 'demo_plan_onetime' },
+   176→    update: {},
+   177→    create: { id: 'demo_plan_onetime', organizationId: demoOrg.id, name: 'Registration (one-time)', frequency: 'one_time', amount: 2500 },
+   178→  })
+   179→
+   180→  // ── Students (30) ────────────────────────────────────────
+   181→  const students = [] as { id: string; code: string; name: string; batchId: string; branchId: string }[]
+   182→  for (let i = 0; i < 30; i++) {
+   183→    const id = `demo_student_${i}`
+   184→    const code = `BM${String(1001 + i)}`
+   185→    const batch = batches[i % batches.length]
+   186→    const branchId = batch.branchId
+   187→    await db.student.upsert({
+   188→      where: { id },
+   189→      update: {},
+   190→      create: {
+   191→        id,
+   192→        organizationId: demoOrg.id,
+   193→        studentCode: code,
+   194→        name: DEMO_STUDENT_NAMES[i],
+   195→        batchId: batch.id,
+   196→        branchId,
+   197→        active: i !== 12, // one inactive student (for exception demo)
+   198→      },
+   199→    })
+   200→    // primary contact (parent)
+   201→    await db.studentContact.upsert({
+   202→      where: { id: `demo_contact_${i}` },
+   203→      update: {},
+   204→      create: {
+   205→        id: `demo_contact_${i}`,
+   206→        organizationId: demoOrg.id,
+   207→        studentId: id,
+   208→        relation: 'parent',
+   209→        name: `${pick(FIRST, i)} ${pick(LAST, i)}`,
+   210→        phone: phone(i),
+   211→        isPrimary: true,
+   212→      },
+   213→    })
+   214→    // consent
+   215→    await db.consent.upsert({
+   216→      where: { organizationId_studentId_channel: { organizationId: demoOrg.id, studentId: id, channel: 'whatsapp' } },
+   217→      update: {},
+   218→      create: {
+   219→        organizationId: demoOrg.id,
+   220→        studentId: id,
+   221→        channel: 'whatsapp',
+   222→        status: i % 9 === 0 ? 'denied' : 'granted',
+   223→        method: 'import',
+   224→      },
+   225→    })
+   226→    students.push({ id, code, name: DEMO_STUDENT_NAMES[i], batchId: batch.id, branchId })
+   227→  }
+   228→
+   229→  // ── Fee instances (monthly due this cycle) ───────────────
+   230→  const now = new Date()
+   231→  const dueThisMonth = new Date(now.getFullYear(), now.getMonth(), 10)
+   232→  const overdueDate = new Date(now.getFullYear(), now.getMonth() - 1, 5)
+   233→  for (let i = 0; i < students.length; i++) {
+   234→    const s = students[i]
+   235→    // monthly due instance
+   236→    await db.feeInstance.create({
+   237→      data: {
+   238→        organizationId: demoOrg.id,
+   239→        studentId: s.id,
+   240→        feePlanId: planMonthly.id,
+   241→        branchId: s.branchId,
+   242→        batchId: s.batchId,
+   243→        description: `Monthly tuition — ${now.toLocaleString('en-IN', { month: 'long' })}`,
+   244→        amount: 6000,
+   245→        dueDate: dueThisMonth,
+   246→        status: 'due',
+   247→      },
+   248→    }).catch(() => {})
+   249→    // some have an overdue instance from last month
+   250→    if (i % 4 === 0) {
+   251→      await db.feeInstance.create({
+   252→        data: {
+   253→          organizationId: demoOrg.id,
+   254→          studentId: s.id,
+   255→          feePlanId: planMonthly.id,
+   256→          branchId: s.branchId,
+   257→          batchId: s.batchId,
+   258→          description: `Monthly tuition — ${overdueDate.toLocaleString('en-IN', { month: 'long' })}`,
+   259→          amount: 6000,
+   260→          lateFee: 500,
+   261→          dueDate: overdueDate,
+   262→          status: 'overdue',
+   263→        },
+   264→      }).catch(() => {})
+   265→    }
+   266→  }
+   267→
+   268→  // ── Payment sources ──────────────────────────────────────
+   269→  const srcBank = await db.paymentSource.upsert({
+   270→    where: { id: 'demo_src_bank' },
+   271→    update: {},
+   272→    create: { id: 'demo_src_bank', organizationId: demoOrg.id, label: 'HDFC Current — 4521', type: 'bank' },
+   273→  })
+   274→  const srcUpi = await db.paymentSource.upsert({
+   275→    where: { id: 'demo_src_upi' },
+   276→    update: {},
+   277→    create: { id: 'demo_src_upi', organizationId: demoOrg.id, label: 'UPI — brightminds@hdfc', type: 'upi' },
+   278→  })
+   279→  const srcGateway = await db.paymentSource.upsert({
+   280→    where: { id: 'demo_src_gateway' },
+   281→    update: {},
+   282→    create: { id: 'demo_src_gateway', organizationId: demoOrg.id, label: 'Razorpay — Live', type: 'gateway', provider: 'razorpay', webhookSecret: 'demo_wh_secret_replace_in_prod' },
+   283→  })
+   284→  await db.paymentSource.upsert({
+   285→    where: { id: 'other_src_bank' },
+   286→    update: {},
+   287→    create: { id: 'other_src_bank', organizationId: otherOrg.id, label: 'SBI Current — 7788', type: 'bank' },
+   288→  })
+   289→
+   290→  // ── Message templates ────────────────────────────────────
+   291→  const templates = [
+   292→    { key: 'payment_received', name: 'Payment Received', body: 'Hi {{parent_name}}, we received ₹{{amount}} for {{student_name}} ({{student_code}}) on {{date}}. UTR: {{utr}}. Thank you! — BrightMinds', category: 'transactional' },
+   293→    { key: 'not_found', name: 'Payment Not Yet Found', body: 'Hi {{parent_name}}, we could not locate your payment of ₹{{amount}} yet. Please share the UTR/reference. — BrightMinds', category: 'transactional' },
+   294→    { key: 'send_utr', name: 'Please Send UTR', body: 'Hi {{parent_name}}, to confirm your payment of ₹{{amount}}, please reply with the UTR/transaction reference. — BrightMinds', category: 'transactional' },
+   295→    { key: 'partial', name: 'Partial Payment Received', body: 'Hi {{parent_name}}, we received ₹{{paid}} of ₹{{due}} for {{student_name}}. Remaining: ₹{{remaining}}. Due: {{due_date}}. — BrightMinds', category: 'transactional' },
+   296→    { key: 'remaining', name: 'Remaining Amount Reminder', body: 'Hi {{parent_name}}, remaining fee for {{student_name}} is ₹{{remaining}}. Kindly clear before {{due_date}}. — BrightMinds', category: 'reminder' },
+   297→    { key: 'upcoming', name: 'Upcoming Due Reminder', body: 'Hi {{parent_name}}, fee of ₹{{amount}} for {{student_name}} is due on {{due_date}}. — BrightMinds', category: 'reminder' },
+   298→    { key: 'overdue', name: 'Overdue Reminder', body: 'Hi {{parent_name}}, fee of ₹{{amount}} for {{student_name}} was due on {{due_date}} and is overdue. Please clear at the earliest. — BrightMinds', category: 'reminder' },
+   299→    { key: 'receipt', name: 'Receipt', body: 'Receipt: {{student_name}} ({{student_code}}) — ₹{{amount}} received via {{source}} on {{date}}. UTR: {{utr}}. Balance: ₹{{balance}}. — BrightMinds', category: 'transactional' },
+   300→    { key: 'promise_to_pay', name: 'Promise-to-Pay Confirmation', body: 'Hi {{parent_name}}, noted your promise to pay ₹{{amount}} by {{promise_date}} for {{student_name}}. — BrightMinds', category: 'reminder' },
+   301→  ]
+   302→  for (const t of templates) {
+   303→    await db.messageTemplate.upsert({
+   304→      where: { organizationId_key: { organizationId: demoOrg.id, key: t.key } },
+   305→      update: { body: t.body, approved: true },
+   306→      create: { organizationId: demoOrg.id, ...t, approved: true },
+   307→    })
+   308→  }
+   309→
+   310→  // ── Bank import + transactions ───────────────────────────
+   311→  const bankImport = await db.bankImport.create({
+   312→    data: {
+   313→      id: 'demo_bankimport_1',
+   314→      organizationId: demoOrg.id,
+   315→      sourceId: srcBank.id,
+   316→      fileName: 'hdfc_stmt_oct.csv',
+   317→      rowCount: 25,
+   318→      status: 'complete',
+   319→    },
+   320→  })
+   321→
+   322→  // ── Payments ─────────────────────────────────────────────
+   323→  // 20 matched, 3 partial, 5 unresolved exceptions, 2 duplicate screenshots, 1 duplicate UTR
+   324→  const matchedPayments = []
+   325→  for (let i = 0; i < 20; i++) {
+   326→    const s = students[i]
+   327→    const utr = `UTR${1000000 + i * 137}`
+   328→    const amount = 6000
+   329→    const paidAt = new Date(now.getFullYear(), now.getMonth(), Math.max(1, 5 + i))
+   330→    const source = i % 3 === 0 ? srcGateway : i % 3 === 1 ? srcUpi : srcBank
+   331→    const p = await db.payment.create({
+   332→      data: {
+   333→        organizationId: demoOrg.id,
+   334→        sourceId: source.id,
+   335→        type: source.type,
+   336→        amount,
+   337→        payerName: `${pick(FIRST, i)} ${pick(LAST, i)}`,
+   338→        payerPhone: phone(i),
+   339→        utr,
+   340→        reference: `NEFT-${i}`,
+   341→        paidAt,
+   342→        receivedAt: paidAt,
+   343→        status: 'matched',
+   344→        gatewayEventId: source.type === 'gateway' ? `evt_${i}` : null,
+   345→      },
+   346→    })
+   347→    // bank transaction row
+   348→    await db.bankTransaction.create({
+   349→      data: {
+   350→        organizationId: demoOrg.id,
+   351→        bankImportId: bankImport.id,
+   352→        paymentId: p.id,
+   353→        amount,
+   354→        payerName: p.payerName!,
+   355→        payerAccount: `****${1000 + i}`,
+   356→        utr,
+   357→        reference: p.reference!,
+   358→        date: paidAt,
+   359→        reconciled: true,
+   360→      },
+   361→    })
+   362→    // match + allocation
+   363→    const match = await db.paymentMatch.create({
+   364→      data: {
+   365→        organizationId: demoOrg.id,
+   366→        paymentId: p.id,
+   367→        studentId: s.id,
+   368→        confirmedBy: demoAccountant.id,
+   369→        confirmedRole: 'accountant',
+   370→        confirmedAt: paidAt,
+   371→        status: 'confirmed',
+   372→      },
+   373→    })
+   374→    // find a due fee instance for this student
+   375→    const fi = await db.feeInstance.findFirst({
+   376→      where: { organizationId: demoOrg.id, studentId: s.id, status: { in: ['due', 'partial'] } },
+   377→    })
+   378→    if (fi) {
+   379→      await db.paymentAllocation.create({
+   380→        data: {
+   381→          organizationId: demoOrg.id,
+   382→          paymentId: p.id,
+   383→          paymentMatchId: match.id,
+   384→          feeInstanceId: fi.id,
+   385→          amount,
+   386→        },
+   387→      })
+   388→      const newPaid = fi.paidAmount + amount
+   389→      await db.feeInstance.update({
+   390→        where: { id: fi.id },
+   391→        data: { paidAmount: newPaid, status: newPaid >= fi.amount - fi.discount - fi.scholarship - fi.waiver ? 'paid' : 'partial' },
+   392→      })
+   393→    }
+   394→    matchedPayments.push(p)
+   395→  }
+   396→
+   397→  // 3 partial payments (underpayments)
+   398→  for (let i = 20; i < 23; i++) {
+   399→    const s = students[i]
+   400→    const utr = `UTR${2000000 + i}`
+   401→    const amount = 3500 // short of 6000
+   402→    const paidAt = new Date(now.getFullYear(), now.getMonth(), 8)
+   403→    const p = await db.payment.create({
+   404→      data: {
+   405→        organizationId: demoOrg.id,
+   406→        sourceId: srcUpi.id,
+   407→        type: 'upi',
+   408→        amount,
+   409→        payerName: `${pick(FIRST, i)} ${pick(LAST, i)}`,
+   410→        payerPhone: phone(i),
+   411→        utr,
+   412→        reference: `UPI-${i}`,
+   413→        paidAt,
+   414→        receivedAt: paidAt,
+   415→        status: 'matched',
+   416→      },
+   417→    })
+   418→    const match = await db.paymentMatch.create({
+   419→      data: {
+   420→        organizationId: demoOrg.id,
+   421→        paymentId: p.id,
+   422→        studentId: s.id,
+   423→        confirmedBy: demoAccountant.id,
+   424→        confirmedRole: 'accountant',
+   425→        confirmedAt: paidAt,
+   426→        status: 'confirmed',
+   427→      },
+   428→    })
+   429→    const fi = await db.feeInstance.findFirst({
+   430→      where: { organizationId: demoOrg.id, studentId: s.id, status: 'due' },
+   431→    })
+   432→    if (fi) {
+   433→      await db.paymentAllocation.create({
+   434→        data: { organizationId: demoOrg.id, paymentId: p.id, paymentMatchId: match.id, feeInstanceId: fi.id, amount },
+   435→      })
+   436→      const newPaid = fi.paidAmount + amount
+   437→      await db.feeInstance.update({
+   438→        where: { id: fi.id },
+   439→        data: { paidAmount: newPaid, status: 'partial' },
+   440→      })
+   441→    }
+   442→    // underpayment exception
+   443→    await db.exception.create({
+   444→      data: {
+   445→        organizationId: demoOrg.id,
+   446→        type: 'underpayment',
+   447→        severity: 'medium',
+   448→        paymentId: p.id,
+   449→        assignedTo: demoReviewer.id,
+   450→        status: 'open',
+   451→        suggestedAction: 'Request remaining ₹2500 from parent or split across fee instances.',
+   452→      },
+   453→    })
+   454→  }
+   455→
+   456→  // 5 unresolved exceptions (unknown payer x2, duplicate UTR, screenshot not in bank, bank payment no student)
+   457→  // unknown payer 1
+   458→  await db.payment.create({
+   459→    data: {
+   460→      id: 'demo_payment_unknown1',
+   461→      organizationId: demoOrg.id,
+   462→      sourceId: srcBank.id,
+   463→      type: 'bank',
+   464→      amount: 6000,
+   465→      payerName: 'Rahul Unknown',
+   466→      payerPhone: '+919999900001',
+   467→      utr: 'UTR_UNKNOWN_1',
+   468→      reference: 'NEFT-UNK1',
+   469→      paidAt: new Date(now.getFullYear(), now.getMonth(), 6),
+   470→      status: 'unresolved',
+   471→    },
+   472→  })
+   473→  await db.exception.create({
+   474→    data: {
+   475→      organizationId: demoOrg.id,
+   476→      type: 'unknown_payer',
+   477→      severity: 'high',
+   478→      paymentId: 'demo_payment_unknown1',
+   479→      assignedTo: demoReviewer.id,
+   480→      status: 'open',
+   481→      suggestedAction: 'No student matches payer name/phone. Contact payer or mark as donation.',
+   482→    },
+   483→  })
+   484→  // unknown payer 2 (bank payment no student)
+   485→  const pNoStudent = await db.payment.create({
+   486→    data: {
+   487→      id: 'demo_payment_unknown2',
+   488→      organizationId: demoOrg.id,
+   489→      sourceId: srcBank.id,
+   490→      type: 'bank',
+   491→      amount: 16000,
+   492→      payerName: 'Suresh Kumar',
+   493→      payerPhone: '+919999900002',
+   494→      utr: 'UTR_UNKNOWN_2',
+   495→      reference: 'NEFT-UNK2',
+   496→      paidAt: new Date(now.getFullYear(), now.getMonth(), 7),
+   497→      status: 'unresolved',
+   498→    },
+   499→  })
+   500→  await db.bankTransaction.create({
+   501→    data: {
+   502→      organizationId: demoOrg.id,
+   503→      bankImportId: bankImport.id,
+   504→      paymentId: pNoStudent.id,
+   505→      amount: 16000,
+   506→      payerName: 'Suresh Kumar',
+   507→      payerAccount: '****5566',
+   508→      utr: 'UTR_UNKNOWN_2',
+   509→      reference: 'NEFT-UNK2',
+   510→      date: new Date(now.getFullYear(), now.getMonth(), 7),
+   511→      reconciled: false,
+   512→    },
+   513→  })
+   514→  await db.exception.create({
+   515→    data: {
+   516→      organizationId: demoOrg.id,
+   517→      type: 'bank_payment_no_student',
+   518→      severity: 'high',
+   519→      paymentId: pNoStudent.id,
+   520→      assignedTo: demoReviewer.id,
+   521→      status: 'open',
+   522→      suggestedAction: 'Bank credit present but no student identified. Request info from payer.',
+   523→    },
+   524→  })
+   525→
+   526→  // duplicate UTR — second payment with same UTR as matchedPayments[0]
+   527→  const dupUtr = matchedPayments[0].utr!
+   528→  const dupPayment = await db.payment.create({
+   529→    data: {
+   530→      organizationId: demoOrg.id,
+   531→      sourceId: srcUpi.id,
+   532→      type: 'upi',
+   533→      amount: 6000,
+   534→      payerName: matchedPayments[0].payerName!,
+   535→      payerPhone: matchedPayments[0].payerPhone!,
+   536→      utr: dupUtr,
+   537→      reference: 'UPI-DUP',
+   538→      paidAt: new Date(now.getFullYear(), now.getMonth(), 9),
+   539→      status: 'unresolved',
+   540→    },
+   541→  })
+   542→  await db.exception.create({
+   543→    data: {
+   544→      organizationId: demoOrg.id,
+   545→      type: 'duplicate_utr',
+   546→      severity: 'critical',
+   547→      paymentId: dupPayment.id,
+   548→      assignedTo: demoReviewer.id,
+   549→      status: 'open',
+   550→      suggestedAction: 'UTR already reconciled against another payment. Mark as duplicate.',
+   551→    },
+   552→  })
+   553→
+   554→  // 2 screenshot documents — one with bank match, one without (exception)
+   555→  // Screenshot 1: linked to a matched payment
+   556→  const ss1 = await db.screenshotDocument.create({
+   557→    data: {
+   558→      id: 'demo_ss_1',
+   559→      organizationId: demoOrg.id,
+   560→      fileName: 'screenshot_upi_1.png',
+   561→      storagePath: '/demo/screenshots/upi-1.png',
+   562→      mimeType: 'image/png',
+   563→      sizeBytes: 84210,
+   564→      uploadedBy: demoAccountant.id,
+   565→      linkedPaymentId: matchedPayments[0].id,
+   566→      status: 'verified',
+   567→    },
+   568→  })
+   569→  for (const [field, value, conf] of [
+   570→    ['payerName', matchedPayments[0].payerName!, 0.92],
+   571→    ['amount', String(matchedPayments[0].amount), 0.97],
+   572→    ['date', matchedPayments[0].paidAt.toISOString().slice(0, 10), 0.88],
+   573→    ['utr', matchedPayments[0].utr!, 0.95],
+   574→    ['recipient', 'brightminds@hdfc', 0.9],
+   575→    ['status', 'SUCCESS', 0.99],
+   576→  ] as const) {
+   577→    await db.extractedPaymentField.create({
+   578→      data: { organizationId: demoOrg.id, screenshotId: ss1.id, field, value, confidence: conf, verified: true },
+   579→    })
+   580→  }
+   581→  // Screenshot 2: NOT found in bank records → exception
+   582→  const ss2 = await db.screenshotDocument.create({
+   583→    data: {
+   584→      id: 'demo_ss_2',
+   585→      organizationId: demoOrg.id,
+   586→      fileName: 'screenshot_orphan.png',
+   587→      storagePath: '/demo/screenshots/orphan.png',
+   588→      mimeType: 'image/png',
+   589→      sizeBytes: 79100,
+   590→      uploadedBy: demoAccountant.id,
+   591→      status: 'extracted',
+   592→    },
+   593→  })
+   594→  for (const [field, value, conf] of [
+   595→    ['payerName', 'Kavita Nair', 0.78],
+   596→    ['amount', '6000', 0.91],
+   597→    ['date', new Date(now.getFullYear(), now.getMonth(), 3).toISOString().slice(0, 10), 0.82],
+   598→    ['utr', 'UTR_ORPHAN_2', 0.86],
+   599→    ['recipient', 'brightminds@hdfc', 0.88],
+   600→    ['status', 'SUCCESS', 0.95],
+   601→  ] as const) {
+   602→    await db.extractedPaymentField.create({
+   603→      data: { organizationId: demoOrg.id, screenshotId: ss2.id, field, value, confidence: conf, verified: false },
+   604→    })
+   605→  }
+   606→  await db.exception.create({
+   607→    data: {
+   608→      organizationId: demoOrg.id,
+   609→      type: 'screenshot_not_in_bank',
+   610→      severity: 'high',
+   611→      screenshotId: ss2.id,
+   612→      assignedTo: demoReviewer.id,
+   613→      status: 'open',
+   614→      suggestedAction: 'Screenshot shows success but no matching bank credit found. Request bank confirmation.',
+   615→    },
+   616→  })
+   617→
+   618→  // ── Payer alias (historical) for one student ─────────────
+   619→  await db.payerAlias.create({
+   620→    data: { organizationId: demoOrg.id, studentId: students[0].id, aliasName: 'Rajesh Sharma (HDFC)', aliasPhone: phone(0), source: 'bank' },
+   621→  }).catch(() => {})
+   622→
+   623→  // ── A couple of message logs ─────────────────────────────
+   624→  const tmplReceipt = await db.messageTemplate.findFirst({ where: { organizationId: demoOrg.id, key: 'receipt' } })
+   625→  if (tmplReceipt) {
+   626→    await db.messageLog.create({
+   627→      data: {
+   628→        organizationId: demoOrg.id,
+   629→        templateId: tmplReceipt.id,
+   630→        templateKey: 'receipt',
+   631→        studentId: students[0].id,
+   632→        paymentId: matchedPayments[0].id,
+   633→        recipientPhone: phone(0),
+   634→        body: 'Receipt: Aarav Sharma (BM1001) — ₹6000 received via upi on ' + matchedPayments[0].paidAt.toISOString().slice(0, 10) + '. UTR: ' + matchedPayments[0].utr + '. Balance: ₹0. — BrightMinds',
+   635→        deliveryState: 'read',
+   636→        readState: true,
+   637→        costCategory: 'transactional',
+   638→        sentBy: demoAccountant.id,
+   639→        sentAt: matchedPayments[0].paidAt,
+   640→      },
+   641→    })
+   642→  }
+   643→
+   644→  // ── A few audit logs ─────────────────────────────────────
+   645→  for (let i = 0; i < 5; i++) {
+   646→    await db.auditLog.create({
+   647→      data: {
+   648→        organizationId: demoOrg.id,
+   649→        actorId: demoAccountant.id,
+   650→        actorName: 'Demo Accountant',
+   651→        actorRole: 'accountant',
+   652→        action: 'payment.match.confirm',
+   653→        entityType: 'payment',
+   654→        entityId: matchedPayments[i].id,
+   655→        after: JSON.stringify({ studentId: students[i].id, amount: matchedPayments[i].amount }),
+   656→      },
+   657→    })
+   658→  }
+   659→
+   660→  // ── Import history ───────────────────────────────────────
+   661→  await db.import.create({
+   662→    data: {
+   663→      id: 'demo_import_students',
+   664→      organizationId: demoOrg.id,
+   665→      type: 'students',
+   666→      fileName: 'students_oct.csv',
+   667→      status: 'committed',
+   668→      totalRows: 30,
+   669→      errorRows: 0,
+   670→      committedRows: 30,
+   671→      rollbackable: false,
+   672→      createdBy: demoOwner.id,
+   673→      committedAt: new Date(now.getFullYear(), now.getMonth() - 1, 1),
+   674→    },
+   675→  })
+   676→  await db.import.create({
+   677→    data: {
+   678→      id: 'demo_import_bank',
+   679→      organizationId: demoOrg.id,
+   680→      type: 'bank_statement',
+   681→      fileName: 'hdfc_stmt_oct.csv',
+   682→      status: 'committed',
+   683→      totalRows: 25,
+   684→      errorRows: 0,
+   685→      committedRows: 25,
+   686→      rollbackable: true,
+   687→      createdBy: demoAccountant.id,
+   688→      committedAt: new Date(now.getFullYear(), now.getMonth(), 2),
+   689→    },
+   690→  })
+   691→
+   692→  // ── Subscription + usage ─────────────────────────────────
+   693→  await db.subscription.upsert({
+   694→    where: { id: 'demo_sub' },
+   695→    update: {},
+   696→    create: { id: 'demo_sub', organizationId: demoOrg.id, plan: 'growth', studentSeats: 200, messageQuota: 1000, currentPeriodEnd: new Date(now.getFullYear() + 1, 0, 1) },
+   697→  })
+   698→
+   699→  // ── Other org: one student + one payment (isolation proof) ──
+   700→  await db.student.upsert({
+   701→    where: { id: 'other_student_0' },
+   702→    update: {},
+   703→    create: {
+   704→      id: 'other_student_0',
+   705→      organizationId: otherOrg.id,
+   706→      studentCode: 'SR001',
+   707→      name: 'Other Student',
+   708→      branchId: 'other_branch_main',
+   709→      active: true,
+   710→    },
+   711→  })
+   712→  await db.payment.create({
+   713→    data: {
+   714→      id: 'other_payment_0',
+   715→      organizationId: otherOrg.id,
+   716→      sourceId: 'other_src_bank',
+   717→      type: 'bank',
+   718→      amount: 999,
+   719→      payerName: 'Other Payer',
+   720→      paidAt: new Date(),
+   721→      status: 'matched',
+   722→    },
+   723→  })
+   724→
+   725→  // ── Session: default to demoOwner in demoOrg ─────────────
+   726→  const existingSession = await db.session.findFirst({ where: { userId: demoOwner.id, organizationId: demoOrg.id, active: true } })
+   727→  if (!existingSession) {
+   728→    await db.session.create({
+   729→      data: {
+   730→        userId: demoOwner.id,
+   731→        organizationId: demoOrg.id,
+   732→        role: 'owner',
+   733→        expiresAt: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30),
+   734→      },
+   735→    })
+   736→  }
+   737→
+   738→  console.log('✅ Seed complete.')
+   739→  console.log('   Demo org:', demoOrg.id, '(', demoOrg.name, ')')
+   740→  console.log('   Other org:', otherOrg.id, '(', otherOrg.name, ')')
+   741→  console.log('   30 students, 3 batches, 20 matched + 3 partial + 5 exceptions, 2 screenshots')
+   742→}
+   743→
+   744→main()
+   745→  .catch((e) => { console.error(e); process.exit(1) })
+   746→  .finally(() => db.$disconnect())
+   747→

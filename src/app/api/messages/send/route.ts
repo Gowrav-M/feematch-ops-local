@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireSession, requireRole, tenant, audit, serialize } from '@/lib/session'
+import { handleApiError } from '@/lib/api-handler'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,6 +10,8 @@ export const dynamic = 'force-dynamic'
  * the send is blocked. Returns the message log entry.
  */
 export async function POST(req: Request) {
+  try {
+
   const ctx = await requireSession()
   requireRole(ctx, 'accountant')
   const orgId = tenant(ctx)
@@ -71,4 +74,9 @@ export async function POST(req: Request) {
 
   await audit(ctx, { action: 'message.send', entityType: 'message', entityId: log.id, after: { templateKey: template.key, studentId: student.id } })
   return NextResponse.json(serialize(log))
+  } catch (e) {
+    const r = handleApiError(e)
+    if (r) return r
+    throw e
+  }
 }

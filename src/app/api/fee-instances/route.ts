@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requireSession, requireRole, tenant, serialize } from '@/lib/session'
+import {requireSession, requireRole, tenant, serialize, num } from '@/lib/session'
+import { handleApiError } from '@/lib/api-handler'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(req: Request) {
+  try {
+
   const ctx = await requireSession()
   const orgId = tenant(ctx)
   const url = new URL(req.url)
@@ -20,9 +23,16 @@ export async function GET(req: Request) {
     take: 500,
   })
   return NextResponse.json(serialize(instances))
+  } catch (e) {
+    const r = handleApiError(e)
+    if (r) return r
+    throw e
+  }
 }
 
 export async function POST(req: Request) {
+  try {
+
   const ctx = await requireSession()
   requireRole(ctx, 'accountant')
   const orgId = tenant(ctx)
@@ -43,10 +53,15 @@ export async function POST(req: Request) {
       batchId: body.batchId || null,
       branchId: body.branchId || null,
       description: body.description,
-      amount: body.amount,
+      amount: num(body.amount),
       dueDate: new Date(body.dueDate),
       status: 'due',
     },
   })
   return NextResponse.json(serialize(fi))
+  } catch (e) {
+    const r = handleApiError(e)
+    if (r) return r
+    throw e
+  }
 }

@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requireSession, requireRole, tenant, audit, serialize } from '@/lib/session'
+import {requireSession, requireRole, tenant, audit, serialize } from '@/lib/session'
+import { handleApiError } from '@/lib/api-handler'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
+  try {
+
   const ctx = await requireSession()
   const orgId = tenant(ctx)
   const imports = await db.import.findMany({
@@ -13,6 +16,11 @@ export async function GET() {
     take: 50,
   })
   return NextResponse.json(serialize(imports))
+  } catch (e) {
+    const r = handleApiError(e)
+    if (r) return r
+    throw e
+  }
 }
 
 /**
@@ -21,6 +29,8 @@ export async function GET() {
  *  phase=commit: write validated rows to tenant tables
  */
 export async function POST(req: Request) {
+  try {
+
   const ctx = await requireSession()
   const orgId = tenant(ctx)
   const body = await req.json() as {
@@ -153,6 +163,11 @@ export async function POST(req: Request) {
   })
   await audit(ctx, { action: 'import.commit', entityType: 'import', entityId: imp.id, after: { committed } })
   return NextResponse.json(serialize({ ok: true, committed }))
+  } catch (e) {
+    const r = handleApiError(e)
+    if (r) return r
+    throw e
+  }
 }
 
 function mapRow(raw: Record<string, unknown>, mapping: Record<string, string>): Record<string, unknown> {
@@ -169,12 +184,12 @@ function validateRow(type: string, row: Record<string, unknown>, errors: string[
     if (!row.name) errors.push('name required')
     if (row.phone && !/^[\d\s+()-]{8,15}$/.test(String(row.phone))) errors.push('invalid phone')
   } else if (type === 'bank_statement' || type === 'upi_export') {
-    if (!row.amount || Number(row.amount) <= 0) errors.push('amount must be positive')
+    if (!Number(row.amount) || Number(Number(row.amount)) <= 0) errors.push('amount must be positive')
     if (!row.date) errors.push('date required')
     if (isNaN(new Date(String(row.date)).getTime())) errors.push('invalid date')
   } else if (type === 'fee_ledger') {
     if (!row.studentId) errors.push('studentId required')
-    if (!row.amount || Number(row.amount) <= 0) errors.push('amount must be positive')
+    if (!Number(row.amount) || Number(Number(row.amount)) <= 0) errors.push('amount must be positive')
     if (!row.dueDate) errors.push('dueDate required')
   }
 }

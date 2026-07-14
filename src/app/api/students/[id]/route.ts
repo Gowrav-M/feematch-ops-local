@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireSession, requireRole, tenant, audit, serialize } from '@/lib/session'
+import { handleApiError } from '@/lib/api-handler'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+
   const ctx = await requireSession()
   const orgId = tenant(ctx)
   const { id } = await params
@@ -20,9 +23,16 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   })
   if (!student) return NextResponse.json({ error: 'not found' }, { status: 404 })
   return NextResponse.json(serialize(student))
+  } catch (e) {
+    const r = handleApiError(e)
+    if (r) return r
+    throw e
+  }
 }
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+
   const ctx = await requireSession()
   requireRole(ctx, 'accountant')
   const orgId = tenant(ctx)
@@ -33,4 +43,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const student = await db.student.update({ where: { id }, data: body })
   await audit(ctx, { action: 'student.update', entityType: 'student', entityId: id, before, after: body })
   return NextResponse.json(serialize(student))
+  } catch (e) {
+    const r = handleApiError(e)
+    if (r) return r
+    throw e
+  }
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requireSession, requireRole, tenant, audit, ForbiddenError } from '@/lib/session'
+import {requireSession, requireRole, tenant, audit, ForbiddenError, num } from '@/lib/session'
 
 export const dynamic = 'force-dynamic'
 
@@ -104,7 +104,7 @@ export async function POST(req: Request) {
           const contact = student.contacts.find(c => c.isPrimary) || student.contacts[0]
           if (!contact) { errors.push(`student ${student.studentCode}: no contact`); continue }
           const fis = await db.feeInstance.findMany({ where: { organizationId: orgId, studentId: student.id, status: { in: ['due', 'partial', 'overdue'] } } })
-          const remaining = fis.reduce((s, f) => s + (f.amount - f.paidAmount - f.discount - f.scholarship - f.waiver), 0)
+          const remaining = fis.reduce((s, f) => s + (num(f.amount) - num(f.paidAmount) - num(f.discount) - num(f.scholarship) - num(f.waiver)), 0)
           if (remaining <= 0) { errors.push(`student ${student.studentCode}: no outstanding balance`); continue }
           const rendered = template.body
             .replaceAll('{{parent_name}}', contact.name)

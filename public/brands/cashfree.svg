@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Cashfree">
+  <rect width="24" height="24" rx="4" fill="#1A1A2E"/>
+  <path fill="#00D4AA" d="M7 8.5C7 7.7 7.7 7 8.5 7h4c2.5 0 4 1.5 4 3.5S15 14 12.5 14H10v2.5c0 .8-.7 1.5-1.5 1.5S7 17.3 7 16.5z"/>
+  <path fill="#00D4AA" d="M10 10v2h2.5c.8 0 1.5-.5 1.5-1s-.7-1-1.5-1z"/>
+</svg>

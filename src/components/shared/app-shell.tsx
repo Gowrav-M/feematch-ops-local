@@ -63,10 +63,11 @@ const ALL_NAV_ITEMS = NAV_GROUPS.flatMap(g => g.items)
 
 const ROLES: { role: Role; label: string; desc: string }[] = [
   { role: 'owner', label: 'Owner', desc: 'Full access incl. billing & deletion' },
-  { role: 'admin', label: 'Admin', desc: 'Manage org, members, settings' },
-  { role: 'accountant', label: 'Accountant', desc: 'Confirm matches, import, post fees' },
-  { role: 'reviewer', label: 'Reviewer', desc: 'Confirm/reject, resolve exceptions' },
-  { role: 'read_only', label: 'Read-only', desc: 'View only — no changes' },
+  { role: 'admin', label: 'Administrator', desc: 'Manage org, members, settings' },
+  { role: 'finance_manager', label: 'Finance Manager', desc: 'Confirm matches, import, post fees' },
+  { role: 'operator', label: 'Reconciliation Operator', desc: 'Confirm/reject, resolve exceptions' },
+  { role: 'viewer', label: 'Viewer', desc: 'View only — no changes' },
+  { role: 'auditor', label: 'Auditor', desc: 'Read-only with audit log access' },
 ]
 
 export function AppShell({
@@ -115,14 +116,6 @@ export function AppShell({
     setSwitching(true)
     try {
       await api('/api/session', { method: 'POST', body: JSON.stringify({ organizationId }) })
-      window.location.reload()
-    } catch (e) { console.error(e) } finally { setSwitching(false) }
-  }, [])
-
-  const switchRole = useCallback(async (role: Role) => {
-    setSwitching(true)
-    try {
-      await api('/api/session', { method: 'POST', body: JSON.stringify({ role }) })
       window.location.reload()
     } catch (e) { console.error(e) } finally { setSwitching(false) }
   }, [])
@@ -261,15 +254,16 @@ export function AppShell({
                   <p className="text-[11px] text-muted-foreground">{session.userEmail}</p>
                   <p className="text-[10px] text-muted-foreground mt-0.5">{currentRole?.label}</p>
                 </div>
-                <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground">Act as role (demo)</DropdownMenuLabel>
-                {ROLES.map(r => (
-                  <DropdownMenuItem key={r.role} onClick={() => switchRole(r.role)} className={cn('gap-2 py-1.5', r.role === session.role && 'bg-muted')}>
-                    <div className="flex-1">
-                      <p className="text-xs font-medium">{r.label}</p>
-                      <p className="text-[10px] text-muted-foreground">{r.desc}</p>
-                    </div>
-                  </DropdownMenuItem>
-                ))}
+                <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground">Signed in as</DropdownMenuLabel>
+                <div className="px-2 py-1.5">
+                  <p className="text-xs">
+                    <span className="text-muted-foreground">Role: </span>
+                    <span className="font-medium capitalize">{(session.role || '').replace('_', ' ')}</span>
+                  </p>
+                  <p className="text-[10px] text-muted-foreground mt-0.5">
+                    Role is assigned by organisation admins and cannot be self-changed.
+                  </p>
+                </div>
               </DropdownMenuContent>
             </DropdownMenu>
           </div>

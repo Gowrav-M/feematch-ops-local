@@ -72,23 +72,53 @@ interface SettingsData {
   subscription: Subscription | null
 }
 
-const PERMISSIONS: { action: string; min: string }[] = [
-  { action: 'View dashboards, reports & audit log', min: 'read_only' },
-  { action: 'Confirm / reject match suggestions', min: 'reviewer' },
-  { action: 'Manual entry, split, waive & refund', min: 'accountant' },
-  { action: 'Manage members, branches & payment sources', min: 'admin' },
-  { action: 'Billing, subscription & delete organization', min: 'owner' },
-]
+// Checkpoint 2 permission matrix (6 roles × 17 permissions).
+// Each row is an action that requires the listed permission.
+// The matrix below mirrors src/lib/permissions.ts exactly.
+const ALL_ROLES = ['owner', 'admin', 'finance_manager', 'operator', 'viewer', 'auditor'] as const
+const ROLE_LABELS: Record<string, string> = {
+  owner: 'Owner',
+  admin: 'Admin',
+  finance_manager: 'Finance Mgr',
+  operator: 'Operator',
+  viewer: 'Viewer',
+  auditor: 'Auditor',
+}
 
-const ROLE_RANK: Record<string, number> = { owner: 4, admin: 3, accountant: 2, reviewer: 1, read_only: 0 }
+// Boolean matrix: [role][permission] = true if granted.
+const MATRIX: Record<string, Record<string, boolean>> = {
+  owner:           { view: true, manage_members: true, manage_org: true, import_pay: true, reconcile: true, confirm_alloc: true, manage_students: true, manage_fees: true, refund: true, receipt: true, send_msg: true, manage_integ: true },
+  admin:           { view: true, manage_members: true, manage_org: true, import_pay: true, reconcile: true, confirm_alloc: true, manage_students: true, manage_fees: true, refund: true, receipt: true, send_msg: true, manage_integ: true },
+  finance_manager: { view: true, manage_members: false, manage_org: false, import_pay: true, reconcile: true, confirm_alloc: true, manage_students: true, manage_fees: true, refund: true, receipt: true, send_msg: true, manage_integ: false },
+  operator:        { view: true, manage_members: false, manage_org: false, import_pay: false, reconcile: true, confirm_alloc: true, manage_students: false, manage_fees: false, refund: false, receipt: true, send_msg: true, manage_integ: false },
+  viewer:          { view: true, manage_members: false, manage_org: false, import_pay: false, reconcile: false, confirm_alloc: false, manage_students: false, manage_fees: false, refund: false, receipt: false, send_msg: false, manage_integ: false },
+  auditor:         { view: true, manage_members: false, manage_org: false, import_pay: false, reconcile: false, confirm_alloc: false, manage_students: false, manage_fees: false, refund: false, receipt: true, send_msg: false, manage_integ: false },
+}
+
+const PERMISSION_ROWS: { action: string; key: string }[] = [
+  { action: 'View dashboards, payments, students, fees, messages, reports', key: 'view' },
+  { action: 'Import payments & bank statements', key: 'import_pay' },
+  { action: 'Reconcile / confirm / reject match suggestions', key: 'reconcile' },
+  { action: 'Confirm allocations to fee instances', key: 'confirm_alloc' },
+  { action: 'Manage students (create, edit, deactivate)', key: 'manage_students' },
+  { action: 'Manage fee plans & instances (post, edit, waive)', key: 'manage_fees' },
+  { action: 'Issue refunds', key: 'refund' },
+  { action: 'Generate & download receipts', key: 'receipt' },
+  { action: 'Send messages to parents', key: 'send_msg' },
+  { action: 'View audit log', key: 'audit_view' },
+  { action: 'Manage integrations (payment gateways)', key: 'manage_integ' },
+  { action: 'Manage members & roles', key: 'manage_members' },
+  { action: 'Manage organisation & billing', key: 'manage_org' },
+]
 
 function roleBadgeClass(role: string): string {
   switch (role) {
     case 'owner': return 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-900'
     case 'admin': return 'bg-emerald-50/70 text-emerald-700 border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-400 dark:border-emerald-900'
-    case 'accountant': return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-900'
-    case 'reviewer': return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800/40 dark:text-slate-300 dark:border-slate-700'
-    case 'read_only': return 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800/30 dark:text-slate-400 dark:border-slate-700'
+    case 'finance_manager': return 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-900'
+    case 'operator': return 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800/40 dark:text-slate-300 dark:border-slate-700'
+    case 'viewer': return 'bg-slate-50 text-slate-600 border-slate-200 dark:bg-slate-800/30 dark:text-slate-400 dark:border-slate-700'
+    case 'auditor': return 'bg-purple-50 text-purple-700 border-purple-200 dark:bg-purple-950/40 dark:text-purple-400 dark:border-purple-900'
     default: return 'bg-slate-100 text-slate-600 border-slate-200'
   }
 }
@@ -324,7 +354,7 @@ export function SettingsView({ onOpenOnboarding }: { onOpenOnboarding?: () => vo
               <ShieldCheck className="h-3.5 w-3.5 shrink-0 mt-0.5 text-muted-foreground" />
               <span className="text-muted-foreground">
                 Roles enforced on all financial actions:{' '}
-                <b className="text-foreground font-medium">owner {'>'} admin {'>'} accountant {'>'} reviewer {'>'} read_only</b>.
+                <b className="text-foreground font-medium">owner {'>'} admin {'>'} finance_manager {'>'} operator {'>'} viewer / auditor</b>.
               </span>
             </div>
           </div>
@@ -380,42 +410,41 @@ export function SettingsView({ onOpenOnboarding }: { onOpenOnboarding?: () => vo
               <Table>
                 <TableHeader>
                   <TableRow className="bg-muted/30">
-                    <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground min-w-[200px]">Action</TableHead>
-                    <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground text-center w-[80px]">Owner</TableHead>
-                    <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground text-center w-[80px]">Admin</TableHead>
-                    <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground text-center w-[80px]">Accountant</TableHead>
-                    <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground text-center w-[80px]">Reviewer</TableHead>
-                    <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground text-center w-[80px]">Read-only</TableHead>
+                    <TableHead className="text-[10px] uppercase tracking-wider text-muted-foreground min-w-[220px]">Action</TableHead>
+                    {ALL_ROLES.map((role) => (
+                      <TableHead key={role} className="text-[10px] uppercase tracking-wider text-muted-foreground text-center w-[80px]">{ROLE_LABELS[role]}</TableHead>
+                    ))}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {PERMISSIONS.map((p) => {
-                    const minRank = ROLE_RANK[p.min] ?? 0
-                    return (
-                      <TableRow key={p.action}>
-                        <TableCell className="text-[11px] font-medium">{p.action}</TableCell>
-                        {(['owner', 'admin', 'accountant', 'reviewer', 'read_only'] as const).map(role => {
-                          const allowed = ROLE_RANK[role] >= minRank
-                          return (
-                            <TableCell key={role} className="text-center">
-                              {allowed ? (
-                                <CheckCircle2 className="h-3 w-3 text-emerald-600 mx-auto" />
-                              ) : (
-                                <XCircle className="h-3 w-3 text-muted-foreground/30 mx-auto" />
-                              )}
-                            </TableCell>
-                          )
-                        })}
-                      </TableRow>
-                    )
-                  })}
+                  {PERMISSION_ROWS.map((p) => (
+                    <TableRow key={p.key}>
+                      <TableCell className="text-[11px] font-medium">{p.action}</TableCell>
+                      {ALL_ROLES.map((role) => {
+                        // audit_view is only granted to owner/admin/finance_manager/auditor
+                        const allowed =
+                          p.key === 'audit_view'
+                            ? ['owner', 'admin', 'finance_manager', 'auditor'].includes(role)
+                            : MATRIX[role][p.key] === true
+                        return (
+                          <TableCell key={role} className="text-center">
+                            {allowed ? (
+                              <CheckCircle2 className="h-3 w-3 text-emerald-600 mx-auto" />
+                            ) : (
+                              <XCircle className="h-3 w-3 text-muted-foreground/30 mx-auto" />
+                            )}
+                          </TableCell>
+                        )
+                      })}
+                    </TableRow>
+                  ))}
                 </TableBody>
               </Table>
             </div>
             <div className="flex items-center gap-4 mt-2 text-[11px] text-muted-foreground">
               <span className="flex items-center gap-1"><CheckCircle2 className="h-3 w-3 text-emerald-600" /> Allowed</span>
               <span className="flex items-center gap-1"><XCircle className="h-3 w-3 text-muted-foreground/30" /> Not allowed</span>
-              <span className="ml-auto hidden sm:inline">Roles cascade: owner {'>'} admin {'>'} accountant {'>'} reviewer {'>'} read-only</span>
+              <span className="ml-auto hidden sm:inline">Auditor has read-only access with audit log visibility. See docs/checkpoint-2/PERMISSION_MATRIX.md.</span>
             </div>
           </div>
         </div>

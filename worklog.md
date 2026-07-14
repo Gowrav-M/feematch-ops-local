@@ -2426,3 +2426,59 @@ Phase 0 audit of the FeeMatch Ops workspace and creation of all Checkpoint 1 pla
 6. **Auto-match default:** Disabled by default for pilot. When to enable?
 7. **Pilot institute:** Which institute? How many students? Real bank statement format?
 8. **Message delivery:** WhatsApp Cloud API requires a verified Business account. Is there an SMS fallback?
+
+---
+
+## Checkpoint 2: Auth, PostgreSQL, Tenant Security
+
+### Agent: main orchestrator + full-stack-developer subagent
+
+### Task
+Checkpoint 2 of the Production Foundation V1 effort: replace demo auth with Auth.js, migrate to PostgreSQL, enforce tenant isolation, implement roles/permissions, fix 5 critical security vulnerabilities, add automated tests.
+
+### Work Log
+
+1. Created branch `checkpoint-2-auth-postgres-tenant-security` from commit `3de856cf`.
+2. Installed PostgreSQL 17 from Debian packages (extracted to `/tmp/pg17/`). Running on port 5433 with custom socket dir `/tmp`.
+3. Created `feematch_dev` and `feematch_test` databases.
+4. Delegated core implementation to full-stack-developer subagent:
+   - Updated `prisma/schema.prisma`: provider → PostgreSQL, all Float → Decimal, added User/Org fields, removed Profile/Session models.
+   - Generated migration `20260714130521_checkpoint2_postgres`.
+   - Created `src/lib/auth.ts` (NextAuth.js with CredentialsProvider + bcrypt).
+   - Created `src/app/api/auth/[...nextauth]/route.ts`.
+   - Updated `src/lib/session.ts` (removed demo auto-provision, uses NextAuth getServerSession).
+   - Created `src/lib/permissions.ts` (6 roles, 17 permissions, permission matrix).
+   - Created `src/lib/org-context.ts` (requireOrganisationContext).
+   - Fixed `/api/session` POST (removed body.role).
+   - Fixed Cashfree/Razorpay webhooks (no secret fallback, org from source, timingSafeEqual).
+   - Fixed receipt XSS (escapeHtml on all values).
+   - Removed `ignoreBuildErrors: true` from next.config.ts.
+   - Updated seed script (bcrypt hashes, new role names).
+   - Updated `inr()` to handle Decimal.
+5. Created 5 test files (55 tests total): permissions, security-regression, auth, tenant-isolation, database.
+6. Created documentation: BASELINE.md, POSTGRES_MIGRATION.md, CRITICAL_SECURITY_FIXES.md, TENANT_ISOLATION.md, PERMISSION_MATRIX.md.
+7. Built evidence package (ZIP + TAR).
+
+### Test Results
+
+| Check | Result |
+|-------|--------|
+| Type check | ✓ 0 errors |
+| Lint | ✓ 0 errors |
+| Vitest | ✓ 55/55 pass |
+| Ledger tests | ✓ 10/10 pass |
+| Production build | ✓ pass (ignoreBuildErrors removed) |
+| Axe | ✓ 23/23, 0 critical, 0 serious |
+
+### Stage Summary
+
+- 5 CRITICAL security vulnerabilities fixed (C1-C5).
+- PostgreSQL migration applied (SQLite → PostgreSQL 17, Float → Decimal).
+- Auth.js implemented (CredentialsProvider, bcrypt, secure cookies).
+- 6 roles × 17 permissions matrix implemented and enforced server-side.
+- `requireOrganisationContext()` replaces demo auto-provision on all tenant routes.
+- `ignoreBuildErrors: true` removed.
+- 55 automated tests (permissions, security regression, auth, tenant isolation, database).
+- RLS investigated — documented as not safe with Prisma + Supabase pooler in this checkpoint; server-side scoping is the active enforcement.
+- ZIP: `FeeMatchOps_CHECKPOINT_2_AUTH_POSTGRES_SECURITY.zip` (44,228 bytes)
+- TAR: `FeeMatchOps_CHECKPOINT_2_CURRENT_SOURCE.tar` (62,699,520 bytes)

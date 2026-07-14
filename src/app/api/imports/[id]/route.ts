@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireSession, requireRole, tenant, audit, serialize } from '@/lib/session'
+import { handleApiError } from '@/lib/api-handler'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+
   const ctx = await requireSession()
   const orgId = tenant(ctx)
   const { id } = await params
@@ -14,10 +17,17 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   })
   if (!imp) return NextResponse.json({ error: 'not found' }, { status: 404 })
   return NextResponse.json(serialize(imp))
+  } catch (e) {
+    const r = handleApiError(e)
+    if (r) return r
+    throw e
+  }
 }
 
 /** Rollback a committed import where safe (deletes the rows it created). */
 export async function DELETE(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+
   const ctx = await requireSession()
   requireRole(ctx, 'admin')
   const orgId = tenant(ctx)
@@ -45,4 +55,9 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   await db.import.update({ where: { id }, data: { status: 'rolled_back' } })
   await audit(ctx, { action: 'import.rollback', entityType: 'import', entityId: id })
   return NextResponse.json({ ok: true })
+  } catch (e) {
+    const r = handleApiError(e)
+    if (r) return r
+    throw e
+  }
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requireSession, requireRole, tenant, audit, serialize, ForbiddenError } from '@/lib/session'
+import {requireSession, requireRole, tenant, audit, serialize, ForbiddenError, num } from '@/lib/session'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,9 +21,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const student = await db.student.findFirst({ where: { id: studentId, organizationId: orgId } })
   if (!student) return NextResponse.json({ error: 'student not found' }, { status: 404 })
 
-  const totalAlloc = allocations.reduce((s, a) => s + a.amount, 0)
-  if (Math.abs(totalAlloc - payment.amount) > 1) {
-    return NextResponse.json({ error: `allocations (₹${totalAlloc}) must equal payment amount (₹${payment.amount})` }, { status: 400 })
+  const totalAlloc = allocations.reduce((s, a) => s + num(a.amount), 0)
+  if (Math.abs(totalAlloc - num(payment.amount)) > 1) {
+    return NextResponse.json({ error: `allocations (₹${totalAlloc}) must equal payment amount (₹${num(payment.amount)})` }, { status: 400 })
   }
 
   const match = await db.paymentMatch.create({
@@ -35,14 +35,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   })
 
   for (const a of allocations) {
-    if (a.amount <= 0) continue
+    if (num(a.amount) <= 0) continue
     await db.paymentAllocation.create({
-      data: { organizationId: orgId, paymentId: payment.id, paymentMatchId: match.id, feeInstanceId: a.feeInstanceId, amount: a.amount },
+      data: { organizationId: orgId, paymentId: payment.id, paymentMatchId: match.id, feeInstanceId: a.feeInstanceId, amount: num(a.amount) },
     })
     const fi = await db.feeInstance.findFirst({ where: { id: a.feeInstanceId, organizationId: orgId } })
     if (fi) {
-      const newPaid = fi.paidAmount + a.amount
-      const remaining = fi.amount - fi.discount - fi.scholarship - fi.waiver - newPaid
+      const newPaid = num(fi.paidAmount) + num(a.amount)
+      const remaining = num(fi.amount) - num(fi.discount) - num(fi.scholarship) - num(fi.waiver) - newPaid
       await db.feeInstance.update({
         where: { id: fi.id },
         data: { paidAmount: newPaid, status: remaining <= 0 ? 'paid' : 'partial' },

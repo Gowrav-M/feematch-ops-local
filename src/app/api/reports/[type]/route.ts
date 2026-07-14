@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requireSession, tenant, serialize } from '@/lib/session'
+import {requireSession, tenant, serialize, num } from '@/lib/session'
+import { handleApiError } from '@/lib/api-handler'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(req: Request, { params }: { params: Promise<{ type: string }> }) {
+  try {
+
   const ctx = await requireSession()
   const orgId = tenant(ctx)
   const { type } = await params
@@ -28,13 +31,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ type: st
 
   switch (type) {
     case 'collection-summary': {
-      const collected = feeInstances.reduce((s, f) => s + f.paidAmount, 0)
-      const due = feeInstances.reduce((s, f) => s + (f.amount - f.discount - f.scholarship - f.waiver), 0)
+      const collected = feeInstances.reduce((s, f) => s + num(f.paidAmount), 0)
+      const due = feeInstances.reduce((s, f) => s + (num(f.amount) - num(f.discount) - num(f.scholarship) - num(f.waiver)), 0)
       rows = [{ metric: 'Total Collected', value: collected }, { metric: 'Total Due', value: due }, { metric: 'Outstanding', value: due - collected }, { metric: 'Students', value: students.length }, { metric: 'Payments Count', value: payments.length }]
       break
     }
     case 'unmatched-payments': {
-      rows = payments.filter(p => p.status !== 'matched').map(p => ({ id: p.id, paidAt: p.paidAt, amount: p.amount, payerName: p.payerName, utr: p.utr, status: p.status }))
+      rows = payments.filter(p => p.status !== 'matched').map(p => ({ id: p.id, paidAt: p.paidAt, amount: num(p.amount), payerName: p.payerName, utr: p.utr, status: p.status }))
       break
     }
     case 'exception-aging': {
@@ -45,7 +48,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ type: st
     case 'batch-wise-dues': {
       for (const b of batches) {
         const fis = feeInstances.filter(f => f.batchId === b.id)
-        rows.push({ batch: b.name, students: fis.length, totalDue: fis.reduce((s, f) => s + (f.amount - f.discount - f.scholarship - f.waiver), 0), collected: fis.reduce((s, f) => s + f.paidAmount, 0) })
+        rows.push({ batch: b.name, students: fis.length, totalDue: fis.reduce((s, f) => s + (num(f.amount) - num(f.discount) - num(f.scholarship) - num(f.waiver)), 0), collected: fis.reduce((s, f) => s + num(f.paidAmount), 0) })
       }
       break
     }
@@ -66,9 +69,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ type: st
         const k = p.source?.label || p.type
         bySrc[k] = bySrc[k] || { count: 0, amount: 0 }
         bySrc[k].count++
-        bySrc[k].amount += p.amount
+        bySrc[k].amount += num(p.amount)
       }
-      rows = Object.entries(bySrc).map(([source, v]) => ({ source, count: v.count, amount: v.amount }))
+      rows = Object.entries(bySrc).map(([source, v]) => ({ source, count: v.count, amount: num(v.amount) }))
       break
     }
     case 'avg-reconciliation-time': {
@@ -84,7 +87,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ type: st
     case 'duplicate-payments': {
       const byUtr: Record<string, typeof payments> = {}
       for (const p of payments) { if (p.utr) { (byUtr[p.utr] = byUtr[p.utr] || []).push(p) } }
-      rows = Object.entries(byUtr).filter(([, ps]) => ps.length > 1).flatMap(([utr, ps]) => ps.map(p => ({ utr, id: p.id, amount: p.amount, paidAt: p.paidAt, status: p.status })))
+      rows = Object.entries(byUtr).filter(([, ps]) => ps.length > 1).flatMap(([utr, ps]) => ps.map(p => ({ utr, id: p.id, amount: num(p.amount), paidAt: p.paidAt, status: p.status })))
       break
     }
     default:
@@ -98,4 +101,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ type: st
   }
 
   return NextResponse.json(serialize({ title, rows, counts: { payments: payments.length, feeInstances: feeInstances.length, exceptions: exceptions.length, students: students.length, branches: branches.length, auditLogs: auditLogs.length, messageLogs: messageLogs.length, imports: imports.length } }))
+  } catch (e) {
+    const r = handleApiError(e)
+    if (r) return r
+    throw e
+  }
 }

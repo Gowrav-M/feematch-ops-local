@@ -6,9 +6,9 @@
       "successful": true,
       "error": null,
       "violations": [],
-      "passes": 19,
-      "inapplicable": 43,
-      "incomplete": 1
+      "passes": 23,
+      "inapplicable": 39,
+      "incomplete": 0
     },
     {
       "name": "route-reconciliation",
@@ -16,9 +16,9 @@
       "successful": true,
       "error": null,
       "violations": [],
-      "passes": 25,
-      "inapplicable": 37,
-      "incomplete": 2
+      "passes": 23,
+      "inapplicable": 39,
+      "incomplete": 0
     },
     {
       "name": "route-payments",
@@ -27,8 +27,8 @@
       "error": null,
       "violations": [],
       "passes": 23,
-      "inapplicable": 38,
-      "incomplete": 1
+      "inapplicable": 39,
+      "incomplete": 0
     },
     {
       "name": "route-students",
@@ -36,8 +36,8 @@
       "successful": true,
       "error": null,
       "violations": [],
-      "passes": 25,
-      "inapplicable": 37,
+      "passes": 23,
+      "inapplicable": 39,
       "incomplete": 0
     },
     {
@@ -46,9 +46,9 @@
       "successful": true,
       "error": null,
       "violations": [],
-      "passes": 27,
-      "inapplicable": 35,
-      "incomplete": 1
+      "passes": 23,
+      "inapplicable": 39,
+      "incomplete": 0
     },
     {
       "name": "route-imports",
@@ -56,8 +56,8 @@
       "successful": true,
       "error": null,
       "violations": [],
-      "passes": 21,
-      "inapplicable": 41,
+      "passes": 23,
+      "inapplicable": 39,
       "incomplete": 0
     },
     {
@@ -66,8 +66,8 @@
       "successful": true,
       "error": null,
       "violations": [],
-      "passes": 24,
-      "inapplicable": 38,
+      "passes": 23,
+      "inapplicable": 39,
       "incomplete": 0
     },
     {
@@ -76,8 +76,8 @@
       "successful": true,
       "error": null,
       "violations": [],
-      "passes": 19,
-      "inapplicable": 43,
+      "passes": 23,
+      "inapplicable": 39,
       "incomplete": 0
     },
     {
@@ -88,7 +88,7 @@
       "violations": [],
       "passes": 23,
       "inapplicable": 39,
-      "incomplete": 1
+      "incomplete": 0
     },
     {
       "name": "route-audit",
@@ -96,9 +96,9 @@
       "successful": true,
       "error": null,
       "violations": [],
-      "passes": 24,
-      "inapplicable": 38,
-      "incomplete": 1
+      "passes": 23,
+      "inapplicable": 39,
+      "incomplete": 0
     },
     {
       "name": "route-settings",
@@ -106,8 +106,8 @@
       "successful": true,
       "error": null,
       "violations": [],
-      "passes": 26,
-      "inapplicable": 36,
+      "passes": 23,
+      "inapplicable": 39,
       "incomplete": 0
     },
     {
@@ -116,9 +116,9 @@
       "successful": true,
       "error": null,
       "violations": [],
-      "passes": 19,
-      "inapplicable": 43,
-      "incomplete": 2
+      "passes": 23,
+      "inapplicable": 39,
+      "incomplete": 0
     },
     {
       "name": "state-command-palette-open",
@@ -126,9 +126,9 @@
       "successful": true,
       "error": null,
       "violations": [],
-      "passes": 25,
-      "inapplicable": 37,
-      "incomplete": 2
+      "passes": 23,
+      "inapplicable": 39,
+      "incomplete": 0
     },
     {
       "name": "state-reconciliation-evidence-view",
@@ -136,9 +136,9 @@
       "successful": true,
       "error": null,
       "violations": [],
-      "passes": 25,
-      "inapplicable": 37,
-      "incomplete": 2
+      "passes": 23,
+      "inapplicable": 39,
+      "incomplete": 0
     },
     {
       "name": "state-candidate-explanation-expanded",
@@ -146,9 +146,9 @@
       "successful": true,
       "error": null,
       "violations": [],
-      "passes": 25,
-      "inapplicable": 37,
-      "incomplete": 2
+      "passes": 23,
+      "inapplicable": 39,
+      "incomplete": 0
     },
     {
       "name": "state-allocation-confirmation-open",
@@ -156,9 +156,9 @@
       "successful": true,
       "error": null,
       "violations": [],
-      "passes": 21,
-      "inapplicable": 41,
-      "incomplete": 2
+      "passes": 23,
+      "inapplicable": 39,
+      "incomplete": 0
     },
     {
       "name": "state-payment-detail-sheet",
@@ -167,8 +167,8 @@
       "error": null,
       "violations": [],
       "passes": 23,
-      "inapplicable": 38,
-      "incomplete": 1
+      "inapplicable": 39,
+      "incomplete": 0
     },
     {
       "name": "state-student-detail",
@@ -178,7 +178,7 @@
       "violations": [],
       "passes": 23,
       "inapplicable": 39,
-      "incomplete": 1
+      "incomplete": 0
     },
     {
       "name": "state-import-mapping",
@@ -186,8 +186,8 @@
       "successful": true,
       "error": null,
       "violations": [],
-      "passes": 21,
-      "inapplicable": 41,
+      "passes": 23,
+      "inapplicable": 39,
       "incomplete": 0
     },
     {
@@ -196,8 +196,8 @@
       "successful": true,
       "error": null,
       "violations": [],
-      "passes": 21,
-      "inapplicable": 41,
+      "passes": 23,
+      "inapplicable": 39,
       "incomplete": 0
     },
     {
@@ -206,8 +206,8 @@
       "successful": true,
       "error": null,
       "violations": [],
-      "passes": 24,
-      "inapplicable": 38,
+      "passes": 23,
+      "inapplicable": 39,
       "incomplete": 0
     },
     {
@@ -216,8 +216,8 @@
       "successful": true,
       "error": null,
       "violations": [],
-      "passes": 26,
-      "inapplicable": 36,
+      "passes": 23,
+      "inapplicable": 39,
       "incomplete": 0
     },
     {
@@ -226,8 +226,8 @@
       "successful": true,
       "error": null,
       "violations": [],
-      "passes": 24,
-      "inapplicable": 38,
+      "passes": 23,
+      "inapplicable": 39,
       "incomplete": 0
     }
   ],

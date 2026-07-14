@@ -1,12 +1,22 @@
+import 'dotenv/config'
 import { db } from '@/lib/db'
+import bcrypt from 'bcryptjs'
 
 /**
- * Seed two organizations to prove tenant isolation:
- *  1. "BrightMinds Academy (Demo)" — fully populated demo data, clearly labelled.
- *  2. "Other Institute Co." — minimal, to prove it cannot see demo data.
+ * FeeMatch Ops seed (Checkpoint 2 — PostgreSQL).
  *
- * Also creates a third "owner-only" check: the demo user has membership in BOTH
- * orgs so the tenant switcher can demonstrate isolation live.
+ * Seeds two organisations to prove tenant isolation:
+ *  1. "BrightMinds Academy (Demo)" — fully populated demo data, clearly labelled.
+ *  2. "Sunrise Tutorials" — minimal, to prove it cannot see demo data.
+ *
+ * The demo user has memberships in BOTH orgs so the tenant switcher can
+ * demonstrate isolation live.
+ *
+ * All users have bcrypt-hashed passwords (password: `password123`) and
+ * `emailVerified` timestamps. Roles use the new 6-role system:
+ *   owner, admin, finance_manager, operator, viewer, auditor
+ *
+ * Run with: `bunx prisma db seed` (uses TEST_DATABASE_URL when set).
  */
 
 const DEMO_STUDENT_NAMES = [
@@ -34,13 +44,15 @@ function phone(i: number) {
 
 function pick<T>(arr: T[], i: number): T { return arr[i % arr.length] }
 
+const PASSWORD_HASH = bcrypt.hashSync('password123', 12)
+
 async function main() {
-  console.log('🌱 Seeding FeeMatch Ops demo data...')
+  console.log('🌱 Seeding FeeMatch Ops demo data (PostgreSQL)...')
 
   // ── Demo org ──────────────────────────────────────────────
   const demoOrg = await db.organization.upsert({
     where: { id: 'org_demo_brightminds' },
-    update: {},
+    update: { retentionDays: 2555 },
     create: {
       id: 'org_demo_brightminds',
       name: 'BrightMinds Academy (Demo)',
@@ -49,14 +61,14 @@ async function main() {
       timezone: 'Asia/Kolkata',
       contactPerson: 'Demo Owner',
       isDemo: true,
-      retentionDays: 365,
+      retentionDays: 2555,
     },
   })
 
   // ── Second org (isolation proof) ─────────────────────────
   const otherOrg = await db.organization.upsert({
     where: { id: 'org_other_institute' },
-    update: {},
+    update: { retentionDays: 2555 },
     create: {
       id: 'org_other_institute',
       name: 'Sunrise Tutorials',
@@ -65,38 +77,43 @@ async function main() {
       timezone: 'Asia/Kolkata',
       contactPerson: 'Other Owner',
       isDemo: false,
-      retentionDays: 365,
+      retentionDays: 2555,
     },
   })
 
-  // ── Users ────────────────────────────────────────────────
+  // ── Users (with passwordHash + emailVerified) ────────────────
   const demoOwner = await db.user.upsert({
     where: { email: 'owner@demo.feematch.in' },
-    update: {},
-    create: { email: 'owner@demo.feematch.in', name: 'Demo Owner' },
+    update: { passwordHash: PASSWORD_HASH, emailVerified: new Date(), active: true },
+    create: { email: 'owner@demo.feematch.in', name: 'Demo Owner', passwordHash: PASSWORD_HASH, emailVerified: new Date(), active: true },
   })
   const demoAccountant = await db.user.upsert({
-    where: { email: 'accountant@demo.feematch.in' },
-    update: {},
-    create: { email: 'accountant@demo.feematch.in', name: 'Demo Accountant' },
+    where: { email: 'finance@demo.feematch.in' },
+    update: { passwordHash: PASSWORD_HASH, emailVerified: new Date(), active: true },
+    create: { email: 'finance@demo.feematch.in', name: 'Demo Finance Manager', passwordHash: PASSWORD_HASH, emailVerified: new Date(), active: true },
   })
   const demoReviewer = await db.user.upsert({
-    where: { email: 'reviewer@demo.feematch.in' },
-    update: {},
-    create: { email: 'reviewer@demo.feematch.in', name: 'Demo Reviewer' },
+    where: { email: 'operator@demo.feematch.in' },
+    update: { passwordHash: PASSWORD_HASH, emailVerified: new Date(), active: true },
+    create: { email: 'operator@demo.feematch.in', name: 'Demo Operator', passwordHash: PASSWORD_HASH, emailVerified: new Date(), active: true },
   })
   const demoReadonly = await db.user.upsert({
-    where: { email: 'readonly@demo.feematch.in' },
-    update: {},
-    create: { email: 'readonly@demo.feematch.in', name: 'Demo Auditor' },
+    where: { email: 'viewer@demo.feematch.in' },
+    update: { passwordHash: PASSWORD_HASH, emailVerified: new Date(), active: true },
+    create: { email: 'viewer@demo.feematch.in', name: 'Demo Viewer', passwordHash: PASSWORD_HASH, emailVerified: new Date(), active: true },
+  })
+  const demoAuditor = await db.user.upsert({
+    where: { email: 'auditor@demo.feematch.in' },
+    update: { passwordHash: PASSWORD_HASH, emailVerified: new Date(), active: true },
+    create: { email: 'auditor@demo.feematch.in', name: 'Demo Auditor', passwordHash: PASSWORD_HASH, emailVerified: new Date(), active: true },
   })
   const otherOwner = await db.user.upsert({
     where: { email: 'owner@sunrise.in' },
-    update: {},
-    create: { email: 'owner@sunrise.in', name: 'Sunrise Owner' },
+    update: { passwordHash: PASSWORD_HASH, emailVerified: new Date(), active: true },
+    create: { email: 'owner@sunrise.in', name: 'Sunrise Owner', passwordHash: PASSWORD_HASH, emailVerified: new Date(), active: true },
   })
 
-  // ── Memberships ──────────────────────────────────────────
+  // ── Memberships (6-role system) ──────────────────────────
   await db.organizationMember.upsert({
     where: { organizationId_userId: { organizationId: demoOrg.id, userId: demoOwner.id } },
     update: { role: 'owner' },
@@ -104,18 +121,23 @@ async function main() {
   })
   await db.organizationMember.upsert({
     where: { organizationId_userId: { organizationId: demoOrg.id, userId: demoAccountant.id } },
-    update: { role: 'accountant' },
-    create: { organizationId: demoOrg.id, userId: demoAccountant.id, role: 'accountant' },
+    update: { role: 'finance_manager' },
+    create: { organizationId: demoOrg.id, userId: demoAccountant.id, role: 'finance_manager' },
   })
   await db.organizationMember.upsert({
     where: { organizationId_userId: { organizationId: demoOrg.id, userId: demoReviewer.id } },
-    update: { role: 'reviewer' },
-    create: { organizationId: demoOrg.id, userId: demoReviewer.id, role: 'reviewer' },
+    update: { role: 'operator' },
+    create: { organizationId: demoOrg.id, userId: demoReviewer.id, role: 'operator' },
   })
   await db.organizationMember.upsert({
     where: { organizationId_userId: { organizationId: demoOrg.id, userId: demoReadonly.id } },
-    update: { role: 'read_only' },
-    create: { organizationId: demoOrg.id, userId: demoReadonly.id, role: 'read_only' },
+    update: { role: 'viewer' },
+    create: { organizationId: demoOrg.id, userId: demoReadonly.id, role: 'viewer' },
+  })
+  await db.organizationMember.upsert({
+    where: { organizationId_userId: { organizationId: demoOrg.id, userId: demoAuditor.id } },
+    update: { role: 'auditor' },
+    create: { organizationId: demoOrg.id, userId: demoAuditor.id, role: 'auditor' },
   })
   // demoOwner also belongs to otherOrg (to demo tenant switching & isolation)
   await db.organizationMember.upsert({
@@ -140,7 +162,6 @@ async function main() {
     update: {},
     create: { id: 'demo_branch_kothrud', organizationId: demoOrg.id, name: 'Kothrud', city: 'Pune' },
   })
-  // other org branch
   await db.branch.upsert({
     where: { id: 'other_branch_main' },
     update: {},
@@ -176,6 +197,8 @@ async function main() {
     update: {},
     create: { id: 'demo_plan_onetime', organizationId: demoOrg.id, name: 'Registration (one-time)', frequency: 'one_time', amount: 2500 },
   })
+  void planQuarterly
+  void planOneTime
 
   // ── Students (30) ────────────────────────────────────────
   const students = [] as { id: string; code: string; name: string; batchId: string; branchId: string }[]
@@ -197,7 +220,6 @@ async function main() {
         active: i !== 12, // one inactive student (for exception demo)
       },
     })
-    // primary contact (parent)
     await db.studentContact.upsert({
       where: { id: `demo_contact_${i}` },
       update: {},
@@ -211,7 +233,6 @@ async function main() {
         isPrimary: true,
       },
     })
-    // consent
     await db.consent.upsert({
       where: { organizationId_studentId_channel: { organizationId: demoOrg.id, studentId: id, channel: 'whatsapp' } },
       update: {},
@@ -232,7 +253,6 @@ async function main() {
   const overdueDate = new Date(now.getFullYear(), now.getMonth() - 1, 5)
   for (let i = 0; i < students.length; i++) {
     const s = students[i]
-    // monthly due instance
     await db.feeInstance.create({
       data: {
         organizationId: demoOrg.id,
@@ -246,7 +266,6 @@ async function main() {
         status: 'due',
       },
     }).catch(() => {})
-    // some have an overdue instance from last month
     if (i % 4 === 0) {
       await db.feeInstance.create({
         data: {
@@ -279,13 +298,33 @@ async function main() {
   const srcGateway = await db.paymentSource.upsert({
     where: { id: 'demo_src_gateway' },
     update: {},
-    create: { id: 'demo_src_gateway', organizationId: demoOrg.id, label: 'Razorpay — Live', type: 'gateway', provider: 'razorpay', webhookSecret: 'demo_wh_secret_replace_in_prod' },
+    create: {
+      id: 'demo_src_gateway',
+      organizationId: demoOrg.id,
+      label: 'Razorpay — Live',
+      type: 'gateway',
+      provider: 'razorpay',
+      webhookSecret: 'demo_razorpay_secret_replace_in_prod',
+    },
+  })
+  const srcCashfree = await db.paymentSource.upsert({
+    where: { id: 'demo_src_cashfree' },
+    update: {},
+    create: {
+      id: 'demo_src_cashfree',
+      organizationId: demoOrg.id,
+      label: 'Cashfree — Live',
+      type: 'gateway',
+      provider: 'cashfree',
+      webhookSecret: 'demo_cashfree_secret_replace_in_prod',
+    },
   })
   await db.paymentSource.upsert({
     where: { id: 'other_src_bank' },
     update: {},
     create: { id: 'other_src_bank', organizationId: otherOrg.id, label: 'SBI Current — 7788', type: 'bank' },
   })
+  void srcCashfree
 
   // ── Message templates ────────────────────────────────────
   const templates = [
@@ -308,8 +347,10 @@ async function main() {
   }
 
   // ── Bank import + transactions ───────────────────────────
-  const bankImport = await db.bankImport.create({
-    data: {
+  const bankImport = await db.bankImport.upsert({
+    where: { id: 'demo_bankimport_1' },
+    update: {},
+    create: {
       id: 'demo_bankimport_1',
       organizationId: demoOrg.id,
       sourceId: srcBank.id,
@@ -344,7 +385,6 @@ async function main() {
         gatewayEventId: source.type === 'gateway' ? `evt_${i}` : null,
       },
     })
-    // bank transaction row
     await db.bankTransaction.create({
       data: {
         organizationId: demoOrg.id,
@@ -359,19 +399,17 @@ async function main() {
         reconciled: true,
       },
     })
-    // match + allocation
     const match = await db.paymentMatch.create({
       data: {
         organizationId: demoOrg.id,
         paymentId: p.id,
         studentId: s.id,
         confirmedBy: demoAccountant.id,
-        confirmedRole: 'accountant',
+        confirmedRole: 'finance_manager',
         confirmedAt: paidAt,
         status: 'confirmed',
       },
     })
-    // find a due fee instance for this student
     const fi = await db.feeInstance.findFirst({
       where: { organizationId: demoOrg.id, studentId: s.id, status: { in: ['due', 'partial'] } },
     })
@@ -385,10 +423,13 @@ async function main() {
           amount,
         },
       })
-      const newPaid = fi.paidAmount + amount
+      const newPaid = Number(fi.paidAmount) + amount
       await db.feeInstance.update({
         where: { id: fi.id },
-        data: { paidAmount: newPaid, status: newPaid >= fi.amount - fi.discount - fi.scholarship - fi.waiver ? 'paid' : 'partial' },
+        data: {
+          paidAmount: newPaid,
+          status: newPaid >= Number(fi.amount) - Number(fi.discount) - Number(fi.scholarship) - Number(fi.waiver) ? 'paid' : 'partial',
+        },
       })
     }
     matchedPayments.push(p)
@@ -398,7 +439,7 @@ async function main() {
   for (let i = 20; i < 23; i++) {
     const s = students[i]
     const utr = `UTR${2000000 + i}`
-    const amount = 3500 // short of 6000
+    const amount = 3500
     const paidAt = new Date(now.getFullYear(), now.getMonth(), 8)
     const p = await db.payment.create({
       data: {
@@ -421,7 +462,7 @@ async function main() {
         paymentId: p.id,
         studentId: s.id,
         confirmedBy: demoAccountant.id,
-        confirmedRole: 'accountant',
+        confirmedRole: 'finance_manager',
         confirmedAt: paidAt,
         status: 'confirmed',
       },
@@ -433,13 +474,12 @@ async function main() {
       await db.paymentAllocation.create({
         data: { organizationId: demoOrg.id, paymentId: p.id, paymentMatchId: match.id, feeInstanceId: fi.id, amount },
       })
-      const newPaid = fi.paidAmount + amount
+      const newPaid = Number(fi.paidAmount) + amount
       await db.feeInstance.update({
         where: { id: fi.id },
         data: { paidAmount: newPaid, status: 'partial' },
       })
     }
-    // underpayment exception
     await db.exception.create({
       data: {
         organizationId: demoOrg.id,
@@ -453,10 +493,11 @@ async function main() {
     })
   }
 
-  // 5 unresolved exceptions (unknown payer x2, duplicate UTR, screenshot not in bank, bank payment no student)
   // unknown payer 1
-  await db.payment.create({
-    data: {
+  await db.payment.upsert({
+    where: { id: 'demo_payment_unknown1' },
+    update: {},
+    create: {
       id: 'demo_payment_unknown1',
       organizationId: demoOrg.id,
       sourceId: srcBank.id,
@@ -470,8 +511,11 @@ async function main() {
       status: 'unresolved',
     },
   })
-  await db.exception.create({
-    data: {
+  await db.exception.upsert({
+    where: { id: 'demo_exc_unknown1' },
+    update: {},
+    create: {
+      id: 'demo_exc_unknown1',
       organizationId: demoOrg.id,
       type: 'unknown_payer',
       severity: 'high',
@@ -481,9 +525,11 @@ async function main() {
       suggestedAction: 'No student matches payer name/phone. Contact payer or mark as donation.',
     },
   })
-  // unknown payer 2 (bank payment no student)
-  const pNoStudent = await db.payment.create({
-    data: {
+  // unknown payer 2
+  const pNoStudent = await db.payment.upsert({
+    where: { id: 'demo_payment_unknown2' },
+    update: {},
+    create: {
       id: 'demo_payment_unknown2',
       organizationId: demoOrg.id,
       sourceId: srcBank.id,
@@ -511,8 +557,11 @@ async function main() {
       reconciled: false,
     },
   })
-  await db.exception.create({
-    data: {
+  await db.exception.upsert({
+    where: { id: 'demo_exc_unknown2' },
+    update: {},
+    create: {
+      id: 'demo_exc_unknown2',
       organizationId: demoOrg.id,
       type: 'bank_payment_no_student',
       severity: 'high',
@@ -523,7 +572,7 @@ async function main() {
     },
   })
 
-  // duplicate UTR — second payment with same UTR as matchedPayments[0]
+  // duplicate UTR
   const dupUtr = matchedPayments[0].utr!
   const dupPayment = await db.payment.create({
     data: {
@@ -551,115 +600,126 @@ async function main() {
     },
   })
 
-  // 2 screenshot documents — one with bank match, one without (exception)
-  // Screenshot 1: linked to a matched payment
-  const ss1 = await db.screenshotDocument.create({
-    data: {
-      id: 'demo_ss_1',
-      organizationId: demoOrg.id,
-      fileName: 'screenshot_upi_1.png',
-      storagePath: '/demo/screenshots/upi-1.png',
-      mimeType: 'image/png',
-      sizeBytes: 84210,
-      uploadedBy: demoAccountant.id,
-      linkedPaymentId: matchedPayments[0].id,
-      status: 'verified',
-    },
-  })
-  for (const [field, value, conf] of [
-    ['payerName', matchedPayments[0].payerName!, 0.92],
-    ['amount', String(matchedPayments[0].amount), 0.97],
-    ['date', matchedPayments[0].paidAt.toISOString().slice(0, 10), 0.88],
-    ['utr', matchedPayments[0].utr!, 0.95],
-    ['recipient', 'brightminds@hdfc', 0.9],
-    ['status', 'SUCCESS', 0.99],
-  ] as const) {
-    await db.extractedPaymentField.create({
-      data: { organizationId: demoOrg.id, screenshotId: ss1.id, field, value, confidence: conf, verified: true },
+  // Screenshots — keep only if not already present (re-runnable)
+  const ss1Exists = await db.screenshotDocument.findUnique({ where: { id: 'demo_ss_1' } })
+  if (!ss1Exists) {
+    const ss1 = await db.screenshotDocument.create({
+      data: {
+        id: 'demo_ss_1',
+        organizationId: demoOrg.id,
+        fileName: 'screenshot_upi_1.png',
+        storagePath: '/demo/screenshots/upi-1.png',
+        mimeType: 'image/png',
+        sizeBytes: 84210,
+        uploadedBy: demoAccountant.id,
+        linkedPaymentId: matchedPayments[0].id,
+        status: 'verified',
+      },
     })
+    for (const [field, value, conf] of [
+      ['payerName', matchedPayments[0].payerName!, 0.92],
+      ['amount', String(matchedPayments[0].amount), 0.97],
+      ['date', matchedPayments[0].paidAt.toISOString().slice(0, 10), 0.88],
+      ['utr', matchedPayments[0].utr!, 0.95],
+      ['recipient', 'brightminds@hdfc', 0.9],
+      ['status', 'SUCCESS', 0.99],
+    ] as const) {
+      await db.extractedPaymentField.create({
+        data: { organizationId: demoOrg.id, screenshotId: ss1.id, field, value, confidence: conf, verified: true },
+      })
+    }
   }
-  // Screenshot 2: NOT found in bank records → exception
-  const ss2 = await db.screenshotDocument.create({
-    data: {
-      id: 'demo_ss_2',
-      organizationId: demoOrg.id,
-      fileName: 'screenshot_orphan.png',
-      storagePath: '/demo/screenshots/orphan.png',
-      mimeType: 'image/png',
-      sizeBytes: 79100,
-      uploadedBy: demoAccountant.id,
-      status: 'extracted',
-    },
-  })
-  for (const [field, value, conf] of [
-    ['payerName', 'Kavita Nair', 0.78],
-    ['amount', '6000', 0.91],
-    ['date', new Date(now.getFullYear(), now.getMonth(), 3).toISOString().slice(0, 10), 0.82],
-    ['utr', 'UTR_ORPHAN_2', 0.86],
-    ['recipient', 'brightminds@hdfc', 0.88],
-    ['status', 'SUCCESS', 0.95],
-  ] as const) {
-    await db.extractedPaymentField.create({
-      data: { organizationId: demoOrg.id, screenshotId: ss2.id, field, value, confidence: conf, verified: false },
+  const ss2Exists = await db.screenshotDocument.findUnique({ where: { id: 'demo_ss_2' } })
+  if (!ss2Exists) {
+    const ss2 = await db.screenshotDocument.create({
+      data: {
+        id: 'demo_ss_2',
+        organizationId: demoOrg.id,
+        fileName: 'screenshot_orphan.png',
+        storagePath: '/demo/screenshots/orphan.png',
+        mimeType: 'image/png',
+        sizeBytes: 79100,
+        uploadedBy: demoAccountant.id,
+        status: 'extracted',
+      },
     })
-  }
-  await db.exception.create({
-    data: {
-      organizationId: demoOrg.id,
-      type: 'screenshot_not_in_bank',
-      severity: 'high',
-      screenshotId: ss2.id,
-      assignedTo: demoReviewer.id,
-      status: 'open',
-      suggestedAction: 'Screenshot shows success but no matching bank credit found. Request bank confirmation.',
-    },
-  })
-
-  // ── Payer alias (historical) for one student ─────────────
-  await db.payerAlias.create({
-    data: { organizationId: demoOrg.id, studentId: students[0].id, aliasName: 'Rajesh Sharma (HDFC)', aliasPhone: phone(0), source: 'bank' },
-  }).catch(() => {})
-
-  // ── A couple of message logs ─────────────────────────────
-  const tmplReceipt = await db.messageTemplate.findFirst({ where: { organizationId: demoOrg.id, key: 'receipt' } })
-  if (tmplReceipt) {
-    await db.messageLog.create({
+    for (const [field, value, conf] of [
+      ['payerName', 'Kavita Nair', 0.78],
+      ['amount', '6000', 0.91],
+      ['date', new Date(now.getFullYear(), now.getMonth(), 3).toISOString().slice(0, 10), 0.82],
+      ['utr', 'UTR_ORPHAN_2', 0.86],
+      ['recipient', 'brightminds@hdfc', 0.88],
+      ['status', 'SUCCESS', 0.95],
+    ] as const) {
+      await db.extractedPaymentField.create({
+        data: { organizationId: demoOrg.id, screenshotId: ss2.id, field, value, confidence: conf, verified: false },
+      })
+    }
+    await db.exception.create({
       data: {
         organizationId: demoOrg.id,
-        templateId: tmplReceipt.id,
-        templateKey: 'receipt',
-        studentId: students[0].id,
-        paymentId: matchedPayments[0].id,
-        recipientPhone: phone(0),
-        body: 'Receipt: Aarav Sharma (BM1001) — ₹6000 received via upi on ' + matchedPayments[0].paidAt.toISOString().slice(0, 10) + '. UTR: ' + matchedPayments[0].utr + '. Balance: ₹0. — BrightMinds',
-        deliveryState: 'read',
-        readState: true,
-        costCategory: 'transactional',
-        sentBy: demoAccountant.id,
-        sentAt: matchedPayments[0].paidAt,
+        type: 'screenshot_not_in_bank',
+        severity: 'high',
+        screenshotId: ss2.id,
+        assignedTo: demoReviewer.id,
+        status: 'open',
+        suggestedAction: 'Screenshot shows success but no matching bank credit found. Request bank confirmation.',
       },
     })
   }
 
-  // ── A few audit logs ─────────────────────────────────────
+  // Payer alias (historical)
+  await db.payerAlias.upsert({
+    where: { id: 'demo_alias_0' },
+    update: {},
+    create: { id: 'demo_alias_0', organizationId: demoOrg.id, studentId: students[0].id, aliasName: 'Rajesh Sharma (HDFC)', aliasPhone: phone(0), source: 'bank' },
+  }).catch(() => {})
+
+  // Message logs
+  const tmplReceipt = await db.messageTemplate.findFirst({ where: { organizationId: demoOrg.id, key: 'receipt' } })
+  if (tmplReceipt) {
+    const logExists = await db.messageLog.findFirst({ where: { templateId: tmplReceipt.id, paymentId: matchedPayments[0].id } })
+    if (!logExists) {
+      await db.messageLog.create({
+        data: {
+          organizationId: demoOrg.id,
+          templateId: tmplReceipt.id,
+          templateKey: 'receipt',
+          studentId: students[0].id,
+          paymentId: matchedPayments[0].id,
+          recipientPhone: phone(0),
+          body: 'Receipt: Aarav Sharma (BM1001) — ₹6000 received via upi on ' + matchedPayments[0].paidAt.toISOString().slice(0, 10) + '. UTR: ' + matchedPayments[0].utr + '. Balance: ₹0. — BrightMinds',
+          deliveryState: 'read',
+          readState: true,
+          costCategory: 'transactional',
+          sentBy: demoAccountant.id,
+          sentAt: matchedPayments[0].paidAt,
+        },
+      })
+    }
+  }
+
+  // Audit logs
   for (let i = 0; i < 5; i++) {
     await db.auditLog.create({
       data: {
         organizationId: demoOrg.id,
         actorId: demoAccountant.id,
-        actorName: 'Demo Accountant',
-        actorRole: 'accountant',
+        actorName: 'Demo Finance Manager',
+        actorRole: 'finance_manager',
         action: 'payment.match.confirm',
         entityType: 'payment',
         entityId: matchedPayments[i].id,
-        after: JSON.stringify({ studentId: students[i].id, amount: matchedPayments[i].amount }),
+        after: JSON.stringify({ studentId: students[i].id, amount: matchedPayments[i].amount.toString() }),
       },
-    })
+    }).catch(() => {})
   }
 
-  // ── Import history ───────────────────────────────────────
-  await db.import.create({
-    data: {
+  // Import history
+  await db.import.upsert({
+    where: { id: 'demo_import_students' },
+    update: {},
+    create: {
       id: 'demo_import_students',
       organizationId: demoOrg.id,
       type: 'students',
@@ -673,8 +733,10 @@ async function main() {
       committedAt: new Date(now.getFullYear(), now.getMonth() - 1, 1),
     },
   })
-  await db.import.create({
-    data: {
+  await db.import.upsert({
+    where: { id: 'demo_import_bank' },
+    update: {},
+    create: {
       id: 'demo_import_bank',
       organizationId: demoOrg.id,
       type: 'bank_statement',
@@ -689,14 +751,14 @@ async function main() {
     },
   })
 
-  // ── Subscription + usage ─────────────────────────────────
+  // Subscription
   await db.subscription.upsert({
     where: { id: 'demo_sub' },
     update: {},
     create: { id: 'demo_sub', organizationId: demoOrg.id, plan: 'growth', studentSeats: 200, messageQuota: 1000, currentPeriodEnd: new Date(now.getFullYear() + 1, 0, 1) },
   })
 
-  // ── Other org: one student + one payment (isolation proof) ──
+  // Other org: one student + one payment (isolation proof)
   await db.student.upsert({
     where: { id: 'other_student_0' },
     update: {},
@@ -709,8 +771,10 @@ async function main() {
       active: true,
     },
   })
-  await db.payment.create({
-    data: {
+  await db.payment.upsert({
+    where: { id: 'other_payment_0' },
+    update: {},
+    create: {
       id: 'other_payment_0',
       organizationId: otherOrg.id,
       sourceId: 'other_src_bank',
@@ -722,23 +786,13 @@ async function main() {
     },
   })
 
-  // ── Session: default to demoOwner in demoOrg ─────────────
-  const existingSession = await db.session.findFirst({ where: { userId: demoOwner.id, organizationId: demoOrg.id, active: true } })
-  if (!existingSession) {
-    await db.session.create({
-      data: {
-        userId: demoOwner.id,
-        organizationId: demoOrg.id,
-        role: 'owner',
-        expiresAt: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30),
-      },
-    })
-  }
+  // NO Session creation — Auth.js manages sessions via JWT (Checkpoint 2).
 
   console.log('✅ Seed complete.')
   console.log('   Demo org:', demoOrg.id, '(', demoOrg.name, ')')
   console.log('   Other org:', otherOrg.id, '(', otherOrg.name, ')')
   console.log('   30 students, 3 batches, 20 matched + 3 partial + 5 exceptions, 2 screenshots')
+  console.log('   Demo login: owner@demo.feematch.in / password123')
 }
 
 main()

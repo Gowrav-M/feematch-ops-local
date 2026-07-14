@@ -1,0 +1,49 @@
+FeeMatchOps_CHECKPOINT_2 — Manifest
+=====================================
+Date: 2026-07-14
+
+1. Changed source files:
+   src/lib/auth.ts (new — NextAuth.js configuration)
+   src/lib/permissions.ts (new — 6 roles, 17 permissions)
+   src/lib/org-context.ts (new — requireOrganisationContext())
+   src/lib/session.ts (updated — removed demo auto-provision, uses NextAuth)
+   src/lib/api.ts (updated — inr() handles Decimal)
+   src/app/api/auth/[...nextauth]/route.ts (new — NextAuth route)
+   src/app/api/session/route.ts (updated — no role from body)
+   src/app/api/webhooks/cashfree/route.ts (updated — no secret fallback, org from source)
+   src/app/api/webhooks/razorpay/route.ts (updated — same)
+   src/app/api/receipts/[id]/route.ts (updated — escapeHtml)
+   next.config.ts (updated — removed ignoreBuildErrors)
+   prisma/schema.prisma (updated — PostgreSQL, Decimal money)
+   prisma/seed.ts (updated — bcrypt hashes, new roles)
+   vitest.config.ts (new)
+
+2. Migrations:
+   prisma/migrations/20260714130521_checkpoint2_postgres/migration.sql
+
+3. Tests:
+   src/__tests__/permissions.test.ts (12 tests)
+   src/__tests__/security-regression.test.ts (11 tests)
+   src/__tests__/auth.test.ts (9 tests)
+   src/__tests__/tenant-isolation.test.ts (10 tests)
+   src/__tests__/database.test.ts (13 tests)
+   scripts/test-ledger.ts (10 tests — pre-existing)
+
+4. Documentation:
+   docs/checkpoint-2/BASELINE.md
+   docs/checkpoint-2/POSTGRES_MIGRATION.md
+   docs/checkpoint-2/CRITICAL_SECURITY_FIXES.md
+   docs/checkpoint-2/TENANT_ISOLATION.md
+   docs/checkpoint-2/PERMISSION_MATRIX.md
+
+5. Logs:
+   qa/logs/typecheck.log
+   qa/logs/lint.log
+   qa/logs/test-report.log
+   qa/logs/ledger-tests.log
+   qa/logs/build.log
+   qa/accessibility/axe-results.json
+
+6. Config:
+   .env.example
+   vitest.config.ts

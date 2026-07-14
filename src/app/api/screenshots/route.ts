@@ -4,10 +4,13 @@ import { requireSession, requireRole, tenant, audit, serialize } from '@/lib/ses
 import { writeFile, mkdir } from 'fs/promises'
 import path from 'path'
 import ZAI from 'z-ai-web-dev-sdk'
+import { handleApiError } from '@/lib/api-handler'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
+  try {
+
   const ctx = await requireSession()
   const orgId = tenant(ctx)
   const screenshots = await db.screenshotDocument.findMany({
@@ -17,9 +20,16 @@ export async function GET() {
     take: 100,
   })
   return NextResponse.json(serialize(screenshots))
+  } catch (e) {
+    const r = handleApiError(e)
+    if (r) return r
+    throw e
+  }
 }
 
 export async function POST(req: Request) {
+  try {
+
   const ctx = await requireSession()
   requireRole(ctx, 'accountant')
   const orgId = tenant(ctx)
@@ -77,6 +87,11 @@ export async function POST(req: Request) {
   await audit(ctx, { action: 'screenshot.upload', entityType: 'screenshot', entityId: ss.id, after: { fileName: file.name, fieldsExtracted: fields.length } })
   const result = await db.screenshotDocument.findUnique({ where: { id: ss.id }, include: { extracted: true } })
   return NextResponse.json(serialize(result))
+  } catch (e) {
+    const r = handleApiError(e)
+    if (r) return r
+    throw e
+  }
 }
 
 interface ExtractedField { field: string; value: string; confidence: number }

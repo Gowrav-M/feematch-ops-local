@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requireSession, tenant, serialize } from '@/lib/session'
+import {requireSession, tenant, serialize, num } from '@/lib/session'
+import { handleApiError } from '@/lib/api-handler'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,6 +10,8 @@ export const dynamic = 'force-dynamic'
  * Sources: audit log entries for this payment + payment matches + exceptions + allocations.
  */
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+
   const ctx = await requireSession()
   const orgId = tenant(ctx)
   const { id } = await params
@@ -63,7 +66,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     timestamp: payment.createdAt.toISOString(),
     type: 'created',
     title: 'Payment received',
-    description: `${payment.amount} from ${payment.payerName || 'unknown payer'} via ${payment.type}`,
+    description: `${num(payment.amount)} from ${payment.payerName || 'unknown payer'} via ${payment.type}`,
     severity: 'info',
   })
 
@@ -137,7 +140,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
       timestamp: alloc.createdAt.toISOString(),
       type: 'allocation',
       title: 'Fee allocated',
-      description: `₹${alloc.amount} allocated to ${alloc.feeInstance?.description || 'fee instance'} for ${alloc.feeInstance?.student?.name || 'student'}`,
+      description: `₹${num(alloc.amount)} allocated to ${alloc.feeInstance?.description || 'fee instance'} for ${alloc.feeInstance?.student?.name || 'student'}`,
       severity: 'success',
     })
   }
@@ -170,6 +173,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   events.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime())
 
   return NextResponse.json(serialize({ paymentId: id, currentStatus: payment.status, events }))
+  } catch (e) {
+    const r = handleApiError(e)
+    if (r) return r
+    throw e
+  }
 }
 
 function formatAuditDescription(action: string, after: string | null, before: string | null, matches: any[], allocations: any[]): string {

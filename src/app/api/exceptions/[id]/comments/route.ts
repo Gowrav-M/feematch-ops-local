@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireSession, tenant, audit } from '@/lib/session'
+import { handleApiError } from '@/lib/api-handler'
 
 export const dynamic = 'force-dynamic'
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+
   const ctx = await requireSession()
   const orgId = tenant(ctx)
   const { id } = await params
@@ -16,4 +19,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   })
   await audit(ctx, { action: 'exception.comment', entityType: 'exception', entityId: id, after: { body } })
   return NextResponse.json(comment)
+  } catch (e) {
+    const r = handleApiError(e)
+    if (r) return r
+    throw e
+  }
 }

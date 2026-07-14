@@ -1,19 +1,49 @@
+/**
+ * FeeMatch Ops — Session helpers (Checkpoint 2).
+ *
+ * Session is now a NextAuth JWT (no DB Session table). Every call to
+ * `requireSession()` re-validates the user's active membership from the
+ * database — this addresses the H1 "session role staleness" finding
+ * (revoked memberships take effect on the next API call, not after 30d).
+ *
+ * The auto-provisioned demo session (Critical Vulnerability C1) is GONE.
+ * Anonymous requests get `null` from `getSession()` and the API route
+ * returns 401.
+ *
+ * `requireSession()` returns a `SessionContext` whose shape is unchanged
+ * from Checkpoint 1 so existing route handlers continue to compile.
+ */
+
 import { db } from '@/lib/db'
-import { cookies } from 'next/headers'
-import { redirect } from 'next/navigation'
+import type { Decimal } from '@prisma/client/runtime/library'
+import {
+  normalizeRole,
+  UnauthorizedError,
+  ForbiddenError,
+  requireRole,
+  requirePermission,
+  hasPermission,
+  type Permission,
+  type Role,
+} from '@/lib/permissions'
 
-export type Role = 'owner' | 'admin' | 'accountant' | 'reviewer' | 'read_only'
-
-export const ROLE_RANK: Record<Role, number> = {
-  read_only: 0,
-  reviewer: 1,
-  accountant: 2,
-  admin: 3,
-  owner: 4,
-}
+// Re-export the canonical auth-error classes so routes that import from
+// `@/lib/session` and routes that import from `@/lib/org-context` share the
+// SAME class identity. This is required for `handleApiError`'s
+// `instanceof UnauthorizedError` check to work uniformly — otherwise the
+// pre-Checkpoint-2 routes that call `requireSession()` would throw an error
+// of a different class and bubble up as 500 instead of 401.
+export type { Role, Permission } from '@/lib/permissions'
+export {
+  UnauthorizedError,
+  ForbiddenError,
+  requireRole,
+  requirePermission,
+  hasPermission,
+} from '@/lib/permissions'
 
 export interface SessionContext {
-  sessionId: string
+  sessionId: string // sub from JWT — kept for audit-log continuity
   userId: string
   userName: string
   userEmail: string
@@ -21,85 +51,73 @@ export interface SessionContext {
   organizationName: string
   isDemo: boolean
   role: Role
+  permissions: readonly string[]
 }
 
 /**
- * Get the current session from the fm_session cookie.
- * In a real app this would validate a signed JWT. For this MVP we store the
- * session id and look it up. If no session, we auto-provision a demo session
- * so the operational product is immediately usable (no decorative landing).
+ * Read the NextAuth session and resolve the user's active membership in
+ * their current organisation. Returns `null` if:
+ *   - there is no session (unauthenticated)
+ *   - the user is deactivated
+ *   - the user has no active membership in the current organisation
+ *
+ * The current organisation is the one stored in the JWT (set at login
+ * or via POST /api/session org-switch). We re-read the membership from
+ * the database on every call — this is by design.
  */
 export async function getSession(): Promise<SessionContext | null> {
-  const cookieStore = await cookies()
-  const sessionId = cookieStore.get('fm_session')?.value
-  if (!sessionId) return null
-  const session = await db.session.findUnique({
-    where: { id: sessionId, active: true },
-    include: {
-      user: { include: { memberships: true } },
-      organization: true,
+  const { getServerSession } = await import('@/lib/auth')
+  const naSession = await getServerSession()
+  if (!naSession?.user?.id || !naSession.user.email) return null
+
+  const organizationId = (naSession.user as { organizationId?: string }).organizationId
+  if (!organizationId) return null
+
+  // Re-validate the membership from the DB (defense-in-depth).
+  const membership = await db.organizationMember.findFirst({
+    where: {
+      userId: naSession.user.id,
+      organizationId,
+      active: true,
+      user: { active: true },
     },
+    include: { organization: true, user: true },
   })
-  if (!session) return null
-  if (session.expiresAt < new Date()) return null
+  if (!membership) return null
+
+  const role = normalizeRole(membership.role)
+  // Lazy-import to avoid a circular dependency at module load.
+  const { rolePermissions } = await import('@/lib/permissions')
   return {
-    sessionId: session.id,
-    userId: session.userId,
-    userName: session.user.name || session.user.email,
-    userEmail: session.user.email,
-    organizationId: session.organizationId,
-    organizationName: session.organization.name,
-    isDemo: session.organization.isDemo,
-    role: session.role as Role,
+    sessionId: naSession.user.id, // for audit-log continuity
+    userId: membership.userId,
+    userName: membership.user.name || membership.user.email,
+    userEmail: membership.user.email,
+    organizationId: membership.organizationId,
+    organizationName: membership.organization.name,
+    isDemo: membership.organization.isDemo,
+    role,
+    permissions: rolePermissions(role),
   }
 }
 
 /**
- * Require a session for an API route. Auto-provisions a demo session if none
- * exists (operational product is immediately usable — no decorative landing).
+ * Require an authenticated, active session for an API route.
+ * Throws `UnauthorizedError` (from `@/lib/permissions`) if there is no
+ * session — `handleApiError` converts this into a 401 response.
+ * (This replaces the Checkpoint 1 behaviour of auto-provisioning a demo
+ * owner session — Critical Vulnerability C1.)
  */
 export async function requireSession(): Promise<SessionContext> {
   const ctx = await getSession()
-  if (ctx) return ctx
-  // Auto-provision demo session as fallback
-  const { db } = await import('@/lib/db')
-  const user = await db.user.findUnique({ where: { email: 'owner@demo.feematch.in' } })
-  const org = await db.organization.findUnique({ where: { id: 'org_demo_brightminds' } })
-  if (!user || !org) throw new Error('demo data not seeded')
-  const session = await db.session.create({
-    data: { userId: user.id, organizationId: org.id, role: 'owner', expiresAt: new Date(Date.now() + 1000 * 60 * 60 * 24 * 30) },
-  })
-  const c = await cookies()
-  c.set('fm_session', session.id, { httpOnly: true, sameSite: 'lax', maxAge: 60 * 60 * 24 * 30, path: '/' })
-  return {
-    sessionId: session.id,
-    userId: user.id,
-    userName: user.name || user.email,
-    userEmail: user.email,
-    organizationId: org.id,
-    organizationName: org.name,
-    isDemo: org.isDemo,
-    role: 'owner',
-  }
-}
-
-export class ForbiddenError extends Error {
-  status = 403
-  constructor(public required: Role, public your: Role) {
-    super(`forbidden: requires ${required}, you are ${your}`)
-  }
-}
-
-export function requireRole(ctx: SessionContext, min: Role) {
-  if (ROLE_RANK[ctx.role] < ROLE_RANK[min]) {
-    throw new ForbiddenError(min, ctx.role)
-  }
+  if (!ctx) throw new UnauthorizedError()
+  return ctx
 }
 
 /**
  * Tenant-scoped database access. All tenant tables carry organizationId.
  * This helper returns the organizationId to inject into every where-clause.
- * (Application-level RLS equivalent.)
+ * (Application-level RLS equivalent — see docs/checkpoint-2/TENANT_ISOLATION.md.)
  */
 export function tenant(ctx: SessionContext) {
   return ctx.organizationId
@@ -140,16 +158,37 @@ export function serialize<T>(row: T): T {
   return JSON.parse(JSON.stringify(row, (_k, v) => {
     if (typeof v === 'bigint') return v.toString()
     if (v instanceof Date) return v.toISOString()
+    // Prisma Decimal objects have a toJSON that returns a string — convert to number.
+    if (v && typeof v === 'object' && typeof (v as Decimal).toFixed === 'function') {
+      return Number((v as Decimal).toString())
+    }
     return v
   })) as T
 }
 
-export const inr = (n: number) =>
-  new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(n || 0)
+/**
+ * Indian Rupee formatting (server-side). Accepts Prisma Decimal, number,
+ * or string. Mirrors the client-side `inr()` in src/lib/api.ts.
+ */
+export function inr(amount: Decimal | number | string | null | undefined): string {
+  if (amount === null || amount === undefined) return '₹0'
+  const n = typeof amount === 'object' && amount?.toNumber ? amount.toNumber() : Number(amount)
+  if (!isFinite(n) || isNaN(n)) return '₹0'
+  return '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: 0 })
+}
 
-export const inrSigned = (n: number) =>
-  (n < 0 ? '-' : '') + inr(Math.abs(n))
+export const inrSigned = (amount: Decimal | number | string | null | undefined) => {
+  if (amount === null || amount === undefined) return '₹0'
+  const n = typeof amount === 'object' && amount?.toNumber ? amount.toNumber() : Number(amount)
+  if (!isFinite(n) || isNaN(n)) return '₹0'
+  return (n < 0 ? '-' : '') + inr(Math.abs(n))
+}
+
+/** Convert a Prisma Decimal / number / string to a JS number for arithmetic.
+ *  Re-exported here so routes that import from @/lib/session get it too. */
+export function num(amount: Decimal | number | string | null | undefined): number {
+  if (amount === null || amount === undefined) return 0
+  if (typeof amount === 'number') return amount
+  if (typeof amount === 'string') return Number(amount) || 0
+  return amount.toNumber()
+}

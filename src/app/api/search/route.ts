@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requireSession, tenant, serialize } from '@/lib/session'
+import {requireSession, tenant, serialize, num } from '@/lib/session'
+import { handleApiError } from '@/lib/api-handler'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,6 +10,8 @@ export const dynamic = 'force-dynamic'
  * Returns top matches grouped by type. Used by the command palette.
  */
 export async function GET(req: Request) {
+  try {
+
   const ctx = await requireSession()
   const orgId = tenant(ctx)
   const url = new URL(req.url)
@@ -59,7 +62,7 @@ export async function GET(req: Request) {
   return NextResponse.json(serialize({
     payments: payments.map(p => ({
       id: p.id, type: 'payment', label: p.payerName || 'Unknown payer',
-      sublabel: `${new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(p.amount)} · ${p.utr || p.reference || p.status}`,
+      sublabel: `${new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(num(p.amount))} · ${p.utr || p.reference || p.status}`,
       status: p.status, paidAt: p.paidAt, studentName: p.matches[0]?.student.name,
     })),
     students: students.map(s => ({
@@ -67,8 +70,13 @@ export async function GET(req: Request) {
       active: s.active,
     })),
     feeInstances: feeInstances.map(f => ({
-      id: f.id, type: 'fee', label: f.description, sublabel: `${f.student?.name || ''} · ${new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(f.amount)} · ${f.status}`,
+      id: f.id, type: 'fee', label: f.description, sublabel: `${f.student?.name || ''} · ${new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(num(f.amount))} · ${f.status}`,
       status: f.status, dueDate: f.dueDate,
     })),
   }))
+  } catch (e) {
+    const r = handleApiError(e)
+    if (r) return r
+    throw e
+  }
 }

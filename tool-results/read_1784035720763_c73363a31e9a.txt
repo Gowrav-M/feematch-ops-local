@@ -1,0 +1,795 @@
+     1→-- CreateTable
+     2→CREATE TABLE "Organization" (
+     3→    "id" TEXT NOT NULL,
+     4→    "name" TEXT NOT NULL,
+     5→    "city" TEXT,
+     6→    "currency" TEXT NOT NULL DEFAULT 'INR',
+     7→    "timezone" TEXT NOT NULL DEFAULT 'Asia/Kolkata',
+     8→    "contactPerson" TEXT,
+     9→    "isDemo" BOOLEAN NOT NULL DEFAULT false,
+    10→    "retentionDays" INTEGER NOT NULL DEFAULT 2555,
+    11→    "autoMatchEnabled" BOOLEAN NOT NULL DEFAULT false,
+    12→    "autoMatchThreshold" INTEGER NOT NULL DEFAULT 98,
+    13→    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    14→    "updatedAt" TIMESTAMP(3) NOT NULL,
+    15→
+    16→    CONSTRAINT "Organization_pkey" PRIMARY KEY ("id")
+    17→);
+    18→
+    19→-- CreateTable
+    20→CREATE TABLE "User" (
+    21→    "id" TEXT NOT NULL,
+    22→    "email" TEXT NOT NULL,
+    23→    "name" TEXT,
+    24→    "passwordHash" TEXT,
+    25→    "emailVerified" TIMESTAMP(3),
+    26→    "lastLoginAt" TIMESTAMP(3),
+    27→    "active" BOOLEAN NOT NULL DEFAULT true,
+    28→    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    29→    "updatedAt" TIMESTAMP(3) NOT NULL,
+    30→
+    31→    CONSTRAINT "User_pkey" PRIMARY KEY ("id")
+    32→);
+    33→
+    34→-- CreateTable
+    35→CREATE TABLE "OrganizationMember" (
+    36→    "id" TEXT NOT NULL,
+    37→    "organizationId" TEXT NOT NULL,
+    38→    "userId" TEXT NOT NULL,
+    39→    "role" TEXT NOT NULL DEFAULT 'viewer',
+    40→    "active" BOOLEAN NOT NULL DEFAULT true,
+    41→    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    42→    "updatedAt" TIMESTAMP(3) NOT NULL,
+    43→
+    44→    CONSTRAINT "OrganizationMember_pkey" PRIMARY KEY ("id")
+    45→);
+    46→
+    47→-- CreateTable
+    48→CREATE TABLE "Branch" (
+    49→    "id" TEXT NOT NULL,
+    50→    "organizationId" TEXT NOT NULL,
+    51→    "name" TEXT NOT NULL,
+    52→    "city" TEXT,
+    53→    "active" BOOLEAN NOT NULL DEFAULT true,
+    54→    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    55→
+    56→    CONSTRAINT "Branch_pkey" PRIMARY KEY ("id")
+    57→);
+    58→
+    59→-- CreateTable
+    60→CREATE TABLE "Student" (
+    61→    "id" TEXT NOT NULL,
+    62→    "organizationId" TEXT NOT NULL,
+    63→    "studentCode" TEXT NOT NULL,
+    64→    "name" TEXT NOT NULL,
+    65→    "branchId" TEXT,
+    66→    "batchId" TEXT,
+    67→    "active" BOOLEAN NOT NULL DEFAULT true,
+    68→    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    69→    "updatedAt" TIMESTAMP(3) NOT NULL,
+    70→
+    71→    CONSTRAINT "Student_pkey" PRIMARY KEY ("id")
+    72→);
+    73→
+    74→-- CreateTable
+    75→CREATE TABLE "StudentContact" (
+    76→    "id" TEXT NOT NULL,
+    77→    "organizationId" TEXT NOT NULL,
+    78→    "studentId" TEXT NOT NULL,
+    79→    "relation" TEXT NOT NULL,
+    80→    "name" TEXT NOT NULL,
+    81→    "phone" TEXT NOT NULL,
+    82→    "isPrimary" BOOLEAN NOT NULL DEFAULT false,
+    83→    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    84→
+    85→    CONSTRAINT "StudentContact_pkey" PRIMARY KEY ("id")
+    86→);
+    87→
+    88→-- CreateTable
+    89→CREATE TABLE "PayerAlias" (
+    90→    "id" TEXT NOT NULL,
+    91→    "organizationId" TEXT NOT NULL,
+    92→    "studentId" TEXT NOT NULL,
+    93→    "aliasName" TEXT NOT NULL,
+    94→    "aliasPhone" TEXT,
+    95→    "source" TEXT NOT NULL,
+    96→    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    97→
+    98→    CONSTRAINT "PayerAlias_pkey" PRIMARY KEY ("id")
+    99→);
+   100→
+   101→-- CreateTable
+   102→CREATE TABLE "Batch" (
+   103→    "id" TEXT NOT NULL,
+   104→    "organizationId" TEXT NOT NULL,
+   105→    "branchId" TEXT,
+   106→    "name" TEXT NOT NULL,
+   107→    "code" TEXT NOT NULL,
+   108→    "active" BOOLEAN NOT NULL DEFAULT true,
+   109→    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   110→
+   111→    CONSTRAINT "Batch_pkey" PRIMARY KEY ("id")
+   112→);
+   113→
+   114→-- CreateTable
+   115→CREATE TABLE "FeePlan" (
+   116→    "id" TEXT NOT NULL,
+   117→    "organizationId" TEXT NOT NULL,
+   118→    "name" TEXT NOT NULL,
+   119→    "frequency" TEXT NOT NULL,
+   120→    "amount" DECIMAL(12,2) NOT NULL,
+   121→    "currency" TEXT NOT NULL DEFAULT 'INR',
+   122→    "active" BOOLEAN NOT NULL DEFAULT true,
+   123→    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   124→
+   125→    CONSTRAINT "FeePlan_pkey" PRIMARY KEY ("id")
+   126→);
+   127→
+   128→-- CreateTable
+   129→CREATE TABLE "FeeInstance" (
+   130→    "id" TEXT NOT NULL,
+   131→    "organizationId" TEXT NOT NULL,
+   132→    "studentId" TEXT NOT NULL,
+   133→    "feePlanId" TEXT,
+   134→    "branchId" TEXT,
+   135→    "batchId" TEXT,
+   136→    "description" TEXT NOT NULL,
+   137→    "amount" DECIMAL(12,2) NOT NULL,
+   138→    "paidAmount" DECIMAL(12,2) NOT NULL DEFAULT 0,
+   139→    "discount" DECIMAL(12,2) NOT NULL DEFAULT 0,
+   140→    "scholarship" DECIMAL(12,2) NOT NULL DEFAULT 0,
+   141→    "waiver" DECIMAL(12,2) NOT NULL DEFAULT 0,
+   142→    "lateFee" DECIMAL(12,2) NOT NULL DEFAULT 0,
+   143→    "refundAmount" DECIMAL(12,2) NOT NULL DEFAULT 0,
+   144→    "currency" TEXT NOT NULL DEFAULT 'INR',
+   145→    "dueDate" TIMESTAMP(3) NOT NULL,
+   146→    "status" TEXT NOT NULL DEFAULT 'draft',
+   147→    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   148→    "updatedAt" TIMESTAMP(3) NOT NULL,
+   149→
+   150→    CONSTRAINT "FeeInstance_pkey" PRIMARY KEY ("id")
+   151→);
+   152→
+   153→-- CreateTable
+   154→CREATE TABLE "PaymentSource" (
+   155→    "id" TEXT NOT NULL,
+   156→    "organizationId" TEXT NOT NULL,
+   157→    "label" TEXT NOT NULL,
+   158→    "type" TEXT NOT NULL,
+   159→    "provider" TEXT,
+   160→    "webhookSecret" TEXT,
+   161→    "active" BOOLEAN NOT NULL DEFAULT true,
+   162→    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   163→
+   164→    CONSTRAINT "PaymentSource_pkey" PRIMARY KEY ("id")
+   165→);
+   166→
+   167→-- CreateTable
+   168→CREATE TABLE "Payment" (
+   169→    "id" TEXT NOT NULL,
+   170→    "organizationId" TEXT NOT NULL,
+   171→    "sourceId" TEXT,
+   172→    "type" TEXT NOT NULL,
+   173→    "amount" DECIMAL(12,2) NOT NULL,
+   174→    "currency" TEXT NOT NULL DEFAULT 'INR',
+   175→    "payerName" TEXT,
+   176→    "payerPhone" TEXT,
+   177→    "utr" TEXT,
+   178→    "reference" TEXT,
+   179→    "paidAt" TIMESTAMP(3) NOT NULL,
+   180→    "receivedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   181→    "status" TEXT NOT NULL DEFAULT 'unmatched',
+   182→    "bankTransactionId" TEXT,
+   183→    "screenshotId" TEXT,
+   184→    "gatewayEventId" TEXT,
+   185→    "notes" TEXT,
+   186→    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   187→    "updatedAt" TIMESTAMP(3) NOT NULL,
+   188→
+   189→    CONSTRAINT "Payment_pkey" PRIMARY KEY ("id")
+   190→);
+   191→
+   192→-- CreateTable
+   193→CREATE TABLE "BankImport" (
+   194→    "id" TEXT NOT NULL,
+   195→    "organizationId" TEXT NOT NULL,
+   196→    "sourceId" TEXT,
+   197→    "fileName" TEXT NOT NULL,
+   198→    "rowCount" INTEGER NOT NULL DEFAULT 0,
+   199→    "status" TEXT NOT NULL DEFAULT 'pending',
+   200→    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   201→
+   202→    CONSTRAINT "BankImport_pkey" PRIMARY KEY ("id")
+   203→);
+   204→
+   205→-- CreateTable
+   206→CREATE TABLE "BankTransaction" (
+   207→    "id" TEXT NOT NULL,
+   208→    "organizationId" TEXT NOT NULL,
+   209→    "bankImportId" TEXT NOT NULL,
+   210→    "paymentId" TEXT,
+   211→    "amount" DECIMAL(12,2) NOT NULL,
+   212→    "payerName" TEXT,
+   213→    "payerAccount" TEXT,
+   214→    "utr" TEXT,
+   215→    "reference" TEXT,
+   216→    "date" TIMESTAMP(3) NOT NULL,
+   217→    "reconciled" BOOLEAN NOT NULL DEFAULT false,
+   218→    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   219→
+   220→    CONSTRAINT "BankTransaction_pkey" PRIMARY KEY ("id")
+   221→);
+   222→
+   223→-- CreateTable
+   224→CREATE TABLE "ScreenshotDocument" (
+   225→    "id" TEXT NOT NULL,
+   226→    "organizationId" TEXT NOT NULL,
+   227→    "fileName" TEXT NOT NULL,
+   228→    "storagePath" TEXT NOT NULL,
+   229→    "mimeType" TEXT NOT NULL DEFAULT 'image/png',
+   230→    "sizeBytes" INTEGER NOT NULL DEFAULT 0,
+   231→    "uploadedBy" TEXT,
+   232→    "linkedPaymentId" TEXT,
+   233→    "status" TEXT NOT NULL DEFAULT 'uploaded',
+   234→    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   235→
+   236→    CONSTRAINT "ScreenshotDocument_pkey" PRIMARY KEY ("id")
+   237→);
+   238→
+   239→-- CreateTable
+   240→CREATE TABLE "ExtractedPaymentField" (
+   241→    "id" TEXT NOT NULL,
+   242→    "organizationId" TEXT NOT NULL,
+   243→    "screenshotId" TEXT NOT NULL,
+   244→    "field" TEXT NOT NULL,
+   245→    "value" TEXT NOT NULL,
+   246→    "confidence" DOUBLE PRECISION NOT NULL DEFAULT 0,
+   247→    "verified" BOOLEAN NOT NULL DEFAULT false,
+   248→    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   249→
+   250→    CONSTRAINT "ExtractedPaymentField_pkey" PRIMARY KEY ("id")
+   251→);
+   252→
+   253→-- CreateTable
+   254→CREATE TABLE "MatchSuggestion" (
+   255→    "id" TEXT NOT NULL,
+   256→    "organizationId" TEXT NOT NULL,
+   257→    "paymentId" TEXT NOT NULL,
+   258→    "studentId" TEXT NOT NULL,
+   259→    "score" DOUBLE PRECISION NOT NULL,
+   260→    "reasons" TEXT NOT NULL,
+   261→    "conflicts" TEXT NOT NULL,
+   262→    "status" TEXT NOT NULL DEFAULT 'pending',
+   263→    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   264→
+   265→    CONSTRAINT "MatchSuggestion_pkey" PRIMARY KEY ("id")
+   266→);
+   267→
+   268→-- CreateTable
+   269→CREATE TABLE "PaymentMatch" (
+   270→    "id" TEXT NOT NULL,
+   271→    "organizationId" TEXT NOT NULL,
+   272→    "paymentId" TEXT NOT NULL,
+   273→    "studentId" TEXT NOT NULL,
+   274→    "confirmedBy" TEXT,
+   275→    "confirmedRole" TEXT,
+   276→    "confirmedAt" TIMESTAMP(3),
+   277→    "status" TEXT NOT NULL DEFAULT 'pending',
+   278→    "note" TEXT,
+   279→    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   280→
+   281→    CONSTRAINT "PaymentMatch_pkey" PRIMARY KEY ("id")
+   282→);
+   283→
+   284→-- CreateTable
+   285→CREATE TABLE "PaymentAllocation" (
+   286→    "id" TEXT NOT NULL,
+   287→    "organizationId" TEXT NOT NULL,
+   288→    "paymentId" TEXT NOT NULL,
+   289→    "paymentMatchId" TEXT,
+   290→    "feeInstanceId" TEXT NOT NULL,
+   291→    "amount" DECIMAL(12,2) NOT NULL,
+   292→    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   293→
+   294→    CONSTRAINT "PaymentAllocation_pkey" PRIMARY KEY ("id")
+   295→);
+   296→
+   297→-- CreateTable
+   298→CREATE TABLE "Exception" (
+   299→    "id" TEXT NOT NULL,
+   300→    "organizationId" TEXT NOT NULL,
+   301→    "type" TEXT NOT NULL,
+   302→    "severity" TEXT NOT NULL DEFAULT 'medium',
+   303→    "paymentId" TEXT,
+   304→    "feeInstanceId" TEXT,
+   305→    "screenshotId" TEXT,
+   306→    "assignedTo" TEXT,
+   307→    "status" TEXT NOT NULL DEFAULT 'open',
+   308→    "suggestedAction" TEXT,
+   309→    "resolutionHistory" TEXT,
+   310→    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   311→    "updatedAt" TIMESTAMP(3) NOT NULL,
+   312→
+   313→    CONSTRAINT "Exception_pkey" PRIMARY KEY ("id")
+   314→);
+   315→
+   316→-- CreateTable
+   317→CREATE TABLE "ExceptionComment" (
+   318→    "id" TEXT NOT NULL,
+   319→    "organizationId" TEXT NOT NULL,
+   320→    "exceptionId" TEXT NOT NULL,
+   321→    "authorId" TEXT,
+   322→    "authorName" TEXT,
+   323→    "body" TEXT NOT NULL,
+   324→    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   325→
+   326→    CONSTRAINT "ExceptionComment_pkey" PRIMARY KEY ("id")
+   327→);
+   328→
+   329→-- CreateTable
+   330→CREATE TABLE "MessageTemplate" (
+   331→    "id" TEXT NOT NULL,
+   332→    "organizationId" TEXT NOT NULL,
+   333→    "key" TEXT NOT NULL,
+   334→    "name" TEXT NOT NULL,
+   335→    "body" TEXT NOT NULL,
+   336→    "category" TEXT NOT NULL DEFAULT 'transactional',
+   337→    "approved" BOOLEAN NOT NULL DEFAULT false,
+   338→    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   339→
+   340→    CONSTRAINT "MessageTemplate_pkey" PRIMARY KEY ("id")
+   341→);
+   342→
+   343→-- CreateTable
+   344→CREATE TABLE "MessageLog" (
+   345→    "id" TEXT NOT NULL,
+   346→    "organizationId" TEXT NOT NULL,
+   347→    "templateId" TEXT,
+   348→    "templateKey" TEXT NOT NULL,
+   349→    "studentId" TEXT,
+   350→    "paymentId" TEXT,
+   351→    "recipientPhone" TEXT NOT NULL,
+   352→    "body" TEXT NOT NULL,
+   353→    "deliveryState" TEXT NOT NULL DEFAULT 'queued',
+   354→    "readState" BOOLEAN NOT NULL DEFAULT false,
+   355→    "costCategory" TEXT NOT NULL DEFAULT 'transactional',
+   356→    "sentBy" TEXT,
+   357→    "sentAt" TIMESTAMP(3),
+   358→    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   359→
+   360→    CONSTRAINT "MessageLog_pkey" PRIMARY KEY ("id")
+   361→);
+   362→
+   363→-- CreateTable
+   364→CREATE TABLE "Consent" (
+   365→    "id" TEXT NOT NULL,
+   366→    "organizationId" TEXT NOT NULL,
+   367→    "studentId" TEXT NOT NULL,
+   368→    "channel" TEXT NOT NULL DEFAULT 'whatsapp',
+   369→    "status" TEXT NOT NULL DEFAULT 'pending',
+   370→    "method" TEXT,
+   371→    "updatedAt" TIMESTAMP(3) NOT NULL,
+   372→    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   373→
+   374→    CONSTRAINT "Consent_pkey" PRIMARY KEY ("id")
+   375→);
+   376→
+   377→-- CreateTable
+   378→CREATE TABLE "Import" (
+   379→    "id" TEXT NOT NULL,
+   380→    "organizationId" TEXT NOT NULL,
+   381→    "type" TEXT NOT NULL,
+   382→    "fileName" TEXT,
+   383→    "status" TEXT NOT NULL DEFAULT 'preview',
+   384→    "totalRows" INTEGER NOT NULL DEFAULT 0,
+   385→    "errorRows" INTEGER NOT NULL DEFAULT 0,
+   386→    "committedRows" INTEGER NOT NULL DEFAULT 0,
+   387→    "rollbackable" BOOLEAN NOT NULL DEFAULT true,
+   388→    "createdBy" TEXT,
+   389→    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   390→    "committedAt" TIMESTAMP(3),
+   391→
+   392→    CONSTRAINT "Import_pkey" PRIMARY KEY ("id")
+   393→);
+   394→
+   395→-- CreateTable
+   396→CREATE TABLE "ImportRow" (
+   397→    "id" TEXT NOT NULL,
+   398→    "organizationId" TEXT NOT NULL,
+   399→    "importId" TEXT NOT NULL,
+   400→    "rowIndex" INTEGER NOT NULL,
+   401→    "rawData" TEXT NOT NULL,
+   402→    "mappedData" TEXT,
+   403→    "status" TEXT NOT NULL DEFAULT 'pending',
+   404→    "errors" TEXT,
+   405→    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   406→
+   407→    CONSTRAINT "ImportRow_pkey" PRIMARY KEY ("id")
+   408→);
+   409→
+   410→-- CreateTable
+   411→CREATE TABLE "AuditLog" (
+   412→    "id" TEXT NOT NULL,
+   413→    "organizationId" TEXT NOT NULL,
+   414→    "actorId" TEXT,
+   415→    "actorName" TEXT,
+   416→    "actorRole" TEXT,
+   417→    "action" TEXT NOT NULL,
+   418→    "entityType" TEXT NOT NULL,
+   419→    "entityId" TEXT,
+   420→    "before" TEXT,
+   421→    "after" TEXT,
+   422→    "ipAddress" TEXT,
+   423→    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   424→
+   425→    CONSTRAINT "AuditLog_pkey" PRIMARY KEY ("id")
+   426→);
+   427→
+   428→-- CreateTable
+   429→CREATE TABLE "Subscription" (
+   430→    "id" TEXT NOT NULL,
+   431→    "organizationId" TEXT NOT NULL,
+   432→    "plan" TEXT NOT NULL DEFAULT 'free',
+   433→    "status" TEXT NOT NULL DEFAULT 'active',
+   434→    "studentSeats" INTEGER NOT NULL DEFAULT 50,
+   435→    "messageQuota" INTEGER NOT NULL DEFAULT 100,
+   436→    "currentPeriodEnd" TIMESTAMP(3),
+   437→    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   438→
+   439→    CONSTRAINT "Subscription_pkey" PRIMARY KEY ("id")
+   440→);
+   441→
+   442→-- CreateTable
+   443→CREATE TABLE "UsageRecord" (
+   444→    "id" TEXT NOT NULL,
+   445→    "organizationId" TEXT NOT NULL,
+   446→    "metric" TEXT NOT NULL,
+   447→    "value" INTEGER NOT NULL DEFAULT 0,
+   448→    "bucketHour" TIMESTAMP(3) NOT NULL,
+   449→    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+   450→
+   451→    CONSTRAINT "UsageRecord_pkey" PRIMARY KEY ("id")
+   452→);
+   453→
+   454→-- CreateIndex
+   455→CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
+   456→
+   457→-- CreateIndex
+   458→CREATE INDEX "OrganizationMember_organizationId_idx" ON "OrganizationMember"("organizationId");
+   459→
+   460→-- CreateIndex
+   461→CREATE UNIQUE INDEX "OrganizationMember_organizationId_userId_key" ON "OrganizationMember"("organizationId", "userId");
+   462→
+   463→-- CreateIndex
+   464→CREATE INDEX "Branch_organizationId_idx" ON "Branch"("organizationId");
+   465→
+   466→-- CreateIndex
+   467→CREATE INDEX "Student_organizationId_idx" ON "Student"("organizationId");
+   468→
+   469→-- CreateIndex
+   470→CREATE INDEX "Student_branchId_idx" ON "Student"("branchId");
+   471→
+   472→-- CreateIndex
+   473→CREATE INDEX "Student_batchId_idx" ON "Student"("batchId");
+   474→
+   475→-- CreateIndex
+   476→CREATE UNIQUE INDEX "Student_organizationId_studentCode_key" ON "Student"("organizationId", "studentCode");
+   477→
+   478→-- CreateIndex
+   479→CREATE INDEX "StudentContact_organizationId_idx" ON "StudentContact"("organizationId");
+   480→
+   481→-- CreateIndex
+   482→CREATE INDEX "StudentContact_studentId_idx" ON "StudentContact"("studentId");
+   483→
+   484→-- CreateIndex
+   485→CREATE INDEX "PayerAlias_organizationId_idx" ON "PayerAlias"("organizationId");
+   486→
+   487→-- CreateIndex
+   488→CREATE INDEX "PayerAlias_studentId_idx" ON "PayerAlias"("studentId");
+   489→
+   490→-- CreateIndex
+   491→CREATE INDEX "Batch_organizationId_idx" ON "Batch"("organizationId");
+   492→
+   493→-- CreateIndex
+   494→CREATE UNIQUE INDEX "Batch_organizationId_code_key" ON "Batch"("organizationId", "code");
+   495→
+   496→-- CreateIndex
+   497→CREATE INDEX "FeePlan_organizationId_idx" ON "FeePlan"("organizationId");
+   498→
+   499→-- CreateIndex
+   500→CREATE INDEX "FeeInstance_organizationId_idx" ON "FeeInstance"("organizationId");
+   501→
+   502→-- CreateIndex
+   503→CREATE INDEX "FeeInstance_studentId_idx" ON "FeeInstance"("studentId");
+   504→
+   505→-- CreateIndex
+   506→CREATE INDEX "FeeInstance_status_idx" ON "FeeInstance"("status");
+   507→
+   508→-- CreateIndex
+   509→CREATE INDEX "PaymentSource_organizationId_idx" ON "PaymentSource"("organizationId");
+   510→
+   511→-- CreateIndex
+   512→CREATE INDEX "Payment_organizationId_idx" ON "Payment"("organizationId");
+   513→
+   514→-- CreateIndex
+   515→CREATE INDEX "Payment_status_idx" ON "Payment"("status");
+   516→
+   517→-- CreateIndex
+   518→CREATE INDEX "Payment_utr_idx" ON "Payment"("utr");
+   519→
+   520→-- CreateIndex
+   521→CREATE INDEX "Payment_gatewayEventId_idx" ON "Payment"("gatewayEventId");
+   522→
+   523→-- CreateIndex
+   524→CREATE INDEX "BankImport_organizationId_idx" ON "BankImport"("organizationId");
+   525→
+   526→-- CreateIndex
+   527→CREATE INDEX "BankTransaction_organizationId_idx" ON "BankTransaction"("organizationId");
+   528→
+   529→-- CreateIndex
+   530→CREATE INDEX "BankTransaction_bankImportId_idx" ON "BankTransaction"("bankImportId");
+   531→
+   532→-- CreateIndex
+   533→CREATE INDEX "BankTransaction_utr_idx" ON "BankTransaction"("utr");
+   534→
+   535→-- CreateIndex
+   536→CREATE INDEX "ScreenshotDocument_organizationId_idx" ON "ScreenshotDocument"("organizationId");
+   537→
+   538→-- CreateIndex
+   539→CREATE INDEX "ExtractedPaymentField_organizationId_idx" ON "ExtractedPaymentField"("organizationId");
+   540→
+   541→-- CreateIndex
+   542→CREATE INDEX "ExtractedPaymentField_screenshotId_idx" ON "ExtractedPaymentField"("screenshotId");
+   543→
+   544→-- CreateIndex
+   545→CREATE INDEX "MatchSuggestion_organizationId_idx" ON "MatchSuggestion"("organizationId");
+   546→
+   547→-- CreateIndex
+   548→CREATE INDEX "MatchSuggestion_paymentId_idx" ON "MatchSuggestion"("paymentId");
+   549→
+   550→-- CreateIndex
+   551→CREATE INDEX "PaymentMatch_organizationId_idx" ON "PaymentMatch"("organizationId");
+   552→
+   553→-- CreateIndex
+   554→CREATE INDEX "PaymentMatch_paymentId_idx" ON "PaymentMatch"("paymentId");
+   555→
+   556→-- CreateIndex
+   557→CREATE INDEX "PaymentMatch_studentId_idx" ON "PaymentMatch"("studentId");
+   558→
+   559→-- CreateIndex
+   560→CREATE INDEX "PaymentAllocation_organizationId_idx" ON "PaymentAllocation"("organizationId");
+   561→
+   562→-- CreateIndex
+   563→CREATE INDEX "PaymentAllocation_paymentId_idx" ON "PaymentAllocation"("paymentId");
+   564→
+   565→-- CreateIndex
+   566→CREATE INDEX "PaymentAllocation_feeInstanceId_idx" ON "PaymentAllocation"("feeInstanceId");
+   567→
+   568→-- CreateIndex
+   569→CREATE INDEX "Exception_organizationId_idx" ON "Exception"("organizationId");
+   570→
+   571→-- CreateIndex
+   572→CREATE INDEX "Exception_status_idx" ON "Exception"("status");
+   573→
+   574→-- CreateIndex
+   575→CREATE INDEX "Exception_type_idx" ON "Exception"("type");
+   576→
+   577→-- CreateIndex
+   578→CREATE INDEX "ExceptionComment_organizationId_idx" ON "ExceptionComment"("organizationId");
+   579→
+   580→-- CreateIndex
+   581→CREATE INDEX "ExceptionComment_exceptionId_idx" ON "ExceptionComment"("exceptionId");
+   582→
+   583→-- CreateIndex
+   584→CREATE INDEX "MessageTemplate_organizationId_idx" ON "MessageTemplate"("organizationId");
+   585→
+   586→-- CreateIndex
+   587→CREATE UNIQUE INDEX "MessageTemplate_organizationId_key_key" ON "MessageTemplate"("organizationId", "key");
+   588→
+   589→-- CreateIndex
+   590→CREATE INDEX "MessageLog_organizationId_idx" ON "MessageLog"("organizationId");
+   591→
+   592→-- CreateIndex
+   593→CREATE INDEX "MessageLog_studentId_idx" ON "MessageLog"("studentId");
+   594→
+   595→-- CreateIndex
+   596→CREATE INDEX "Consent_organizationId_idx" ON "Consent"("organizationId");
+   597→
+   598→-- CreateIndex
+   599→CREATE UNIQUE INDEX "Consent_organizationId_studentId_channel_key" ON "Consent"("organizationId", "studentId", "channel");
+   600→
+   601→-- CreateIndex
+   602→CREATE INDEX "Import_organizationId_idx" ON "Import"("organizationId");
+   603→
+   604→-- CreateIndex
+   605→CREATE INDEX "ImportRow_organizationId_idx" ON "ImportRow"("organizationId");
+   606→
+   607→-- CreateIndex
+   608→CREATE INDEX "ImportRow_importId_idx" ON "ImportRow"("importId");
+   609→
+   610→-- CreateIndex
+   611→CREATE INDEX "AuditLog_organizationId_idx" ON "AuditLog"("organizationId");
+   612→
+   613→-- CreateIndex
+   614→CREATE INDEX "AuditLog_entityType_entityId_idx" ON "AuditLog"("entityType", "entityId");
+   615→
+   616→-- CreateIndex
+   617→CREATE INDEX "AuditLog_action_idx" ON "AuditLog"("action");
+   618→
+   619→-- CreateIndex
+   620→CREATE INDEX "Subscription_organizationId_idx" ON "Subscription"("organizationId");
+   621→
+   622→-- CreateIndex
+   623→CREATE INDEX "UsageRecord_organizationId_idx" ON "UsageRecord"("organizationId");
+   624→
+   625→-- CreateIndex
+   626→CREATE UNIQUE INDEX "UsageRecord_organizationId_metric_bucketHour_key" ON "UsageRecord"("organizationId", "metric", "bucketHour");
+   627→
+   628→-- AddForeignKey
+   629→ALTER TABLE "OrganizationMember" ADD CONSTRAINT "OrganizationMember_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   630→
+   631→-- AddForeignKey
+   632→ALTER TABLE "OrganizationMember" ADD CONSTRAINT "OrganizationMember_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   633→
+   634→-- AddForeignKey
+   635→ALTER TABLE "Branch" ADD CONSTRAINT "Branch_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   636→
+   637→-- AddForeignKey
+   638→ALTER TABLE "Student" ADD CONSTRAINT "Student_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   639→
+   640→-- AddForeignKey
+   641→ALTER TABLE "Student" ADD CONSTRAINT "Student_branchId_fkey" FOREIGN KEY ("branchId") REFERENCES "Branch"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+   642→
+   643→-- AddForeignKey
+   644→ALTER TABLE "Student" ADD CONSTRAINT "Student_batchId_fkey" FOREIGN KEY ("batchId") REFERENCES "Batch"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+   645→
+   646→-- AddForeignKey
+   647→ALTER TABLE "StudentContact" ADD CONSTRAINT "StudentContact_studentId_fkey" FOREIGN KEY ("studentId") REFERENCES "Student"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   648→
+   649→-- AddForeignKey
+   650→ALTER TABLE "PayerAlias" ADD CONSTRAINT "PayerAlias_studentId_fkey" FOREIGN KEY ("studentId") REFERENCES "Student"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   651→
+   652→-- AddForeignKey
+   653→ALTER TABLE "Batch" ADD CONSTRAINT "Batch_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   654→
+   655→-- AddForeignKey
+   656→ALTER TABLE "Batch" ADD CONSTRAINT "Batch_branchId_fkey" FOREIGN KEY ("branchId") REFERENCES "Branch"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+   657→
+   658→-- AddForeignKey
+   659→ALTER TABLE "FeePlan" ADD CONSTRAINT "FeePlan_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   660→
+   661→-- AddForeignKey
+   662→ALTER TABLE "FeeInstance" ADD CONSTRAINT "FeeInstance_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   663→
+   664→-- AddForeignKey
+   665→ALTER TABLE "FeeInstance" ADD CONSTRAINT "FeeInstance_studentId_fkey" FOREIGN KEY ("studentId") REFERENCES "Student"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   666→
+   667→-- AddForeignKey
+   668→ALTER TABLE "FeeInstance" ADD CONSTRAINT "FeeInstance_feePlanId_fkey" FOREIGN KEY ("feePlanId") REFERENCES "FeePlan"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+   669→
+   670→-- AddForeignKey
+   671→ALTER TABLE "FeeInstance" ADD CONSTRAINT "FeeInstance_branchId_fkey" FOREIGN KEY ("branchId") REFERENCES "Branch"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+   672→
+   673→-- AddForeignKey
+   674→ALTER TABLE "FeeInstance" ADD CONSTRAINT "FeeInstance_batchId_fkey" FOREIGN KEY ("batchId") REFERENCES "Batch"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+   675→
+   676→-- AddForeignKey
+   677→ALTER TABLE "PaymentSource" ADD CONSTRAINT "PaymentSource_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   678→
+   679→-- AddForeignKey
+   680→ALTER TABLE "Payment" ADD CONSTRAINT "Payment_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   681→
+   682→-- AddForeignKey
+   683→ALTER TABLE "Payment" ADD CONSTRAINT "Payment_sourceId_fkey" FOREIGN KEY ("sourceId") REFERENCES "PaymentSource"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+   684→
+   685→-- AddForeignKey
+   686→ALTER TABLE "BankImport" ADD CONSTRAINT "BankImport_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   687→
+   688→-- AddForeignKey
+   689→ALTER TABLE "BankTransaction" ADD CONSTRAINT "BankTransaction_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   690→
+   691→-- AddForeignKey
+   692→ALTER TABLE "BankTransaction" ADD CONSTRAINT "BankTransaction_bankImportId_fkey" FOREIGN KEY ("bankImportId") REFERENCES "BankImport"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   693→
+   694→-- AddForeignKey
+   695→ALTER TABLE "BankTransaction" ADD CONSTRAINT "BankTransaction_paymentId_fkey" FOREIGN KEY ("paymentId") REFERENCES "Payment"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+   696→
+   697→-- AddForeignKey
+   698→ALTER TABLE "ScreenshotDocument" ADD CONSTRAINT "ScreenshotDocument_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   699→
+   700→-- AddForeignKey
+   701→ALTER TABLE "ScreenshotDocument" ADD CONSTRAINT "ScreenshotDocument_linkedPaymentId_fkey" FOREIGN KEY ("linkedPaymentId") REFERENCES "Payment"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+   702→
+   703→-- AddForeignKey
+   704→ALTER TABLE "ExtractedPaymentField" ADD CONSTRAINT "ExtractedPaymentField_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   705→
+   706→-- AddForeignKey
+   707→ALTER TABLE "ExtractedPaymentField" ADD CONSTRAINT "ExtractedPaymentField_screenshotId_fkey" FOREIGN KEY ("screenshotId") REFERENCES "ScreenshotDocument"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   708→
+   709→-- AddForeignKey
+   710→ALTER TABLE "MatchSuggestion" ADD CONSTRAINT "MatchSuggestion_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   711→
+   712→-- AddForeignKey
+   713→ALTER TABLE "MatchSuggestion" ADD CONSTRAINT "MatchSuggestion_paymentId_fkey" FOREIGN KEY ("paymentId") REFERENCES "Payment"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   714→
+   715→-- AddForeignKey
+   716→ALTER TABLE "MatchSuggestion" ADD CONSTRAINT "MatchSuggestion_studentId_fkey" FOREIGN KEY ("studentId") REFERENCES "Student"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   717→
+   718→-- AddForeignKey
+   719→ALTER TABLE "PaymentMatch" ADD CONSTRAINT "PaymentMatch_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   720→
+   721→-- AddForeignKey
+   722→ALTER TABLE "PaymentMatch" ADD CONSTRAINT "PaymentMatch_paymentId_fkey" FOREIGN KEY ("paymentId") REFERENCES "Payment"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   723→
+   724→-- AddForeignKey
+   725→ALTER TABLE "PaymentMatch" ADD CONSTRAINT "PaymentMatch_studentId_fkey" FOREIGN KEY ("studentId") REFERENCES "Student"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   726→
+   727→-- AddForeignKey
+   728→ALTER TABLE "PaymentAllocation" ADD CONSTRAINT "PaymentAllocation_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   729→
+   730→-- AddForeignKey
+   731→ALTER TABLE "PaymentAllocation" ADD CONSTRAINT "PaymentAllocation_paymentId_fkey" FOREIGN KEY ("paymentId") REFERENCES "Payment"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   732→
+   733→-- AddForeignKey
+   734→ALTER TABLE "PaymentAllocation" ADD CONSTRAINT "PaymentAllocation_paymentMatchId_fkey" FOREIGN KEY ("paymentMatchId") REFERENCES "PaymentMatch"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   735→
+   736→-- AddForeignKey
+   737→ALTER TABLE "PaymentAllocation" ADD CONSTRAINT "PaymentAllocation_feeInstanceId_fkey" FOREIGN KEY ("feeInstanceId") REFERENCES "FeeInstance"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   738→
+   739→-- AddForeignKey
+   740→ALTER TABLE "Exception" ADD CONSTRAINT "Exception_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   741→
+   742→-- AddForeignKey
+   743→ALTER TABLE "Exception" ADD CONSTRAINT "Exception_paymentId_fkey" FOREIGN KEY ("paymentId") REFERENCES "Payment"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   744→
+   745→-- AddForeignKey
+   746→ALTER TABLE "Exception" ADD CONSTRAINT "Exception_feeInstanceId_fkey" FOREIGN KEY ("feeInstanceId") REFERENCES "FeeInstance"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   747→
+   748→-- AddForeignKey
+   749→ALTER TABLE "Exception" ADD CONSTRAINT "Exception_screenshotId_fkey" FOREIGN KEY ("screenshotId") REFERENCES "ScreenshotDocument"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   750→
+   751→-- AddForeignKey
+   752→ALTER TABLE "ExceptionComment" ADD CONSTRAINT "ExceptionComment_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   753→
+   754→-- AddForeignKey
+   755→ALTER TABLE "ExceptionComment" ADD CONSTRAINT "ExceptionComment_exceptionId_fkey" FOREIGN KEY ("exceptionId") REFERENCES "Exception"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   756→
+   757→-- AddForeignKey
+   758→ALTER TABLE "MessageTemplate" ADD CONSTRAINT "MessageTemplate_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   759→
+   760→-- AddForeignKey
+   761→ALTER TABLE "MessageLog" ADD CONSTRAINT "MessageLog_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   762→
+   763→-- AddForeignKey
+   764→ALTER TABLE "MessageLog" ADD CONSTRAINT "MessageLog_templateId_fkey" FOREIGN KEY ("templateId") REFERENCES "MessageTemplate"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+   765→
+   766→-- AddForeignKey
+   767→ALTER TABLE "MessageLog" ADD CONSTRAINT "MessageLog_studentId_fkey" FOREIGN KEY ("studentId") REFERENCES "Student"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   768→
+   769→-- AddForeignKey
+   770→ALTER TABLE "MessageLog" ADD CONSTRAINT "MessageLog_paymentId_fkey" FOREIGN KEY ("paymentId") REFERENCES "Payment"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   771→
+   772→-- AddForeignKey
+   773→ALTER TABLE "Consent" ADD CONSTRAINT "Consent_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   774→
+   775→-- AddForeignKey
+   776→ALTER TABLE "Consent" ADD CONSTRAINT "Consent_studentId_fkey" FOREIGN KEY ("studentId") REFERENCES "Student"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   777→
+   778→-- AddForeignKey
+   779→ALTER TABLE "Import" ADD CONSTRAINT "Import_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   780→
+   781→-- AddForeignKey
+   782→ALTER TABLE "ImportRow" ADD CONSTRAINT "ImportRow_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   783→
+   784→-- AddForeignKey
+   785→ALTER TABLE "ImportRow" ADD CONSTRAINT "ImportRow_importId_fkey" FOREIGN KEY ("importId") REFERENCES "Import"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   786→
+   787→-- AddForeignKey
+   788→ALTER TABLE "AuditLog" ADD CONSTRAINT "AuditLog_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   789→
+   790→-- AddForeignKey
+   791→ALTER TABLE "Subscription" ADD CONSTRAINT "Subscription_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   792→
+   793→-- AddForeignKey
+   794→ALTER TABLE "UsageRecord" ADD CONSTRAINT "UsageRecord_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+   795→

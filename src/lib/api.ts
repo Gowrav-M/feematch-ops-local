@@ -1,6 +1,16 @@
 /** Frontend fetch helpers + shared types. */
 
-export type Role = 'owner' | 'admin' | 'accountant' | 'reviewer' | 'read_only'
+import type { Decimal } from '@prisma/client/runtime/library'
+
+// 6-role system (Checkpoint 2). Old role names are mapped at the API layer
+// when reading from the session so existing components keep working.
+export type Role =
+  | 'owner'
+  | 'admin'
+  | 'finance_manager'
+  | 'operator'
+  | 'viewer'
+  | 'auditor'
 export type ViewKey =
   | 'overview' | 'reconciliation' | 'payments' | 'students' | 'fee-ledger'
   | 'imports' | 'messages' | 'reports' | 'audit' | 'settings' | 'onboarding' | 'analytics'
@@ -32,13 +42,34 @@ export async function api<T = unknown>(path: string, init?: RequestInit): Promis
   return res.json() as Promise<T>
 }
 
-/** Indian Rupee formatting with tabular numerals — e.g. ₹1,24,500 */
-export const inr = (n: number) =>
-  new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n || 0)
+/** Indian Rupee formatting with tabular numerals — e.g. ₹1,24,500.
+ *  Accepts Prisma Decimal, number, or string (Postgres NUMERIC boundary helper).
+ *  The `amount?.toNumber` guard handles `null` (which is `typeof === 'object'`)
+ *  without crashing on `.toNumber()` of a non-Decimal. */
+export function inr(amount: Decimal | number | string | null | undefined): string {
+  if (amount === null || amount === undefined) return '₹0'
+  const n = typeof amount === 'object' && amount?.toNumber ? amount.toNumber() : Number(amount)
+  if (!isFinite(n) || isNaN(n)) return '₹0'
+  return '₹' + n.toLocaleString('en-IN', { maximumFractionDigits: 0 })
+}
 
 /** Plain number with Indian grouping — e.g. 1,24,500 (no ₹ symbol) */
-export const inrNum = (n: number) =>
-  new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 }).format(n || 0)
+export function inrNum(amount: Decimal | number | string | null | undefined): string {
+  if (amount === null || amount === undefined) return '0'
+  const n = typeof amount === 'object' && amount?.toNumber ? amount.toNumber() : Number(amount)
+  if (!isFinite(n) || isNaN(n)) return '0'
+  return n.toLocaleString('en-IN', { maximumFractionDigits: 0 })
+}
+
+/** Convert a Prisma Decimal / number / string to a JS number for arithmetic.
+ *  Use at the Prisma boundary — application code should never do arithmetic
+ *  directly on Decimal objects mixed with JS numbers (coercion bugs). */
+export function num(amount: Decimal | number | string | null | undefined): number {
+  if (amount === null || amount === undefined) return 0
+  if (typeof amount === 'number') return amount
+  if (typeof amount === 'string') return Number(amount) || 0
+  return amount.toNumber()
+}
 
 /** Date — e.g. 11 Jul 2026 */
 export const fmtDate = (d: string | Date) =>

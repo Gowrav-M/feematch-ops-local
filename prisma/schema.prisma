@@ -1,13 +1,18 @@
 // FeeMatch Ops — Prisma schema
 // Multi-tenant fee reconciliation for Indian coaching institutes.
 // Every tenant-owned table carries organizationId and is indexed on it.
+//
+// Checkpoint 2: migrated from SQLite to PostgreSQL. Money fields use
+// Decimal @db.Decimal(12,2) (PostgreSQL NUMERIC(12,2)) for exact decimal
+// arithmetic — no floating-point rounding errors. Long JSON/text columns
+// use @db.Text so they are not constrained to the default VARCHAR(256).
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -21,7 +26,9 @@ model Organization {
   timezone      String   @default("Asia/Kolkata")
   contactPerson String?
   isDemo        Boolean  @default(false)
-  retentionDays Int      @default(365)
+  retentionDays Int      @default(2555) // 7 years (Indian accounting records retention)
+  autoMatchEnabled    Boolean  @default(false)
+  autoMatchThreshold  Int      @default(98) // 0..99 confidence threshold for auto-confirm
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -50,43 +57,37 @@ model Organization {
   auditLogs            AuditLog[]
   subscriptions        Subscription[]
   usageRecords         UsageRecord[]
-  sessions             Session[]
 }
 
 model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  name      String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  passwordHash  String?
+  emailVerified DateTime?
+  lastLoginAt   DateTime?
+  active        Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 
   memberships OrganizationMember[]
-  sessions    Session[]
-}
-
-model Session {
-  id              String   @id @default(cuid())
-  userId          String
-  organizationId  String
-  role            String   @default("read_only")
-  createdAt       DateTime @default(now())
-  expiresAt       DateTime
-  active          Boolean  @default(true)
-
-  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-  @@index([organizationId])
 }
 
 // ───────────────────────── Tenancy & access ─────────────────────────
+//
+// OrganizationMember.role is a free-text String for forward compatibility,
+// but the application enforces a fixed enum set:
+//   owner | admin | finance_manager | operator | viewer | auditor
+// (See src/lib/permissions.ts for the canonical list and permission matrix.)
 
 model OrganizationMember {
   id             String   @id @default(cuid())
   organizationId String
   userId         String
-  role           String   @default("read_only") // owner|admin|accountant|reviewer|read_only
+  // owner | admin | finance_manager | operator | viewer | auditor
+  // (legacy values accountant→finance_manager, reviewer→operator, read_only→viewer
+  //  are mapped at read time for backward compatibility with pre-checkpoint-2 data)
+  role           String   @default("viewer")
   active         Boolean  @default(true)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
@@ -110,17 +111,6 @@ model Branch {
   students     Student[]
   batches      Batch[]
   feeInstances FeeInstance[]
-
-  @@index([organizationId])
-}
-
-model Profile {
-  // Per-org user profile metadata (display name within org, etc.)
-  id             String   @id @default(cuid())
-  organizationId String
-  userId         String
-  displayName    String?
-  createdAt      DateTime @default(now())
 
   @@index([organizationId])
 }
@@ -205,13 +195,17 @@ model Batch {
 }
 
 // ───────────────────────── Fee ledger ─────────────────────────
+//
+// Money fields use Decimal @db.Decimal(12,2) → PostgreSQL NUMERIC(12,2).
+// NUMERIC is exact decimal arithmetic (no float drift). The Prisma client
+// returns Prisma.Decimal objects; the inr() helper handles conversion.
 
 model FeePlan {
   id             String   @id @default(cuid())
   organizationId String
   name           String
   frequency      String   // monthly|quarterly|one_time|instalment
-  amount         Float
+  amount         Decimal  @db.Decimal(12, 2)
   currency       String   @default("INR")
   active         Boolean  @default(true)
   createdAt      DateTime @default(now())
@@ -230,13 +224,13 @@ model FeeInstance {
   branchId       String?
   batchId        String?
   description    String
-  amount         Float    // original charge
-  paidAmount     Float    @default(0)
-  discount       Float    @default(0)
-  scholarship    Float    @default(0)
-  waiver         Float    @default(0)
-  lateFee        Float    @default(0)
-  refundAmount   Float    @default(0)
+  amount         Decimal  @db.Decimal(12, 2) // original charge
+  paidAmount     Decimal  @default(0) @db.Decimal(12, 2)
+  discount       Decimal  @default(0) @db.Decimal(12, 2)
+  scholarship    Decimal  @default(0) @db.Decimal(12, 2)
+  waiver         Decimal  @default(0) @db.Decimal(12, 2)
+  lateFee        Decimal  @default(0) @db.Decimal(12, 2)
+  refundAmount   Decimal  @default(0) @db.Decimal(12, 2)
   currency       String   @default("INR")
   dueDate        DateTime
   status         String   @default("draft") // draft|due|partial|paid|overdue|waived|refunded
@@ -264,7 +258,7 @@ model PaymentSource {
   label          String   // bank account label only
   type           String   // bank|upi|gateway|cash|manual
   provider       String?  // razorpay|cashfree|null
-  webhookSecret  String?  // stored server-side only
+  webhookSecret  String?  // stored server-side only — NEVER returned to clients
   active         Boolean  @default(true)
   createdAt      DateTime @default(now())
 
@@ -279,7 +273,7 @@ model Payment {
   organizationId String
   sourceId       String?
   type           String   // bank|upi|gateway|cash|manual
-  amount         Float
+  amount         Decimal  @db.Decimal(12, 2)
   currency       String   @default("INR")
   payerName      String?
   payerPhone     String?
@@ -331,7 +325,7 @@ model BankTransaction {
   organizationId String
   bankImportId   String
   paymentId      String?
-  amount         Float
+  amount         Decimal  @db.Decimal(12, 2)
   payerName      String?
   payerAccount   String?  // masked
   utr            String?
@@ -392,8 +386,8 @@ model MatchSuggestion {
   paymentId      String
   studentId      String
   score          Float    // 0..100
-  reasons        String   // JSON string of {reason, weight}[]
-  conflicts      String   // JSON string
+  reasons        String   @db.Text // JSON string of {reason, weight}[]
+  conflicts      String   @db.Text // JSON string
   status         String   @default("pending") // pending|confirmed|rejected|superseded
   createdAt      DateTime @default(now())
 
@@ -433,7 +427,7 @@ model PaymentAllocation {
   paymentId      String
   paymentMatchId String?
   feeInstanceId  String
-  amount         Float
+  amount         Decimal  @db.Decimal(12, 2)
   createdAt      DateTime @default(now())
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -459,7 +453,7 @@ model Exception {
   assignedTo     String?  // userId
   status         String   @default("open") // open|in_progress|resolved|closed
   suggestedAction String?
-  resolutionHistory String? // JSON string
+  resolutionHistory String? @db.Text // JSON string
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
@@ -497,7 +491,7 @@ model MessageTemplate {
   organizationId String
   key            String   // payment_received|not_found|send_utr|partial|remaining|upcoming|overdue|receipt|promise_to_pay
   name           String
-  body           String   // supports {{variables}}
+  body           String   @db.Text // supports {{variables}}
   category       String   @default("transactional") // transactional|reminder
   approved       Boolean  @default(false)
   createdAt      DateTime @default(now())
@@ -517,7 +511,7 @@ model MessageLog {
   studentId      String?
   paymentId      String?
   recipientPhone String
-  body           String
+  body           String   @db.Text
   deliveryState  String   @default("queued") // queued|sent|delivered|read|failed|opted_out
   readState      Boolean  @default(false)
   costCategory   String   @default("transactional") // transactional|reminder|marketing
@@ -578,10 +572,10 @@ model ImportRow {
   organizationId String
   importId       String
   rowIndex       Int
-  rawData        String   // JSON
-  mappedData     String?  // JSON
+  rawData        String   @db.Text // JSON
+  mappedData     String?  @db.Text // JSON
   status         String   @default("pending") // pending|valid|error|committed
-  errors         String?  // JSON string of error list
+  errors         String?  @db.Text // JSON string of error list
   createdAt      DateTime @default(now())
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -602,8 +596,8 @@ model AuditLog {
   action         String   // e.g. payment.match.confirm
   entityType     String   // payment|student|fee_instance|exception|message|import|setting
   entityId       String?
-  before         String?  // JSON
-  after          String?  // JSON
+  before         String?  @db.Text // JSON
+  after          String?  @db.Text // JSON
   ipAddress      String?
   createdAt      DateTime @default(now())
 

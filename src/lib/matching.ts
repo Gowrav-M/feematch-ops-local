@@ -11,6 +11,7 @@
  */
 
 import { db } from '@/lib/db'
+import { num } from '@/lib/api'
 
 export interface MatchReason {
   rule: string
@@ -157,16 +158,16 @@ export async function generateCandidates(p: PaymentForMatching): Promise<MatchCa
     }
 
     // ── Rule 5: Amount equals open instalment ─────────────
-    const openTotal = s.feeInstances.reduce((sum, fi) => sum + (fi.amount - fi.paidAmount - fi.discount - fi.scholarship - fi.waiver), 0)
-    const exactAmountFee = s.feeInstances.find(fi => (fi.amount - fi.paidAmount - fi.discount - fi.scholarship - fi.waiver) === p.amount)
+    const openTotal = s.feeInstances.reduce((sum, fi) => sum + (num(fi.amount) - num(fi.paidAmount) - num(fi.discount) - num(fi.scholarship) - num(fi.waiver)), 0)
+    const exactAmountFee = s.feeInstances.find(fi => (num(fi.amount) - num(fi.paidAmount) - num(fi.discount) - num(fi.scholarship) - num(fi.waiver)) === num(p.amount))
     if (exactAmountFee) {
       score += 20
-      reasons.push({ rule: 'amount_equals_instalment', weight: 20, detail: `Payment amount equals an open fee instalment of ₹${p.amount}`, positive: true })
-    } else if (openTotal > 0 && p.amount >= openTotal) {
+      reasons.push({ rule: 'amount_equals_instalment', weight: 20, detail: `Payment amount equals an open fee instalment of ₹${num(p.amount)}`, positive: true })
+    } else if (openTotal > 0 && num(p.amount) >= openTotal) {
       score += 8
       reasons.push({ rule: 'amount_covers_balance', weight: 8, detail: `Payment covers the full open balance of ₹${openTotal}`, positive: true })
-    } else if (openTotal > 0 && p.amount < openTotal && p.amount > 0) {
-      conflicts.push({ rule: 'underpayment', weight: 6, detail: `Payment (₹${p.amount}) is less than open balance (₹${openTotal}) — possible partial`, positive: false })
+    } else if (openTotal > 0 && num(p.amount) < openTotal && num(p.amount) > 0) {
+      conflicts.push({ rule: 'underpayment', weight: 6, detail: `Payment (₹${num(p.amount)}) is less than open balance (₹${openTotal}) — possible partial`, positive: false })
     }
 
     // ── Rule 6: Date proximity to due date ────────────────
@@ -255,7 +256,7 @@ export async function persistSuggestions(paymentId: string, organizationId: stri
   const candidates = await generateCandidates({
     id: payment.id,
     organizationId: payment.organizationId,
-    amount: payment.amount,
+    amount: num(payment.amount),
     payerName: payment.payerName,
     payerPhone: payment.payerPhone,
     utr: payment.utr,

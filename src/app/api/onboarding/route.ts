@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireSession, requireRole, tenant, audit, serialize } from '@/lib/session'
+import { handleApiError } from '@/lib/api-handler'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,6 +10,8 @@ export const dynamic = 'force-dynamic'
  * in a single audited transaction. Used by the 5-step onboarding wizard.
  */
 export async function POST(req: Request) {
+  try {
+
   const ctx = await requireSession()
   requireRole(ctx, 'owner')
   const orgId = tenant(ctx)
@@ -58,10 +61,17 @@ export async function POST(req: Request) {
   })
 
   return NextResponse.json(serialize({ ok: true, step: body.step, sourcesCreated: createdSources.length }))
+  } catch (e) {
+    const r = handleApiError(e)
+    if (r) return r
+    throw e
+  }
 }
 
 /** Returns onboarding status: whether org has sources, branches, students, templates. */
 export async function GET() {
+  try {
+
   const ctx = await requireSession()
   const orgId = tenant(ctx)
   const [sources, branches, students, templates] = await Promise.all([
@@ -79,4 +89,9 @@ export async function GET() {
   }
   const pct = Math.round((Object.values(completed).filter(Boolean).length / 5) * 100)
   return NextResponse.json(serialize({ completed, pct, counts: { sources, branches, students, templates } }))
+  } catch (e) {
+    const r = handleApiError(e)
+    if (r) return r
+    throw e
+  }
 }

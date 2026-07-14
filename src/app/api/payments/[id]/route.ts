@@ -2,10 +2,13 @@ import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireSession, tenant, serialize } from '@/lib/session'
 import { persistSuggestions } from '@/lib/matching'
+import { handleApiError } from '@/lib/api-handler'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+
   const ctx = await requireSession()
   const orgId = tenant(ctx)
   const { id } = await params
@@ -26,4 +29,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const suggestions = await persistSuggestions(id, orgId)
 
   return NextResponse.json(serialize({ payment, suggestions }))
+  } catch (e) {
+    const r = handleApiError(e)
+    if (r) return r
+    throw e
+  }
 }

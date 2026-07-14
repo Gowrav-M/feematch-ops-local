@@ -1,40 +1,55 @@
-import { cookies } from 'next/headers'
 import { db } from '@/lib/db'
+import { getServerSession } from '@/lib/auth'
+import { normalizeRole, rolePermissions } from '@/lib/permissions'
 import type { Role } from '@/lib/api'
 import { App } from '@/components/app'
-import { SessionBootstrap } from '@/components/session-bootstrap'
+import { LoginScreen } from '@/components/login-screen'
 
 export const dynamic = 'force-dynamic'
 
 async function readSession() {
-  const c = await cookies()
-  const sessionId = c.get('fm_session')?.value
-  if (!sessionId) return null
-  const session = await db.session.findUnique({
-    where: { id: sessionId, active: true },
-    include: { user: { include: { memberships: { include: { organization: true } } } }, organization: true },
+  const naSession = await getServerSession()
+  if (!naSession?.user?.id || !naSession.user.email) return null
+
+  const organizationId = (naSession.user as { organizationId?: string }).organizationId
+  if (!organizationId) return null
+
+  const user = await db.user.findUnique({
+    where: { id: naSession.user.id },
+    include: {
+      memberships: {
+        where: { active: true },
+        include: { organization: true },
+      },
+    },
   })
-  if (!session || session.expiresAt < new Date()) return null
+  if (!user || !user.active) return null
+
+  const currentMembership = user.memberships.find((m) => m.organizationId === organizationId)
+  if (!currentMembership) return null
+
+  const role = normalizeRole(currentMembership.role)
   return {
-    sessionId: session.id,
-    userId: session.userId,
-    userName: session.user.name || session.user.email,
-    userEmail: session.user.email,
-    organizationId: session.organizationId,
-    organizationName: session.organization.name,
-    isDemo: session.organization.isDemo,
-    role: session.role as Role,
-    memberships: session.user.memberships
-      .filter(m => m.active)
-      .map(m => ({ organizationId: m.organizationId, organizationName: m.organization.name, role: m.role as Role, isDemo: m.organization.isDemo })),
+    sessionId: user.id,
+    userId: user.id,
+    userName: user.name || user.email,
+    userEmail: user.email,
+    organizationId: currentMembership.organizationId,
+    organizationName: currentMembership.organization.name,
+    isDemo: currentMembership.organization.isDemo,
+    role: role as Role,
+    permissions: rolePermissions(role),
+    memberships: user.memberships.map((m) => ({
+      organizationId: m.organizationId,
+      organizationName: m.organization.name,
+      role: normalizeRole(m.role) as Role,
+      isDemo: m.organization.isDemo,
+    })),
   }
 }
 
 export default async function Page() {
   const session = await readSession()
-  // If no valid session cookie, render a client bootstrap that calls the
-  // session API (which sets the cookie) then reloads. Cookies can only be
-  // set in Route Handlers, not in Server Components.
-  if (!session) return <SessionBootstrap />
+  if (!session) return <LoginScreen />
   return <App initialSession={session} />
 }

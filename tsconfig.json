@@ -42,6 +42,11 @@
     "skills",
     "mini-services",
     "prisma/seed.ts",
-    "agent-ctx"
+    "prisma/seed-synthetic.ts",
+    "agent-ctx",
+    "release",
+    "qa",
+    "qa-screenshots",
+    "tool-results"
   ]
 }

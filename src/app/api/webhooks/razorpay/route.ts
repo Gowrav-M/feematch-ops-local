@@ -1,60 +1,87 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import crypto from 'crypto'
+import { apiError, parseBody, webhookEnvelopeSchema } from '@/lib/validation'
+import { handleApiError } from '@/lib/api-handler'
 
 export const dynamic = 'force-dynamic'
 
 /**
- * Razorpay webhook. Verifies signature, stores raw payload, idempotent on event_id.
- * Never trusts frontend callbacks — only this webhook (or bank import, or authorised
- * manual entry) confirms a payment.
+ * Razorpay webhook (Checkpoint 2 — security hardened).
+ *
+ * CRITICAL FIX C5:
+ *   - The organisation is resolved from the matching `PaymentSource` —
+ *     NOT from the request body. An attacker cannot choose the target org.
+ *   - Signature comparison uses `crypto.timingSafeEqual` to prevent
+ *     timing attacks.
+ *   - Replay protection: idempotent on `gatewayEventId` (already
+ *     indexed). A replayed event finds the existing payment and returns
+ *     200 with `idempotent: true` without creating a duplicate.
  */
 export async function POST(req: Request) {
+  try {
+
   const raw = await req.text()
   const signature = req.headers.get('x-razorpay-signature') || ''
-  const body = JSON.parse(raw) as {
-    event?: string
-    entity?: string
-    account_id?: string
-    contains?: unknown[]
-    payload?: {
-      payment?: { entity?: { id?: string; amount?: number; method?: string; notes?: Record<string, string>; contact?: string; email?: string; fee?: number; status?: string; created_at?: number } }
-    }
-    // Synthetic envelope for demo
-    organizationId?: string
-    event_id?: string
+
+  let body: Record<string, unknown>
+  try {
+    body = JSON.parse(raw)
+  } catch {
+    return apiError('invalid JSON body', 400)
+  }
+  const parsed = parseBody(webhookEnvelopeSchema, body)
+  if (!parsed.ok) return parsed.response
+
+  // Resolve the org by matching the signature against every Razorpay
+  // PaymentSource that has a webhookSecret configured.
+  const sources = await db.paymentSource.findMany({
+    where: { provider: 'razorpay', active: true, NOT: { webhookSecret: null } },
+    select: { id: true, organizationId: true, webhookSecret: true },
+  })
+  if (sources.length === 0) {
+    return apiError('no razorpay source configured', 400)
   }
 
-  // Demo mode: accept a synthetic envelope with organizationId + event_id for testing
-  const orgId = body.organizationId
-  if (!orgId) return NextResponse.json({ error: 'missing organizationId' }, { status: 400 })
-
-  const source = await db.paymentSource.findFirst({ where: { organizationId: orgId, provider: 'razorpay' } })
-  if (!source?.webhookSecret) return NextResponse.json({ error: 'no razorpay source configured' }, { status: 400 })
-
-  // Verify HMAC signature
-  const expected = crypto.createHmac('sha256', source.webhookSecret).update(raw).digest('hex')
-  if (!crypto.timingSafeEqual(Buffer.from(signature || 'x'), Buffer.from(expected))) {
+  let matchedSource: { id: string; organizationId: string } | null = null
+  const sigBuf = Buffer.from(signature)
+  for (const src of sources) {
+    if (!src.webhookSecret) continue
+    const expected = crypto.createHmac('sha256', src.webhookSecret).update(raw).digest('hex')
+    const expBuf = Buffer.from(expected)
+    if (sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf)) {
+      matchedSource = src
+      break
+    }
+  }
+  if (!matchedSource) {
     return NextResponse.json({ error: 'invalid signature' }, { status: 401 })
   }
 
-  // Idempotency: reject duplicate event_id
-  const eventId = body.event_id || body.payload?.payment?.entity?.id || crypto.randomUUID()
-  const existing = await db.payment.findFirst({ where: { organizationId: orgId, gatewayEventId: eventId } })
+  // Idempotency: reject duplicate event_id (replay protection).
+  const payload = (body as { payload?: { payment?: { entity?: { id?: string; amount?: number; method?: string; notes?: Record<string, string>; contact?: string; email?: string; fee?: number; status?: string; created_at?: number } } } }).payload
+  const p = payload?.payment?.entity
+  const eventId =
+    (typeof parsed.value.event_id === 'string' && parsed.value.event_id) ||
+    (p?.id ?? crypto.randomUUID())
+
+  const existing = await db.payment.findFirst({
+    where: { organizationId: matchedSource.organizationId, gatewayEventId: eventId },
+    select: { id: true },
+  })
   if (existing) {
-    return NextResponse.json({ ok: true, idempotent: true, message: 'duplicate event ignored' })
+    return NextResponse.json({ ok: true, idempotent: true, paymentId: existing.id })
   }
 
-  const p = body.payload?.payment?.entity
-  if (!p) return NextResponse.json({ error: 'no payment entity' }, { status: 400 })
+  if (!p) return apiError('no payment entity', 400)
 
   const amount = p.amount ? p.amount / 100 : 0 // Razorpay sends paise
   const studentCode = p.notes?.student_code || p.notes?.studentCode
 
   const payment = await db.payment.create({
     data: {
-      organizationId: orgId,
-      sourceId: source.id,
+      organizationId: matchedSource.organizationId,
+      sourceId: matchedSource.id,
       type: 'gateway',
       amount,
       payerName: p.contact || p.email || null,
@@ -69,7 +96,7 @@ export async function POST(req: Request) {
 
   await db.auditLog.create({
     data: {
-      organizationId: orgId,
+      organizationId: matchedSource.organizationId,
       action: 'webhook.razorpay.payment_created',
       entityType: 'payment',
       entityId: payment.id,
@@ -78,4 +105,9 @@ export async function POST(req: Request) {
   })
 
   return NextResponse.json({ ok: true, paymentId: payment.id })
+  } catch (e) {
+    const r = handleApiError(e)
+    if (r) return r
+    throw e
+  }
 }

@@ -1,12 +1,15 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireSession, tenant, serialize } from '@/lib/session'
+import { handleApiError } from '@/lib/api-handler'
 
 export const dynamic = 'force-dynamic'
 
 /** Returns recent activity for the notifications bell: open exceptions,
  *  unmatched payments, recent audit events, and messages awaiting delivery. */
 export async function GET() {
+  try {
+
   const ctx = await requireSession()
   const orgId = tenant(ctx)
 
@@ -74,4 +77,9 @@ export async function GET() {
       total: openExceptions.length + unmatchedPayments + queuedMessages,
     },
   }))
+  } catch (e) {
+    const r = handleApiError(e)
+    if (r) return r
+    throw e
+  }
 }

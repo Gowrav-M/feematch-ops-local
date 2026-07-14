@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requireSession, requireRole, tenant, audit, serialize, ForbiddenError } from '@/lib/session'
+import {requireSession, requireRole, tenant, audit, serialize, ForbiddenError, num } from '@/lib/session'
 import { persistSuggestions } from '@/lib/matching'
+import { handleApiError } from '@/lib/api-handler'
 
 export const dynamic = 'force-dynamic'
 
@@ -64,10 +65,10 @@ export async function POST(req: Request) {
         })
         if (fi) {
           await db.paymentAllocation.create({
-            data: { organizationId: orgId, paymentId: payment.id, paymentMatchId: match.id, feeInstanceId: fi.id, amount: payment.amount },
+            data: { organizationId: orgId, paymentId: payment.id, paymentMatchId: match.id, feeInstanceId: fi.id, amount: num(payment.amount) },
           })
-          const newPaid = fi.paidAmount + payment.amount
-          const remaining = fi.amount - fi.discount - fi.scholarship - fi.waiver - newPaid
+          const newPaid = num(fi.paidAmount) + num(payment.amount)
+          const remaining = num(fi.amount) - num(fi.discount) - num(fi.scholarship) - num(fi.waiver) - newPaid
           await db.feeInstance.update({
             where: { id: fi.id },
             data: { paidAmount: newPaid, status: remaining <= 0 ? 'paid' : 'partial' },
@@ -103,6 +104,8 @@ export async function POST(req: Request) {
 
 /** Preview: count how many payments would be auto-confirmed at a given threshold. */
 export async function GET(req: Request) {
+  try {
+
   const ctx = await requireSession()
   const orgId = tenant(ctx)
   const url = new URL(req.url)
@@ -121,9 +124,14 @@ export async function GET(req: Request) {
     const top = suggestions[0]
     if (top && top.score >= threshold && !top.requiresReview) {
       eligible++
-      candidates.push({ paymentId: payment.id, payerName: payment.payerName, amount: payment.amount, studentName: top.studentName, score: top.score })
+      candidates.push({ paymentId: payment.id, payerName: payment.payerName, amount: num(payment.amount), studentName: top.studentName, score: top.score })
     }
   }
 
   return NextResponse.json(serialize({ threshold, eligible, total: unmatched.length, candidates: candidates.slice(0, 20) }))
+  } catch (e) {
+    const r = handleApiError(e)
+    if (r) return r
+    throw e
+  }
 }

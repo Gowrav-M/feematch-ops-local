@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import { requireSession, tenant, serialize } from '@/lib/session'
+import {requireSession, tenant, serialize, num } from '@/lib/session'
+import { handleApiError } from '@/lib/api-handler'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,6 +12,8 @@ export const dynamic = 'force-dynamic'
  * Supports ?range=7d|30d|90d|all (default 30d) for trend windows.
  */
 export async function GET(req: Request) {
+  try {
+
   const ctx = await requireSession()
   const orgId = tenant(ctx)
   const url = new URL(req.url)
@@ -66,8 +69,8 @@ export async function GET(req: Request) {
     const inPeriod = payments.filter(pp => pp.paidAt >= p.start && pp.paidAt < p.end)
     return {
       label: p.label,
-      collected: inPeriod.filter(pp => pp.status === 'matched' || pp.status === 'split').reduce((s, pp) => s + pp.amount, 0),
-      unmatched: inPeriod.filter(pp => pp.status !== 'matched' && pp.status !== 'split').reduce((s, pp) => s + pp.amount, 0),
+      collected: inPeriod.filter(pp => pp.status === 'matched' || pp.status === 'split').reduce((s, pp) => s + num(pp.amount), 0),
+      unmatched: inPeriod.filter(pp => pp.status !== 'matched' && pp.status !== 'split').reduce((s, pp) => s + num(pp.amount), 0),
       count: inPeriod.length,
     }
   })
@@ -75,8 +78,8 @@ export async function GET(req: Request) {
   // 2. Batch performance comparison
   const batchPerf = batches.map(b => {
     const fis = feeInstances.filter(f => f.student?.batchId === b.id)
-    const totalDue = fis.reduce((s, f) => s + (f.amount - f.discount - f.scholarship - f.waiver), 0)
-    const collected = fis.reduce((s, f) => s + f.paidAmount, 0)
+    const totalDue = fis.reduce((s, f) => s + (num(f.amount) - num(f.discount) - num(f.scholarship) - num(f.waiver)), 0)
+    const collected = fis.reduce((s, f) => s + num(f.paidAmount), 0)
     const outstanding = totalDue - collected
     const collectionRate = totalDue > 0 ? Math.round((collected / totalDue) * 100) : 0
     const students = new Set(fis.map(f => f.studentId)).size
@@ -90,13 +93,13 @@ export async function GET(req: Request) {
     const key = p.source?.label || p.type
     sourceMap[key] = sourceMap[key] || { count: 0, amount: 0, matched: 0 }
     sourceMap[key].count++
-    sourceMap[key].amount += p.amount
+    sourceMap[key].amount += num(p.amount)
     if (p.status === 'matched' || p.status === 'split') sourceMap[key].matched++
   }
   const sourceBreakdown = Object.entries(sourceMap).map(([source, v]) => ({
-    source, count: v.count, amount: v.amount, matched: v.matched,
+    source, count: v.count, amount: num(v.amount), matched: v.matched,
     matchRate: v.count > 0 ? Math.round((v.matched / v.count) * 100) : 0,
-  })).sort((a, b) => b.amount - a.amount)
+  })).sort((a, b) => num(b.amount) - num(a.amount))
 
   // 4. Reconciliation velocity
   const matchTimes: number[] = []
@@ -138,8 +141,8 @@ export async function GET(req: Request) {
 
   const summary = {
     totalPayments: payments.length,
-    totalCollected: feeInstances.reduce((s, f) => s + f.paidAmount, 0),
-    totalOutstanding: feeInstances.reduce((s, f) => s + Math.max(0, f.amount - f.paidAmount - f.discount - f.scholarship - f.waiver), 0),
+    totalCollected: feeInstances.reduce((s, f) => s + num(f.paidAmount), 0),
+    totalOutstanding: feeInstances.reduce((s, f) => s + Math.max(0, num(f.amount) - num(f.paidAmount) - num(f.discount) - num(f.scholarship) - num(f.waiver)), 0),
     openExceptions: exceptions.filter(e => e.status !== 'resolved' && e.status !== 'closed').length,
   }
   const velocity = { avgMatchTime, medianMatchTime, totalMatched: matchTimes.length }
@@ -172,7 +175,7 @@ export async function GET(req: Request) {
     // Source breakdown
     sections.push('# Payment Source Breakdown')
     sections.push('Source,Count,Amount,Matched,Match Rate')
-    for (const s of sourceBreakdown) sections.push(`"${s.source}",${s.count},${s.amount},${s.matched},${s.matchRate}%`)
+    for (const s of sourceBreakdown) sections.push(`"${s.source}",${s.count},${num(s.amount)},${s.matched},${s.matchRate}%`)
     sections.push('')
     // Exception aging
     sections.push('# Exception Aging')
@@ -183,4 +186,9 @@ export async function GET(req: Request) {
   }
 
   return NextResponse.json(serialize({ range, weeks, batchPerf, sourceBreakdown, velocity, aging: agingBuckets, dailyRate, summary }))
+  } catch (e) {
+    const r = handleApiError(e)
+    if (r) return r
+    throw e
+  }
 }
