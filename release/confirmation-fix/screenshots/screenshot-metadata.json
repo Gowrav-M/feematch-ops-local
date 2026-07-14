@@ -1,0 +1,15 @@
+{
+  "generatedAt": "2026-07-14T11:35:28.112Z",
+  "screenshots": [
+    {
+      "filename": "reconciliation-allocation-confirmation-final.png",
+      "viewport": "1440x900",
+      "sha256": "0c2b2b547de3d53e56303658bd33d9626af09bd18b6156f23e892dbd83cbceb5"
+    },
+    {
+      "filename": "mobile-reconciliation-confirmation-final.png",
+      "viewport": "390x844",
+      "sha256": "0e7446e05422985a760ba68cb39beb7ba1b59804668ebfd70ca81e5b240f90a6"
+    }
+  ]
+}

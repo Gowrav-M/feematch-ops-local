@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-07-14T09:31:59.419Z",
+  "timestamp": "2026-07-14T11:34:44.178Z",
   "tool": "@axe-core/playwright",
   "tags": [
     "wcag2a",
@@ -167,8 +167,8 @@
       "successful": true,
       "error": null,
       "violations": [],
-      "passes": 19,
-      "inapplicable": 43,
+      "passes": 21,
+      "inapplicable": 41,
       "incomplete": 2
     },
     {

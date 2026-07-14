@@ -156,8 +156,8 @@
       "successful": true,
       "error": null,
       "violations": [],
-      "passes": 19,
-      "inapplicable": 43,
+      "passes": 21,
+      "inapplicable": 41,
       "incomplete": 2
     },
     {

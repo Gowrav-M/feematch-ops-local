@@ -488,7 +488,7 @@ function MatchCandidatesPanel({ paymentId, onChanged, onActionsReady, onMatched 
         ))}
         <Button variant="outline" size="sm" className="w-full gap-1 text-[10px] h-6" onClick={() => setSplitOpen(true)}><Split className="h-3 w-3" /> Split payment</Button>
       </div>
-      <SplitDialog open={splitOpen} onOpenChange={setSplitOpen} paymentId={paymentId} amount={data.payment.amount} suggestions={data.suggestions} onDone={() => { onChanged(); load() }} />
+      <SplitDialog open={splitOpen} onOpenChange={setSplitOpen} paymentId={paymentId} amount={data.payment.amount} suggestions={data.suggestions} payment={data.payment} onDone={() => { onChanged(); load() }} />
     </div>
   )
 }
@@ -534,75 +534,177 @@ function MobileReconciliation({ payments, filters, setFilters, selectedId, onSel
   )
 }
 
-// ─── Split dialog (allocation summary) ───
-function SplitDialog({ open, onOpenChange, paymentId, amount, suggestions, onDone }: any) {
+// ─── Split dialog (allocation confirmation) ───
+function SplitDialog({ open, onOpenChange, paymentId, amount, suggestions, payment, onDone }: any) {
   const [studentId, setStudentId] = useState(suggestions[0]?.studentId || '')
   const [allocations, setAllocations] = useState<{ feeInstanceId: string; amount: number }[]>([])
   const [feeInstances, setFeeInstances] = useState<any[]>([])
   const [loading, setLoading] = useState(false)
+  const [instancesLoading, setInstancesLoading] = useState(false)
 
+  // Load the selected student's open fee instances when the dialog opens.
+  // If the current student has no open fee instances, auto-advance to the
+  // next suggested student who does. Runs only when the dialog opens.
   useEffect(() => {
-    if (studentId) {
-      api<any>(`/api/fee-instances?studentId=${studentId}`).then(fis => {
-        setFeeInstances(fis.filter((f: any) => f.status !== 'paid' && f.status !== 'waived' && f.status !== 'refunded'))
-        setAllocations(fis.filter((f: any) => f.status !== 'paid').slice(0, 2).map((f: any) => ({ feeInstanceId: f.id, amount: Math.round(amount / 2) })))
-      })
+    if (!open || !suggestions.length) return
+    setInstancesLoading(true)
+    const tryStudent = async (idx: number): Promise<void> => {
+      if (idx >= suggestions.length) {
+        setFeeInstances([])
+        setAllocations([])
+        setInstancesLoading(false)
+        return
+      }
+      const sid = suggestions[idx].studentId
+      try {
+        const fis = await api<any[]>(`/api/fee-instances?studentId=${sid}`)
+        const open = fis.filter((f: any) => f.status !== 'paid' && f.status !== 'waived' && f.status !== 'refunded')
+        if (open.length > 0) {
+          setStudentId(sid)
+          setFeeInstances(open)
+          const fi = open[0]
+          const outstanding = Math.max(0, fi.amount - fi.paidAmount - fi.discount - fi.scholarship - fi.waiver)
+          const proposed = Math.min(amount, outstanding)
+          setAllocations([{ feeInstanceId: fi.id, amount: proposed }])
+          setInstancesLoading(false)
+        } else {
+          await tryStudent(idx + 1)
+        }
+      } catch {
+        setFeeInstances([])
+        setAllocations([])
+        setInstancesLoading(false)
+      }
     }
-  }, [studentId, amount])
+    // Start from the current studentId index, or 0 if not found
+    const startIdx = suggestions.findIndex((s: any) => s.studentId === studentId)
+    tryStudent(startIdx >= 0 ? startIdx : 0)
+  }, [open, amount, suggestions])
+
+  // Reload fee instances when the user manually changes the student via Select
+  useEffect(() => {
+    if (!open || !studentId) return
+    // Skip the initial load — handled by the effect above
+    if (suggestions.length > 0 && suggestions[0]?.studentId === studentId && feeInstances.length === 0) return
+    setInstancesLoading(true)
+    api<any[]>(`/api/fee-instances?studentId=${studentId}`).then(fis => {
+      const open = fis.filter((f: any) => f.status !== 'paid' && f.status !== 'waived' && f.status !== 'refunded')
+      setFeeInstances(open)
+      if (open.length > 0) {
+        const fi = open[0]
+        const outstanding = Math.max(0, fi.amount - fi.paidAmount - fi.discount - fi.scholarship - fi.waiver)
+        const proposed = Math.min(amount, outstanding)
+        setAllocations([{ feeInstanceId: fi.id, amount: proposed }])
+      } else {
+        setAllocations([])
+      }
+    }).catch(() => setFeeInstances([])).finally(() => setInstancesLoading(false))
+  }, [studentId])
 
   const total = allocations.reduce((s, a) => s + a.amount, 0)
+  const remaining = amount - total // positive = unallocated, negative = credit
+
+  // Verification source label
+  const verificationSource = (() => {
+    if (!payment) return '—'
+    if (payment.screenshots?.length > 0) return 'Screenshot verified'
+    if (payment.gatewayEventId) return 'Gateway webhook'
+    if (payment.bankTransactionId) return 'Bank statement'
+    if (payment.type === 'manual') return 'Manual entry'
+    return 'Unverified'
+  })()
+  const paymentRef = payment?.utr || payment?.reference || (paymentId ? `ID ${paymentId.slice(-8)}` : '—')
+
   const submit = async () => {
+    if (allocations.length === 0) { toast.error('Select at least one fee instance'); return }
     if (Math.abs(total - amount) > 1) { toast.error(`Allocations (₹${total}) must equal ₹${amount}`); return }
     setLoading(true)
-    try { await api(`/api/payments/${paymentId}/split`, { method: 'POST', body: JSON.stringify({ studentId, allocations }) }); toast.success('Payment split'); onOpenChange(false); onDone() }
+    try { await api(`/api/payments/${paymentId}/split`, { method: 'POST', body: JSON.stringify({ studentId, allocations }) }); toast.success('Payment allocated'); onOpenChange(false); onDone() }
     catch (e) { toast.error((e as Error).message) } finally { setLoading(false) }
   }
+
+  const selectedStudent = suggestions.find((s: any) => s.studentId === studentId)
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg" aria-describedby={undefined}>
-        <DialogHeader><DialogTitle className="text-sm">Split payment across fee instances</DialogTitle></DialogHeader>
-        <div className="space-y-3">
-          <div>
-            <Label className="text-xs">Student</Label>
-            <Select value={studentId} onValueChange={setStudentId}>
-              <SelectTrigger className="h-8 text-sm" aria-label="Select option"><SelectValue /></SelectTrigger>
-              <SelectContent>{suggestions.map((s: any) => <SelectItem key={s.studentId} value={s.studentId}>{s.studentName} ({s.studentCode})</SelectItem>)}</SelectContent>
-            </Select>
+        <DialogHeader><DialogTitle className="text-sm flex items-center gap-1.5"><Split className="h-4 w-4" /> Confirm allocation</DialogTitle></DialogHeader>
+        {instancesLoading ? (
+          <div className="py-8 text-center text-xs text-muted-foreground">Loading fee instances…</div>
+        ) : feeInstances.length === 0 ? (
+          <div className="py-6 text-center">
+            <p className="text-sm font-medium text-amber-700">No open fee instances</p>
+            <p className="text-xs text-muted-foreground mt-1">This student has no open fee instances to allocate this payment to. Add a fee instance in Fee Ledger first, or choose a different student.</p>
           </div>
-          <div className="text-xs text-muted-foreground">Payment: <b className="text-foreground tabular-nums">{inr(amount)}</b> <span className="font-mono">ID {paymentId?.slice(-8) || '—'}</span></div>
-          <div className="space-y-2">
-            {feeInstances.map(fi => {
-              const alloc = allocations.find(a => a.feeInstanceId === fi.id)
-              const currentOutstanding = Math.max(0, fi.amount - fi.paidAmount - fi.discount - fi.scholarship - fi.waiver)
-              const newOutstanding = Math.max(0, currentOutstanding - (alloc?.amount || 0))
-              return (
-                <div key={fi.id} className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={!!alloc} onChange={(e) => { if (e.target.checked) setAllocations([...allocations, { feeInstanceId: fi.id, amount: 0 }]); else setAllocations(allocations.filter(a => a.feeInstanceId !== fi.id)) }} />
-                  <span className="flex-1 truncate text-xs">
-                    {fi.description}
-                    <span className="text-muted-foreground ml-1">(outstanding {inr(currentOutstanding)})</span>
-                    {alloc && alloc.amount > 0 && (
-                      <span className="text-emerald-700 ml-1">→ new outstanding {inr(newOutstanding)}</span>
-                    )}
-                  </span>
-                  {alloc && <Input type="number" className="h-7 w-24 text-xs" value={alloc.amount} onChange={(e) => setAllocations(allocations.map(a => a.feeInstanceId === fi.id ? { ...a, amount: Number(e.target.value) } : a))} />}
-                </div>
-              )
-            })}
+        ) : (
+          <div className="space-y-3">
+            {/* Payment reference + verification source */}
+            <div className="rounded-md border bg-muted/30 p-2.5 space-y-1 text-xs">
+              <div className="flex justify-between"><span className="text-muted-foreground">Payment reference</span><span className="font-mono font-medium">{paymentRef}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">Payment amount</span><span className="font-medium tabular-nums">{inr(amount)}</span></div>
+              <div className="flex justify-between"><span className="text-muted-foreground">Verification source</span><span className="font-medium">{verificationSource}</span></div>
+            </div>
+
+            {/* Student selector */}
+            <div>
+              <Label className="text-xs">Student</Label>
+              <Select value={studentId} onValueChange={setStudentId}>
+                <SelectTrigger className="h-8 text-sm" aria-label="Select student"><SelectValue /></SelectTrigger>
+                <SelectContent>{suggestions.map((s: any) => <SelectItem key={s.studentId} value={s.studentId}>{s.studentName} ({s.studentCode})</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+
+            {/* Fee instance rows with current/new outstanding */}
+            <div className="space-y-2">
+              <div className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Fee instance</div>
+              {feeInstances.map(fi => {
+                const alloc = allocations.find(a => a.feeInstanceId === fi.id)
+                const currentOutstanding = Math.max(0, fi.amount - fi.paidAmount - fi.discount - fi.scholarship - fi.waiver)
+                const newOutstanding = Math.max(0, currentOutstanding - (alloc?.amount || 0))
+                return (
+                  <div key={fi.id} className="rounded-md border p-2 space-y-1.5">
+                    <div className="flex items-center gap-2">
+                      <input type="checkbox" checked={!!alloc} aria-label={`Allocate to ${fi.description}`} onChange={(e) => {
+                        if (e.target.checked) {
+                          const proposed = Math.min(amount - total, currentOutstanding)
+                          setAllocations([...allocations, { feeInstanceId: fi.id, amount: Math.max(0, proposed) }])
+                        } else {
+                          setAllocations(allocations.filter(a => a.feeInstanceId !== fi.id))
+                        }
+                      }} />
+                      <span className="flex-1 truncate text-xs font-medium">{fi.description}</span>
+                      {alloc && <Input type="number" className="h-7 w-24 text-xs" aria-label={`Allocation amount for ${fi.description}`} value={alloc.amount} onChange={(e) => setAllocations(allocations.map(a => a.feeInstanceId === fi.id ? { ...a, amount: Number(e.target.value) } : a))} />}
+                    </div>
+                    <div className="grid grid-cols-3 gap-1 text-[10px] pl-6">
+                      <div><span className="text-muted-foreground">Current outstanding:</span> <span className="font-medium tabular-nums">{inr(currentOutstanding)}</span></div>
+                      <div><span className="text-muted-foreground">New outstanding:</span> <span className={cn('font-medium tabular-nums', newOutstanding === 0 ? 'text-emerald-700' : 'text-foreground')}>{inr(newOutstanding)}</span></div>
+                      <div><span className="text-muted-foreground">Due:</span> <span className="font-medium tabular-nums">{fmtDate(fi.dueDate)}</span></div>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+
+            {/* Summary: allocated, remaining/credit */}
+            <div className="rounded-md border-t-2 border-muted pt-2 space-y-1 text-xs">
+              <div className="flex justify-between font-medium">
+                <span>Allocated</span>
+                <span className={cn('tabular-nums', remaining !== 0 && 'text-amber-700')}>{inr(total)} / {inr(amount)}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">{remaining > 0 ? 'Remaining unallocated' : remaining < 0 ? 'Resulting credit' : 'Remaining unallocated'}</span>
+                <span className={cn('font-medium tabular-nums', remaining > 0 ? 'text-amber-700' : remaining < 0 ? 'text-emerald-700' : 'text-muted-foreground')}>
+                  {inr(Math.abs(remaining))}
+                </span>
+              </div>
+            </div>
           </div>
-          <div className="flex justify-between text-sm font-medium border-t pt-2">
-            <span>Allocated</span>
-            <span className={cn('tabular-nums', total !== amount && 'text-red-700')}>
-              {inr(total)} / {inr(amount)}
-              {total < amount && <span className="text-muted-foreground ml-1 text-xs">(₹{amount - total} unallocated)</span>}
-              {total > amount && <span className="text-emerald-700 ml-1 text-xs">(₹{total - amount} credit)</span>}
-            </span>
-          </div>
-        </div>
+        )}
         <DialogFooter>
           <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
-          <Button onClick={submit} disabled={loading}>Confirm split</Button>
+          <Button onClick={submit} disabled={loading || instancesLoading || feeInstances.length === 0} className="gap-1.5">
+            {loading ? 'Allocating…' : 'Confirm allocation'}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
