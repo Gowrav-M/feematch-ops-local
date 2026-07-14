@@ -23,6 +23,7 @@ import {
   TrendingUp, RefreshCw, Search, Receipt, FileText, CalendarClock, Loader2, ArrowRight, X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { computeLedgerRow, computeOpeningBalances, closingBalanceLabel } from '@/lib/ledger'
 
 interface FeePlan {
   id: string; name: string; frequency: string; amount: number; active: boolean; createdAt: string
@@ -109,12 +110,33 @@ export function FeeLedgerView() {
   }, [instances, search])
 
   const kpis = useMemo(() => {
-    const outstanding = (fi: FeeInstance) => Math.max(0, fi.amount - fi.paidAmount - fi.discount - fi.scholarship - fi.waiver)
-    const totalDue = instances.reduce((s, fi) => s + outstanding(fi), 0)
-    const collected = instances.reduce((s, fi) => s + fi.paidAmount, 0)
-    const overdue = instances.filter(fi => fi.status === 'overdue').reduce((s, fi) => s + outstanding(fi), 0)
-    const waivedRefunded = instances.reduce((s, fi) => s + fi.waiver + fi.refundAmount, 0)
-    return { totalDue, collected, overdue, waivedRefunded }
+    // "Outstanding" = remaining amount the student still owes (positive only).
+    // This is NOT "total due" — total due is the gross charge sum.
+    const outstandingOf = (fi: FeeInstance) => Math.max(0, fi.amount - fi.paidAmount - fi.discount - fi.scholarship - fi.waiver + fi.refundAmount)
+    const outstandingBalance = instances.reduce((s, fi) => s + outstandingOf(fi), 0)
+    // Total charges = sum of gross fee amounts (before discounts/waivers).
+    const totalCharges = instances.reduce((s, fi) => s + fi.amount, 0)
+    // Total collected = sum of allocations (paid amounts).
+    const totalCollected = instances.reduce((s, fi) => s + fi.paidAmount, 0)
+    // Total discounts + waivers (reductions to the charge).
+    const totalDiscountsWaivers = instances.reduce((s, fi) => s + fi.discount + fi.scholarship + fi.waiver, 0)
+    // Total refunds (money returned).
+    const totalRefunds = instances.reduce((s, fi) => s + fi.refundAmount, 0)
+    // Student credit balance = sum of overpayments across instances.
+    const studentCredit = instances.reduce((s, fi) => {
+      const net = fi.amount - fi.discount - fi.scholarship - fi.waiver
+      return s + Math.max(0, fi.paidAmount - net)
+    }, 0)
+    const overdue = instances.filter(fi => fi.status === 'overdue').reduce((s, fi) => s + outstandingOf(fi), 0)
+    return {
+      outstandingBalance,
+      totalCharges,
+      totalCollected,
+      totalDiscountsWaivers,
+      totalRefunds,
+      studentCredit,
+      overdue,
+    }
   }, [instances])
 
   if (loading && instances.length === 0 && plans.length === 0) return (
@@ -153,12 +175,16 @@ export function FeeLedgerView() {
         </div>
       </div>
 
-      {/* KPIs — flat, scannable */}
+      {/* KPIs — clear distinction between charges, collected, outstanding, credit */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <KpiCard label="Total Due" value={inr(kpis.totalDue)} icon={Wallet} accent="default" hint={`${instances.length} instances`} />
-        <KpiCard label="Total Collected" value={inr(kpis.collected)} icon={CheckCircle2} accent="emerald" />
-        <KpiCard label="Overdue Amount" value={inr(kpis.overdue)} icon={Clock} accent="red" hint={`${instances.filter(fi => fi.status === 'overdue').length} overdue`} />
-        <KpiCard label="Waived / Refunded" value={inr(kpis.waivedRefunded)} icon={CircleSlash} accent="amber" />
+        <KpiCard label="Total Charges" value={inr(kpis.totalCharges)} icon={Wallet} accent="default" hint={`${instances.length} instances`} />
+        <KpiCard label="Total Collected" value={inr(kpis.totalCollected)} icon={CheckCircle2} accent="emerald" />
+        <KpiCard label="Outstanding Balance" value={inr(kpis.outstandingBalance)} icon={Clock} accent="red" hint={`${instances.filter(fi => fi.status === 'overdue').length} overdue · ₹${kpis.overdue.toLocaleString('en-IN')} overdue`} />
+        <KpiCard label="Student Credit" value={inr(kpis.studentCredit)} icon={CircleSlash} accent="emerald" hint="Overpayments held as credit" />
+      </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <KpiCard label="Discounts & Waivers" value={inr(kpis.totalDiscountsWaivers)} icon={CircleSlash} accent="amber" />
+        <KpiCard label="Refunds" value={inr(kpis.totalRefunds)} icon={RotateCcw} accent="default" />
       </div>
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as 'instances' | 'plans')}>
@@ -228,48 +254,37 @@ function InstancesTab({ instances, statusFilter, setStatusFilter, search, setSea
 
   const hasDateFilter = !!(dateFrom || dateTo)
 
-  // Compute per-instance opening balance (chained per student, chronologically).
-  // opening[N] = closing[N-1] where closing is the per-instance self-closing balance.
-  // First instance per student (chronologically) has opening = 0.
+  // Compute per-instance opening balance (chained per student, chronologically)
+  // and ledger rows using the shared, tested formula from src/lib/ledger.ts.
+  // opening[N] = closing[N-1] for the same student. The closing balance
+  // INCLUDES the opening balance (the previous bug ignored it).
   const ledger = useMemo(() => {
-    // Group by studentId, then sort each group chronologically (dueDate ASC)
-    const byStudent = new Map<string, FeeInstance[]>()
-    for (const fi of instances) {
-      const sid = fi.student?.id || '_unknown'
-      if (!byStudent.has(sid)) byStudent.set(sid, [])
-      byStudent.get(sid)!.push(fi)
-    }
-    // Sort each student's instances by dueDate ascending (oldest first)
-    for (const arr of byStudent.values()) {
-      arr.sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime())
-    }
+    const openingMap = computeOpeningBalances(instances.map(fi => ({
+      id: fi.id,
+      studentId: fi.student?.id || '_unknown',
+      amount: fi.amount,
+      discount: fi.discount,
+      scholarship: fi.scholarship,
+      waiver: fi.waiver,
+      paidAmount: fi.paidAmount,
+      refundAmount: fi.refundAmount,
+      dueDate: fi.dueDate,
+    })))
 
-    const openingMap = new Map<string, number>()
-    for (const arr of byStudent.values()) {
-      let prevClosing = 0
-      for (const fi of arr) {
-        openingMap.set(fi.id, prevClosing)
-        // Per-instance self-closing balance (does not include opening — see task spec)
-        const closing = fi.amount - fi.discount - fi.scholarship - fi.waiver - fi.paidAmount + fi.refundAmount
-        prevClosing = closing
-      }
-    }
-
-    // Compute ledger row values for each filtered instance
     const rows = dateFiltered.map(fi => {
-      const charge = fi.amount
-      const discount = fi.discount
-      const waiver = fi.waiver + fi.scholarship
-      const allocation = fi.paidAmount
-      const netChargeAfterAdj = Math.max(0, fi.amount - fi.discount - fi.scholarship - fi.waiver)
-      const credit = Math.max(0, fi.paidAmount - netChargeAfterAdj)
-      const refund = fi.refundAmount
       const opening = openingMap.get(fi.id) ?? 0
-      const closing = fi.amount - fi.discount - fi.scholarship - fi.waiver - fi.paidAmount + fi.refundAmount
-      return { fi, opening, charge, discount, waiver, allocation, credit, refund, closing }
+      const row = computeLedgerRow({
+        amount: fi.amount,
+        discount: fi.discount,
+        scholarship: fi.scholarship,
+        waiver: fi.waiver,
+        paidAmount: fi.paidAmount,
+        refundAmount: fi.refundAmount,
+        opening,
+      })
+      return { fi, ...row }
     })
 
-    // Totals
     const totals = rows.reduce((acc, r) => {
       acc.opening += r.opening
       acc.charge += r.charge
@@ -347,6 +362,12 @@ function InstancesTab({ instances, statusFilter, setStatusFilter, search, setSea
         )}
       </div>
 
+      {/* Accounting convention note */}
+      <div className="rounded-md border border-blue-200 bg-blue-50/50 px-3 py-2 text-[11px] text-blue-900 flex items-start gap-2">
+        <span className="font-semibold shrink-0">Convention:</span>
+        <span>Positive balances are outstanding amounts owed by the student. Negative balances are credits held for the student. Closing = Opening + Charges − Discounts − Waivers − Allocations + Refunds.</span>
+      </div>
+
       {/* Table */}
       {dateFiltered.length === 0 ? (
         <EmptyState
@@ -419,11 +440,22 @@ function InstancesTab({ instances, statusFilter, setStatusFilter, search, setSea
                     {Money(refund, 'negative')}
                   </TableCell>
                   <TableCell className="text-[13px] text-right tabular-nums">
-                    {closing > 0
-                      ? <span className="text-red-700 font-medium">{inr(closing)}</span>
-                      : closing < 0
-                        ? <span className="text-emerald-700 font-medium">{inr(Math.abs(closing))}</span>
-                        : <span className="text-muted-foreground">—</span>}
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <span className="cursor-help">
+                          {closing > 0
+                            ? <span className="text-red-700 font-medium">Outstanding {inr(closing)}</span>
+                            : closing < 0
+                              ? <span className="text-emerald-700 font-medium">Credit {inr(Math.abs(closing))}</span>
+                              : <span className="text-muted-foreground">Settled</span>}
+                        </span>
+                      </TooltipTrigger>
+                      <TooltipContent side="top" className="text-xs max-w-xs">
+                        {closingBalanceLabel(closing, inr)}
+                        <br />
+                        <span className="text-muted-foreground">Positive = outstanding owed. Negative = credit held for student.</span>
+                      </TooltipContent>
+                    </Tooltip>
                   </TableCell>
                   <TableCell><StatusBadge status={fi.status} size="sm" /></TableCell>
                   <TableCell className="text-[13px] text-muted-foreground whitespace-nowrap">
@@ -480,10 +512,10 @@ function InstancesTab({ instances, statusFilter, setStatusFilter, search, setSea
                 </TableCell>
                 <TableCell className="text-[13px] text-right tabular-nums font-semibold">
                   {ledger.totals.closing > 0
-                    ? <span className="text-red-700">{inr(ledger.totals.closing)}</span>
+                    ? <span className="text-red-700">Outstanding {inr(ledger.totals.closing)}</span>
                     : ledger.totals.closing < 0
-                      ? <span className="text-emerald-700">{inr(Math.abs(ledger.totals.closing))}</span>
-                      : <span className="text-muted-foreground">—</span>}
+                      ? <span className="text-emerald-700">Credit {inr(Math.abs(ledger.totals.closing))}</span>
+                      : <span className="text-muted-foreground">Settled</span>}
                 </TableCell>
                 <TableCell colSpan={3}></TableCell>
               </TableRow>

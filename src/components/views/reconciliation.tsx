@@ -565,21 +565,34 @@ function SplitDialog({ open, onOpenChange, paymentId, amount, suggestions, onDon
               <SelectContent>{suggestions.map((s: any) => <SelectItem key={s.studentId} value={s.studentId}>{s.studentName} ({s.studentCode})</SelectItem>)}</SelectContent>
             </Select>
           </div>
-          <div className="text-xs text-muted-foreground">Payment: <b className="text-foreground tabular-nums">{inr(amount)}</b></div>
+          <div className="text-xs text-muted-foreground">Payment: <b className="text-foreground tabular-nums">{inr(amount)}</b> <span className="font-mono">ID {paymentId?.slice(-8) || '—'}</span></div>
           <div className="space-y-2">
             {feeInstances.map(fi => {
               const alloc = allocations.find(a => a.feeInstanceId === fi.id)
+              const currentOutstanding = Math.max(0, fi.amount - fi.paidAmount - fi.discount - fi.scholarship - fi.waiver)
+              const newOutstanding = Math.max(0, currentOutstanding - (alloc?.amount || 0))
               return (
                 <div key={fi.id} className="flex items-center gap-2 text-sm">
                   <input type="checkbox" checked={!!alloc} onChange={(e) => { if (e.target.checked) setAllocations([...allocations, { feeInstanceId: fi.id, amount: 0 }]); else setAllocations(allocations.filter(a => a.feeInstanceId !== fi.id)) }} />
-                  <span className="flex-1 truncate text-xs">{fi.description} <span className="text-muted-foreground">(due {inr(fi.amount - fi.paidAmount - fi.discount - fi.scholarship - fi.waiver)})</span></span>
+                  <span className="flex-1 truncate text-xs">
+                    {fi.description}
+                    <span className="text-muted-foreground ml-1">(outstanding {inr(currentOutstanding)})</span>
+                    {alloc && alloc.amount > 0 && (
+                      <span className="text-emerald-700 ml-1">→ new outstanding {inr(newOutstanding)}</span>
+                    )}
+                  </span>
                   {alloc && <Input type="number" className="h-7 w-24 text-xs" value={alloc.amount} onChange={(e) => setAllocations(allocations.map(a => a.feeInstanceId === fi.id ? { ...a, amount: Number(e.target.value) } : a))} />}
                 </div>
               )
             })}
           </div>
           <div className="flex justify-between text-sm font-medium border-t pt-2">
-            <span>Allocated</span><span className={cn('tabular-nums', total !== amount && 'text-red-700')}>{inr(total)} / {inr(amount)}</span>
+            <span>Allocated</span>
+            <span className={cn('tabular-nums', total !== amount && 'text-red-700')}>
+              {inr(total)} / {inr(amount)}
+              {total < amount && <span className="text-muted-foreground ml-1 text-xs">(₹{amount - total} unallocated)</span>}
+              {total > amount && <span className="text-emerald-700 ml-1 text-xs">(₹{total - amount} credit)</span>}
+            </span>
           </div>
         </div>
         <DialogFooter>
