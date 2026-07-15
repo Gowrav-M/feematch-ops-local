@@ -3,8 +3,15 @@ import { db } from '@/lib/db'
 import crypto from 'crypto'
 import { apiError, parseBody, webhookEnvelopeSchema } from '@/lib/validation'
 import { handleApiError } from '@/lib/api-handler'
+import { rateLimit, retryAfterSeconds } from '@/lib/rate-limiter'
 
 export const dynamic = 'force-dynamic'
+
+function clientIp(req: Request): string {
+  const xff = req.headers.get('x-forwarded-for')
+  if (xff) return xff.split(',')[0]!.trim()
+  return req.headers.get('x-real-ip') || 'unknown'
+}
 
 /**
  * Cashfree webhook (Checkpoint 2 — security hardened).
@@ -23,6 +30,18 @@ export const dynamic = 'force-dynamic'
  */
 export async function POST(req: Request) {
   try {
+
+  // Rate-limit: 100 / minute / source IP — defends against a single
+  // misconfigured or compromised source from flooding us. Legitimate
+  // webhook bursts (e.g. batch settlements) are well under this cap.
+  const ip = clientIp(req)
+  const rl = rateLimit(`webhook:cashfree:${ip}`, 100, 60 * 1000)
+  if (!rl.ok) {
+    return NextResponse.json(
+      { error: 'rate limited', retryAfter: retryAfterSeconds(rl.resetAt) },
+      { status: 429, headers: { 'Retry-After': String(retryAfterSeconds(rl.resetAt)) } }
+    )
+  }
 
   const raw = await req.text()
   const signature = req.headers.get('x-cashfree-signature') || ''
@@ -75,7 +94,11 @@ export async function POST(req: Request) {
     select: { id: true },
   })
   if (existing) {
-    return NextResponse.json({ ok: true, idempotent: true, paymentId: existing.id })
+    // Replay protection: same eventId seen twice → 409 Conflict.
+    return NextResponse.json(
+      { ok: true, idempotent: true, paymentId: existing.id, error: 'duplicate event_id' },
+      { status: 409 }
+    )
   }
 
   const p = (body.data as { payment?: { payment_amount?: number; payment_source?: string; customer?: { customer_phone?: string; customer_email?: string } } })?.payment

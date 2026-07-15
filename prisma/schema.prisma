@@ -57,6 +57,7 @@ model Organization {
   auditLogs            AuditLog[]
   subscriptions        Subscription[]
   usageRecords         UsageRecord[]
+  invitations          Invitation[]
 }
 
 model User {
@@ -67,10 +68,12 @@ model User {
   emailVerified DateTime?
   lastLoginAt   DateTime?
   active        Boolean   @default(true)
+  sessionVersion Int      @default(0)
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
   memberships OrganizationMember[]
+  passwordResets PasswordReset[]
 }
 
 // ───────────────────────── Tenancy & access ─────────────────────────
@@ -635,4 +638,46 @@ model UsageRecord {
 
   @@unique([organizationId, metric, bucketHour])
   @@index([organizationId])
+}
+
+// ───────────────────────── Invitations & password resets ─────────────────────────
+//
+// Invitation: an admin-generated, single-use token that lets a new user
+// accept membership in an organisation. The raw token is shown ONCE to the
+// inviting admin; only the SHA-256 hash is persisted. 7-day expiry.
+//
+// PasswordReset: a self-service, single-use token for password recovery.
+// The raw token is sent out-of-band (email); only the hash is persisted.
+// 1-hour expiry. Always returns 200 on /request-reset to avoid leaking
+// which emails have accounts.
+
+model Invitation {
+  id              String   @id @default(cuid())
+  organizationId  String
+  email           String
+  role            String   @default("viewer")
+  tokenHash       String   @unique
+  invitedBy       String
+  acceptedAt      DateTime?
+  acceptedBy      String?
+  expiresAt       DateTime
+  createdAt       DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([email])
+}
+
+model PasswordReset {
+  id          String    @id @default(cuid())
+  userId      String
+  tokenHash   String    @unique
+  usedAt      DateTime?
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

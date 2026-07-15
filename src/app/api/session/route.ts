@@ -8,6 +8,7 @@ import { normalizeRole, rolePermissions } from '@/lib/permissions'
 import { switchOrganisation, UnauthorizedError, ForbiddenError } from '@/lib/org-context'
 import { parseBody, switchOrgSchema, apiError } from '@/lib/validation'
 import { handleApiError } from '@/lib/api-handler'
+import { rateLimit, retryAfterSeconds } from '@/lib/rate-limiter'
 
 export const dynamic = 'force-dynamic'
 
@@ -97,8 +98,25 @@ export async function POST(req: Request) {
   if (!parsed.ok) return parsed.response
   const { organizationId } = parsed.value
 
+  // Rate-limit org switching: 10 / hour / user.
+  const rlKey = `org-switch:${naSession.user.id}`
+  const rl = rateLimit(rlKey, 10, 60 * 60 * 1000)
+  if (!rl.ok) {
+    return NextResponse.json(
+      { error: 'too many organisation switches', retryAfter: retryAfterSeconds(rl.resetAt) },
+      { status: 429, headers: { 'Retry-After': String(retryAfterSeconds(rl.resetAt)) } }
+    )
+  }
+
   try {
     const { role } = await switchOrganisation(naSession.user.id, organizationId)
+
+    // Fetch the user's current sessionVersion so the re-issued JWT
+    // continues to be re-validated correctly after an org switch.
+    const userRow = await db.user.findUnique({
+      where: { id: naSession.user.id },
+      select: { sessionVersion: true },
+    })
 
     // Re-encode the JWT with the new organisation.
     const newToken = await encode({
@@ -108,8 +126,9 @@ export async function POST(req: Request) {
         name: naSession.user.name,
         organizationId,
         role,
+        sessionVersion: userRow?.sessionVersion ?? 0,
       },
-      secret: authOptions.jwt?.secret || process.env.NEXTAUTH_SECRET || '',
+      secret: authOptions.jwt?.secret as string,
       maxAge: 60 * 60 * 24 * 7,
     })
 

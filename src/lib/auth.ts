@@ -18,6 +18,7 @@ import CredentialsProvider from 'next-auth/providers/credentials'
 import bcrypt from 'bcryptjs'
 import { db } from '@/lib/db'
 import { normalizeRole, rolePermissions } from '@/lib/permissions'
+import { rateLimit } from '@/lib/rate-limiter'
 
 const COOKIE_SECURE = process.env.NODE_ENV === 'production'
 
@@ -37,6 +38,7 @@ declare module 'next-auth' {
     name?: string | null
     organizationId?: string
     role?: string
+    sessionVersion?: number
   }
 }
 
@@ -47,7 +49,25 @@ declare module 'next-auth/jwt' {
     name?: string | null
     organizationId?: string
     role?: string
+    sessionVersion?: number
   }
+}
+
+/**
+ * Resolve the NextAuth JWT signing secret.
+ *
+ * Production MUST set NEXTAUTH_SECRET explicitly — there is NO hardcoded
+ * fallback. In development we permit a known-weak dev secret ONLY when
+ * ENABLE_DEV_LOGIN=true (so CI / production builds that forget to set the
+ * secret fail loudly instead of silently shipping a known secret).
+ */
+function getAuthSecret(): string {
+  const secret = process.env.NEXTAUTH_SECRET
+  if (secret) return secret
+  if (process.env.NODE_ENV === 'development' && process.env.ENABLE_DEV_LOGIN === 'true') {
+    return 'dev-only-secret-do-not-use-in-prod'
+  }
+  throw new Error('NEXTAUTH_SECRET is required in production. Set it in your environment.')
 }
 
 export const authOptions: NextAuthOptions = {
@@ -56,7 +76,7 @@ export const authOptions: NextAuthOptions = {
     maxAge: 60 * 60 * 24 * 7, // 7 days — short enough for revocation to bite
   },
   jwt: {
-    secret: process.env.NEXTAUTH_SECRET || 'dev-only-secret-change-in-prod',
+    secret: getAuthSecret(),
   },
   cookies: {
     sessionToken: {
@@ -94,7 +114,20 @@ export const authOptions: NextAuthOptions = {
         email: { label: 'Email', type: 'email' },
         password: { label: 'Password', type: 'password' },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
+        // Rate-limit by client IP: 5 login attempts / 15 min. Defends
+        // against brute-force credential stuffing. An over-limit attempt
+        // returns null — NextAuth surfaces this as a generic
+        // "CredentialsSignin" error. (Rate-limiting at the authorize
+        // boundary matches the spec; the [...nextauth] route handler
+        // forwards to NextAuth directly without a second limiter so the
+        // two cannot double-count the same attempt.)
+        const headers = req?.headers
+        const xff = headers?.['x-forwarded-for']
+        const ip = xff ? xff.split(',')[0]!.trim() : (headers?.['x-real-ip'] || 'unknown')
+        const rl = rateLimit(`login:${ip}`, 5, 15 * 60 * 1000)
+        if (!rl.ok) return null
+
         const email = credentials?.email?.trim().toLowerCase()
         const password = credentials?.password || ''
         if (!email || !password) return null
@@ -124,6 +157,7 @@ export const authOptions: NextAuthOptions = {
           name: user.name || user.email,
           organizationId: primary.organizationId,
           role,
+          sessionVersion: user.sessionVersion,
         }
       },
     }),
@@ -136,16 +170,27 @@ export const authOptions: NextAuthOptions = {
         token.name = user.name
         token.organizationId = user.organizationId
         token.role = user.role
+        token.sessionVersion = user.sessionVersion
       }
       // Re-validate membership on every JWT refresh (defense-in-depth).
       if (token.userId && token.organizationId) {
         const membership = await db.organizationMember.findFirst({
           where: { userId: token.userId, organizationId: token.organizationId, active: true },
-          select: { role: true, user: { select: { active: true } } },
+          select: { role: true, user: { select: { active: true, sessionVersion: true } } },
         })
         if (!membership || !membership.user.active) {
           // Membership revoked or user deactivated — invalidate token.
-          return { ...token, organizationId: undefined, role: undefined }
+          return { userId: undefined, email: undefined, name: undefined, organizationId: undefined, role: undefined, sessionVersion: undefined }
+        }
+        // Session-version check: if the user's password was changed or their
+        // account was deactivated, the DB sessionVersion will have been
+        // incremented. A mismatch means this JWT is stale → invalidate.
+        if (
+          typeof token.sessionVersion === 'number' &&
+          typeof membership.user.sessionVersion === 'number' &&
+          token.sessionVersion !== membership.user.sessionVersion
+        ) {
+          return { userId: undefined, email: undefined, name: undefined, organizationId: undefined, role: undefined, sessionVersion: undefined }
         }
         token.role = normalizeRole(membership.role)
       }

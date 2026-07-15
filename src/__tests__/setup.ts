@@ -1,28 +1,22 @@
 /**
- * Vitest setup — ensures PostgreSQL is running and test database is clean.
+ * Vitest per-file setup.
+ *
+ * The global setup (src/__tests__/global-setup.ts) handles DB reset, seed,
+ * and test-server startup once for the whole run. This per-file setup is
+ * intentionally minimal — it just confirms the test server is reachable.
  */
-import { execSync } from 'child_process'
 import { beforeAll } from 'vitest'
 
-// Ensure test database exists
-const TEST_DB = process.env.TEST_DATABASE_URL || 'postgresql://postgres@127.0.0.1:5433/feematch_test?schema=public'
-
 beforeAll(async () => {
-  // Reset test database schema
+  // The global setup sets TEST_SERVER_URL. If it's not set, tests will
+  // fall back to the dev server URL in test-helpers.
+  const url = process.env.TEST_SERVER_URL || 'http://localhost:3001'
+  // Best-effort reachability check — don't fail the whole suite if the
+  // server is slow to respond (individual tests will fail with a clear
+  // error if it's truly down).
   try {
-    execSync(`DATABASE_URL="${TEST_DB}" bunx prisma migrate reset --force --skip-seed`, {
-      stdio: 'pipe',
-      timeout: 60000,
-    })
+    await fetch(`${url}/api/auth/csrf`, { signal: AbortSignal.timeout(5000) })
   } catch {
-    // Migration reset might fail if DB doesn't exist — try migrate dev instead
-    try {
-      execSync(`DATABASE_URL="${TEST_DB}" bunx prisma migrate dev`, {
-        stdio: 'pipe',
-        timeout: 60000,
-      })
-    } catch {
-      // If that also fails, the tests will fail with a clear error
-    }
+    // ignore — tests will fail loudly if the server is actually down
   }
 })
