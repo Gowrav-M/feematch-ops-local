@@ -216,7 +216,8 @@ async function doRateLimit(
   return {
     ok: result.success,
     remaining: result.remaining,
-    resetAt: Date.now() + (result.reset || 0),
+    // result.reset is already a Unix timestamp in milliseconds — do NOT add Date.now().
+    resetAt: result.reset || 0,
   }
 }
 

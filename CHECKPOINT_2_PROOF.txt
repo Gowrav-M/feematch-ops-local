@@ -1,29 +1,29 @@
-FEEMATCH CHECKPOINT 2 AUTH POSTGRES SECURITY FINAL
-Git commit: 98bdadbeafbc8ea21862cb0178ffb3d742c7dfb5
-Timestamp: 2026-07-21T16:16:10.582Z
-Run ID: cc1e1fde
+FEEMATCH CHECKPOINT 2 AUTH POSTGRES SECURITY FINAL V2
+Git commit: ab94381ea0422b10b49bf648e8625034946e1ba6
+Timestamp: 2026-07-21T16:56:38.565Z
+Run ID: cec173f8
 
 Migrations:
 - 20260714130521_checkpoint2_postgres
 - 20260715043217_add_session_version_and_invitations
 
 Test Results:
-- Type check: PASS (0 errors)
-- Lint: PASS (0 errors)
-- Vitest (static): 61/61 PASS
+- health: 1/1 PASS
+- postgres-integration: 12/12 PASS
+- tenant-http-integration: 7/7 PASS
+- permission-http-integration: 10/10 PASS
+- session-revocation: 6/6 PASS
+- invitation-reset-integration: 14/14 PASS
+- rate-limit: 5/5 PASS
+- upload-security: 14/14 PASS
+- zod-runtime-validation: 9/9 PASS
+- webhook-security: 6/6 PASS
+- receipt-xss: 7/7 PASS
+- secret-scan: 5/5 PASS
+- Vitest (static): 62/62 PASS
 - Ledger tests: 10/10 PASS
-- PostgreSQL integration: PASS
-- Tenant HTTP: PASS
-- Permission HTTP: PASS
-- Session revocation: PASS
-- Invitation/reset: PASS
-- Rate limit: PASS
-- Upload security: PASS
-- Webhook security: PASS
-- Receipt XSS: PASS
-- Zod validation: PASS
 - Build: PASS
 - Axe: 23/23, 0 critical, 0 serious
-- Secret scan: PASS
 
+Total: 96 pass, 0 fail
 Overall: PASS

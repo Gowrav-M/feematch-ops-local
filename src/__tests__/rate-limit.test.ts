@@ -66,4 +66,18 @@ describe('Rate Limiter (dev in-memory fallback)', () => {
     const ip = getClientIp({})
     expect(ip).toBe('unknown')
   })
+
+  it('devRateLimit resetAt is a future timestamp (not double-added)', async () => {
+    // Test the in-memory limiter's resetAt directly — it should be
+    // Date.now() + windowMs (a future timestamp), NOT Date.now() + 2*windowMs.
+    const { rateLimitWebhook } = await import('@/lib/rate-limiter')
+    const before = Date.now()
+    const r = await rateLimitWebhook(`reset-test-${Date.now()}`)
+    const after = Date.now()
+    // resetAt should be ~60 seconds in the future (windowMs = 60000)
+    expect(r.resetAt).toBeGreaterThan(before)
+    expect(r.resetAt).toBeLessThanOrEqual(after + 61000)
+    // Must NOT be Date.now() + result.reset (which would be ~now + 2*60s)
+    expect(r.resetAt).toBeLessThan(before + 120000)
+  })
 })
