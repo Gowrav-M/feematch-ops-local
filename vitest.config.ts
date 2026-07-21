@@ -5,10 +5,18 @@ export default defineConfig({
   test: {
     environment: 'node',
     globals: true,
-    include: ['src/__tests__/**/*.test.ts'],
-    testTimeout: 120000,
+    // Include only static/unit tests. HTTP integration tests are run by
+    // scripts/security-evidence-round.ts against a live server.
+    include: [
+      'src/__tests__/permissions.test.ts',
+      'src/__tests__/security-regression.test.ts',
+      'src/__tests__/database.test.ts',
+      'src/__tests__/auth.test.ts',
+      'src/__tests__/tenant-isolation.test.ts',
+      'src/__tests__/rate-limit.test.ts',
+    ],
+    testTimeout: 30000,
     setupFiles: ['src/__tests__/setup.ts'],
-    globalSetup: ['src/__tests__/global-setup.ts'],
   },
   resolve: {
     alias: {

@@ -3,7 +3,7 @@ import { db } from '@/lib/db'
 import crypto from 'crypto'
 import { apiError, parseBody, webhookEnvelopeSchema } from '@/lib/validation'
 import { handleApiError } from '@/lib/api-handler'
-import { rateLimit, retryAfterSeconds } from '@/lib/rate-limiter'
+import { rateLimitWebhook, getClientIp } from '@/lib/rate-limiter'
 
 export const dynamic = 'force-dynamic'
 
@@ -31,15 +31,16 @@ function clientIp(req: Request): string {
 export async function POST(req: Request) {
   try {
 
-  // Rate-limit: 100 / minute / source IP — defends against a single
+  // Rate-limit: 100 / minute / source — defends against a single
   // misconfigured or compromised source from flooding us. Legitimate
   // webhook bursts (e.g. batch settlements) are well under this cap.
-  const ip = clientIp(req)
-  const rl = rateLimit(`webhook:cashfree:${ip}`, 100, 60 * 1000)
+  const ip = getClientIp(req.headers)
+  const rl = await rateLimitWebhook(`cashfree:${ip}`)
   if (!rl.ok) {
+    const ra = Math.max(1, Math.ceil((rl.resetAt - Date.now()) / 1000))
     return NextResponse.json(
-      { error: 'rate limited', retryAfter: retryAfterSeconds(rl.resetAt) },
-      { status: 429, headers: { 'Retry-After': String(retryAfterSeconds(rl.resetAt)) } }
+      { error: 'rate limited', retryAfter: ra },
+      { status: 429, headers: { 'Retry-After': String(ra) } }
     )
   }
 

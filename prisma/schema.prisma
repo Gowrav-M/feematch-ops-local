@@ -372,7 +372,7 @@ model ExtractedPaymentField {
   screenshotId   String
   field          String   // payerName|amount|date|utr|recipient|status
   value          String
-  confidence     Float    @default(0) // 0..1
+  confidence     Decimal  @default(0) @db.Decimal(5,4) // 0..1
   verified       Boolean  @default(false)
   createdAt      DateTime @default(now())
 
@@ -388,7 +388,7 @@ model MatchSuggestion {
   organizationId String
   paymentId      String
   studentId      String
-  score          Float    // 0..100
+  score          Decimal  @db.Decimal(5,2) // 0..100
   reasons        String   @db.Text // JSON string of {reason, weight}[]
   conflicts      String   @db.Text // JSON string
   status         String   @default("pending") // pending|confirmed|rejected|superseded

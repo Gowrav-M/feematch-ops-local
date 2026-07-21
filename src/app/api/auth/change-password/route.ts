@@ -4,7 +4,7 @@ import { db } from '@/lib/db'
 import { requireSession, audit } from '@/lib/session'
 import { parseBody, apiError } from '@/lib/validation'
 import { z } from 'zod'
-import { rateLimit, retryAfterSeconds } from '@/lib/rate-limiter'
+import { rateLimitLogin, getClientIp } from '@/lib/rate-limiter'
 import { handleApiError } from '@/lib/api-handler'
 
 export const dynamic = 'force-dynamic'
@@ -18,30 +18,29 @@ export const dynamic = 'force-dynamic'
  * The sessionVersion bump revokes every other JWT issued for this user
  * (they all carry the old version → next request sees a mismatch → 401).
  *
- * Rate-limited per IP: 5 attempts / 15 min.
+ * Rate-limited per IP + email: 5 attempts / 15 min.
  */
 const changePasswordSchema = z.object({
   currentPassword: z.string().min(1).max(256),
   newPassword: z.string().min(8).max(256),
 })
 
-function clientIp(req: Request): string {
-  const xff = req.headers.get('x-forwarded-for')
-  if (xff) return xff.split(',')[0]!.trim()
-  return req.headers.get('x-real-ip') || 'unknown'
+function retryAfter(resetAt: number): number {
+  return Math.max(1, Math.ceil((resetAt - Date.now()) / 1000))
 }
 
 export async function POST(req: Request) {
   try {
     const ctx = await requireSession()
-    const ip = clientIp(req)
+    const ip = getClientIp(req.headers)
 
-    // Rate-limit per IP (defense against credential stuffing on this route).
-    const rl = rateLimit(`change-password:${ip}`, 5, 15 * 60 * 1000)
+    // Rate-limit: reuse the login limiter (5 per 15 min per email+IP)
+    const rl = await rateLimitLogin(ctx.userEmail, ip)
     if (!rl.ok) {
+      const ra = retryAfter(rl.resetAt)
       return NextResponse.json(
-        { error: 'too many attempts', retryAfter: retryAfterSeconds(rl.resetAt) },
-        { status: 429, headers: { 'Retry-After': String(retryAfterSeconds(rl.resetAt)) } }
+        { error: 'too many attempts', retryAfter: ra },
+        { status: 429, headers: { 'Retry-After': String(ra) } }
       )
     }
 

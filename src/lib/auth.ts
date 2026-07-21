@@ -18,7 +18,7 @@ import CredentialsProvider from 'next-auth/providers/credentials'
 import bcrypt from 'bcryptjs'
 import { db } from '@/lib/db'
 import { normalizeRole, rolePermissions } from '@/lib/permissions'
-import { rateLimit } from '@/lib/rate-limiter'
+import { rateLimitLogin, getClientIp } from '@/lib/rate-limiter'
 
 const COOKIE_SECURE = process.env.NODE_ENV === 'production'
 
@@ -122,13 +122,14 @@ export const authOptions: NextAuthOptions = {
         // boundary matches the spec; the [...nextauth] route handler
         // forwards to NextAuth directly without a second limiter so the
         // two cannot double-count the same attempt.)
-        const headers = req?.headers
-        const xff = headers?.['x-forwarded-for']
-        const ip = xff ? xff.split(',')[0]!.trim() : (headers?.['x-real-ip'] || 'unknown')
-        const rl = rateLimit(`login:${ip}`, 5, 15 * 60 * 1000)
+        const headers = req?.headers as Record<string, string | string[] | undefined> | undefined
+        const ip = getClientIp(headers || {})
+        const email = credentials?.email?.trim().toLowerCase() || ''
+
+        // Rate-limit login: 5 attempts per 15 min per email+IP
+        const rl = await rateLimitLogin(email, ip)
         if (!rl.ok) return null
 
-        const email = credentials?.email?.trim().toLowerCase()
         const password = credentials?.password || ''
         if (!email || !password) return null
 
@@ -170,7 +171,7 @@ export const authOptions: NextAuthOptions = {
         token.name = user.name
         token.organizationId = user.organizationId
         token.role = user.role
-        token.sessionVersion = user.sessionVersion
+        token.sessionVersion = (user as any).sessionVersion
       }
       // Re-validate membership on every JWT refresh (defense-in-depth).
       if (token.userId && token.organizationId) {

@@ -3,7 +3,7 @@ import { db } from '@/lib/db'
 import { parseBody, apiError } from '@/lib/validation'
 import { z } from 'zod'
 import crypto from 'crypto'
-import { rateLimit, retryAfterSeconds } from '@/lib/rate-limiter'
+import { rateLimitResetRequest, getClientIp } from '@/lib/rate-limiter'
 import { handleApiError } from '@/lib/api-handler'
 
 export const dynamic = 'force-dynamic'
@@ -31,20 +31,19 @@ function sha256Hex(s: string): string {
   return crypto.createHash('sha256').update(s).digest('hex')
 }
 
-function clientIp(req: Request): string {
-  const xff = req.headers.get('x-forwarded-for')
-  if (xff) return xff.split(',')[0]!.trim()
-  return req.headers.get('x-real-ip') || 'unknown'
+function retryAfter(resetAt: number): number {
+  return Math.max(1, Math.ceil((resetAt - Date.now()) / 1000))
 }
 
 export async function POST(req: Request) {
   try {
-    const ip = clientIp(req)
-    const rl = rateLimit(`request-reset:${ip}`, 3, 60 * 60 * 1000)
+    const ip = getClientIp(req.headers)
+    const rl = await rateLimitResetRequest('', ip)
     if (!rl.ok) {
+      const ra = retryAfter(rl.resetAt)
       return NextResponse.json(
-        { error: 'too many attempts', retryAfter: retryAfterSeconds(rl.resetAt) },
-        { status: 429, headers: { 'Retry-After': String(retryAfterSeconds(rl.resetAt)) } }
+        { error: 'too many attempts', retryAfter: ra },
+        { status: 429, headers: { 'Retry-After': String(ra) } }
       )
     }
 

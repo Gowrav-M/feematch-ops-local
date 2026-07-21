@@ -8,7 +8,7 @@ import { normalizeRole, rolePermissions } from '@/lib/permissions'
 import { switchOrganisation, UnauthorizedError, ForbiddenError } from '@/lib/org-context'
 import { parseBody, switchOrgSchema, apiError } from '@/lib/validation'
 import { handleApiError } from '@/lib/api-handler'
-import { rateLimit, retryAfterSeconds } from '@/lib/rate-limiter'
+import { rateLimitOrgSwitch } from '@/lib/rate-limiter'
 
 export const dynamic = 'force-dynamic'
 
@@ -98,13 +98,13 @@ export async function POST(req: Request) {
   if (!parsed.ok) return parsed.response
   const { organizationId } = parsed.value
 
-  // Rate-limit org switching: 10 / hour / user.
-  const rlKey = `org-switch:${naSession.user.id}`
-  const rl = rateLimit(rlKey, 10, 60 * 60 * 1000)
+  // Rate-limit org switching: 30 / min / user.
+  const rl = await rateLimitOrgSwitch(naSession.user.id)
   if (!rl.ok) {
+    const ra = Math.max(1, Math.ceil((rl.resetAt - Date.now()) / 1000))
     return NextResponse.json(
-      { error: 'too many organisation switches', retryAfter: retryAfterSeconds(rl.resetAt) },
-      { status: 429, headers: { 'Retry-After': String(retryAfterSeconds(rl.resetAt)) } }
+      { error: 'too many organisation switches', retryAfter: ra },
+      { status: 429, headers: { 'Retry-After': String(ra) } }
     )
   }
 
