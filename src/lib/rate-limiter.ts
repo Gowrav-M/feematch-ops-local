@@ -60,8 +60,13 @@ function getRedis(): Redis | null {
 }
 
 function isDevMode(): boolean {
+  // In production (NODE_ENV=production), never use in-memory fallback.
+  // In development or test, or when NODE_ENV is not set (e.g. npx tsx),
+  // allow in-memory fallback if ENABLE_DEV_RATE_LIMITER=true.
+  const nodeEnv = process.env.NODE_ENV
+  const isProd = nodeEnv === 'production'
   return (
-    (process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test') &&
+    !isProd &&
     process.env.ENABLE_DEV_RATE_LIMITER === 'true'
   )
 }

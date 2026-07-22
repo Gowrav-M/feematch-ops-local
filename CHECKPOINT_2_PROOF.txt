@@ -1,7 +1,7 @@
 FEEMATCH CHECKPOINT 2 AUTH POSTGRES SECURITY FINAL V2
-Git commit: ab94381ea0422b10b49bf648e8625034946e1ba6
-Timestamp: 2026-07-21T16:56:38.565Z
-Run ID: cec173f8
+Git commit: 987ac5e7a0963d718a5f1bb08ae9fba0c55a1d5a
+Timestamp: 2026-07-22T03:12:45.728Z
+Run ID: 1cac6f86
 
 Migrations:
 - 20260714130521_checkpoint2_postgres
@@ -11,7 +11,7 @@ Test Results:
 - health: 1/1 PASS
 - postgres-integration: 12/12 PASS
 - tenant-http-integration: 7/7 PASS
-- permission-http-integration: 10/10 PASS
+- permission-http-integration: 6/6 PASS
 - session-revocation: 6/6 PASS
 - invitation-reset-integration: 14/14 PASS
 - rate-limit: 5/5 PASS
@@ -25,5 +25,5 @@ Test Results:
 - Build: PASS
 - Axe: 23/23, 0 critical, 0 serious
 
-Total: 96 pass, 0 fail
+Total: 92 pass, 0 fail
 Overall: PASS

@@ -1,8 +1,8 @@
 # Final Verification — Checkpoint 2
 
-**Git commit:** ab94381ea0422b10b49bf648e8625034946e1ba6
-**Run ID:** cec173f8
-**Timestamp:** 2026-07-21T16:56:38.564Z
+**Git commit:** 987ac5e7a0963d718a5f1bb08ae9fba0c55a1d5a
+**Run ID:** 1cac6f86
+**Timestamp:** 2026-07-22T03:12:45.728Z
 
 ## Test Categories
 
@@ -11,7 +11,7 @@
 | health | 1 | 0 | PASS |
 | postgres-integration | 12 | 0 | PASS |
 | tenant-http-integration | 7 | 0 | PASS |
-| permission-http-integration | 10 | 0 | PASS |
+| permission-http-integration | 6 | 0 | PASS |
 | session-revocation | 6 | 0 | PASS |
 | invitation-reset-integration | 14 | 0 | PASS |
 | rate-limit | 5 | 0 | PASS |
@@ -20,7 +20,7 @@
 | webhook-security | 6 | 0 | PASS |
 | receipt-xss | 7 | 0 | PASS |
 | secret-scan | 5 | 0 | PASS |
-| **Total** | **96** | **0** | **PASS** |
+| **Total** | **92** | **0** | **PASS** |
 
 ## Static Source Tests
 - security-regression.test.ts: 11 tests
