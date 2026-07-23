@@ -58,6 +58,10 @@ model Organization {
   subscriptions        Subscription[]
   usageRecords         UsageRecord[]
   invitations          Invitation[]
+  idempotencyKeys      IdempotencyKey[]
+  studentCredits       StudentCredit[]
+  refunds              Refund[]
+  reversals            Reversal[]
 }
 
 model User {
@@ -141,6 +145,7 @@ model Student {
   paymentMatches  PaymentMatch[]
   messageLogs MessageLog[]
   consents    Consent[]
+  studentCredits StudentCredit[]
 
   @@unique([organizationId, studentCode])
   @@index([organizationId])
@@ -301,11 +306,20 @@ model Payment {
   bankTransactions BankTransaction[]
   screenshots      ScreenshotDocument[]
   matchSuggestions MatchSuggestion[]
+  refunds      Refund[]
 
   @@index([organizationId])
   @@index([status])
   @@index([utr])
   @@index([gatewayEventId])
+  // Prevent duplicate payment references within the same org.
+  // UTR is the primary external reference; different sources may reuse
+  // formats so uniqueness is scoped to (organizationId, utr) where utr
+  // IS NOT NULL. Prisma doesn't support partial unique indexes directly,
+  // so we use a composite unique on (organizationId, utr) — NULL values
+  // are treated as distinct by PostgreSQL, so payments without a UTR
+  // are not affected.
+  @@unique([organizationId, utr])
 }
 
 model BankImport {
@@ -680,4 +694,80 @@ model PasswordReset {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+// ───────────────────────── Checkpoint 3: Financial Transaction Engine ─────────────────────────
+
+model IdempotencyKey {
+  id              String   @id @default(cuid())
+  organizationId  String
+  key             String
+  commandType     String
+  requestHash     String
+  resultId        String?
+  status          String   @default("pending") // pending | completed | failed
+  createdAt       DateTime @default(now())
+  completedAt     DateTime?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, key])
+  @@index([organizationId])
+}
+
+model StudentCredit {
+  id              String   @id @default(cuid())
+  organizationId  String
+  studentId       String
+  paymentId       String?
+  amount          Decimal  @db.Decimal(12, 2)
+  consumedAmount  Decimal  @default(0) @db.Decimal(12, 2)
+  status          String   @default("active") // active | consumed | reversed
+  source          String   // overpayment | adjustment | reversal
+  note            String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  student      Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([studentId])
+  @@index([paymentId])
+}
+
+model Refund {
+  id              String   @id @default(cuid())
+  organizationId  String
+  paymentId       String
+  allocationId    String?
+  amount          Decimal  @db.Decimal(12, 2)
+  reason          String
+  status          String   @default("processed") // processed | reversed
+  processedBy     String?
+  processedAt     DateTime @default(now())
+  reversedAt      DateTime?
+  createdAt       DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  payment      Payment      @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([paymentId])
+}
+
+model Reversal {
+  id              String   @id @default(cuid())
+  organizationId  String
+  originalType    String   // allocation | refund | match | credit
+  originalId      String
+  amount          Decimal  @db.Decimal(12, 2)
+  reason          String
+  reversedBy      String?
+  createdAt       DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([originalType, originalId])
 }

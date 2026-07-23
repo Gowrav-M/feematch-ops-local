@@ -1,52 +1,35 @@
-# Final Verification — Checkpoint 2
+# Final Verification — Checkpoint 2 V3
 
-**Git commit:** 987ac5e7a0963d718a5f1bb08ae9fba0c55a1d5a
-**Run ID:** 1cac6f86
-**Timestamp:** 2026-07-22T03:12:45.728Z
+**Git commit:** 2d9490bae3ce9b07dcb2f7f579840995875907b5
+**Run ID:** f624e7cd
+**Timestamp:** 2026-07-23T03:23:20.941Z
 
-## Test Categories
+| Metric | Count |
+|--------|-------|
+| Required | 102 |
+| Executed | 102 |
+| Skipped | 0 |
+| Pass | 102 |
+| Fail | 0 |
 
-| Category | Pass | Fail | Result |
-|----------|------|------|--------|
-| health | 1 | 0 | PASS |
-| postgres-integration | 12 | 0 | PASS |
-| tenant-http-integration | 7 | 0 | PASS |
-| permission-http-integration | 6 | 0 | PASS |
-| session-revocation | 6 | 0 | PASS |
-| invitation-reset-integration | 14 | 0 | PASS |
-| rate-limit | 5 | 0 | PASS |
-| upload-security | 14 | 0 | PASS |
-| zod-runtime-validation | 9 | 0 | PASS |
-| webhook-security | 6 | 0 | PASS |
-| receipt-xss | 7 | 0 | PASS |
-| secret-scan | 5 | 0 | PASS |
-| **Total** | **92** | **0** | **PASS** |
-
-## Static Source Tests
-- security-regression.test.ts: 11 tests
-- database.test.ts: 13 tests
-- auth.test.ts: 9 tests
-- tenant-isolation.test.ts: 10 tests
-- permissions.test.ts: 12 tests
-- rate-limit.test.ts: 7 tests
-
-## Unit Tests
-- Ledger tests: 10/10 pass
-
-## Database Integration Tests
-- Fresh PostgreSQL migration: see postgres-integration.log
-
-## HTTP Integration Tests
-- Tenant isolation: see tenant-http-integration.log
-- Permission HTTP: see permission-http-integration.log
-- Session revocation: see session-revocation.log
-- Invitation/reset: see invitation-reset-integration.log
-- Upload security: see upload-security.log
-- Zod validation: see zod-runtime-validation.log
-- Webhook security: see webhook-security.log
-- Receipt XSS: see receipt-xss.log
-
-## Browser/Accessibility Tests
-- Axe: 23 requested, 23 successful, 0 failed, 0 critical, 0 serious
+| Category | Required | Executed | Skipped | Pass | Fail |
+|----------|----------|----------|---------|------|------|
+| health | 1 | 1 | 0 | 1 | 0 |
+| postgres-integration | 11 | 11 | 0 | 11 | 0 |
+| tenant-http-integration | 9 | 9 | 0 | 9 | 0 |
+| permission-http-integration | 10 | 10 | 0 | 10 | 0 |
+| session-revocation | 9 | 9 | 0 | 9 | 0 |
+| invitation-reset-integration | 16 | 16 | 0 | 16 | 0 |
+| rate-limit | 5 | 5 | 0 | 5 | 0 |
+| upload-security | 15 | 15 | 0 | 15 | 0 |
+| zod-runtime-validation | 8 | 8 | 0 | 8 | 0 |
+| webhook-security | 6 | 6 | 0 | 6 | 0 |
+| receipt-xss | 7 | 7 | 0 | 7 | 0 |
+| secret-scan | 5 | 5 | 0 | 5 | 0 |
 
 ## Overall: PASS
+
+## Build: PASS (Compiled successfully)
+## Axe: 23/23, 0 critical, 0 serious
+## Vitest: 62/62 PASS
+## Ledger: 10/10 PASS

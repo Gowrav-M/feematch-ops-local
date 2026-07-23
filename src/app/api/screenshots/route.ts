@@ -33,7 +33,16 @@ const EXTENSION_BY_MIME: Record<string, string> = {
 
 const EXECUTABLE_EXTENSIONS = new Set([
   '.exe', '.bat', '.sh', '.cmd', '.com', '.scr', '.js', '.jar', '.app',
+  '.php', '.html', '.htm', '.svg', '.asp', '.aspx', '.jsp', '.py', '.rb', '.pl',
 ])
+
+// Dangerous extensions that must not appear ANYWHERE in the filename,
+// even before the final image extension (e.g. file.php.png).
+const DANGEROUS_DOUBLE_EXTENSIONS = [
+  '.php.', '.html.', '.htm.', '.svg.', '.exe.', '.bat.', '.sh.', '.cmd.',
+  '.com.', '.scr.', '.js.', '.jar.', '.app.', '.asp.', '.aspx.', '.jsp.',
+  '.py.', '.rb.', '.pl.',
+]
 
 interface MagicByteCheck {
   mime: string
@@ -80,6 +89,10 @@ function validateUploadedFilename(name: string): string | null {
   const lower = name.toLowerCase()
   for (const ext of EXECUTABLE_EXTENSIONS) {
     if (lower.endsWith(ext)) return `executable extension "${ext}" is not allowed`
+  }
+  // Reject dangerous double extensions (e.g. file.php.png, file.exe.jpg)
+  for (const dangerous of DANGEROUS_DOUBLE_EXTENSIONS) {
+    if (lower.includes(dangerous)) return `dangerous extension pattern "${dangerous}" is not allowed in filename`
   }
   return null
 }
