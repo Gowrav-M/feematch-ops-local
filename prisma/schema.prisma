@@ -69,6 +69,11 @@ model Organization {
   importColumnMappings ImportColumnMapping[]
   importValidationIssues ImportValidationIssue[]
   duplicateCandidates  DuplicateCandidate[]
+  reconciliationCases  ReconciliationCase[]
+  matchCandidates      MatchCandidate[]
+  matchEvidence        MatchEvidence[]
+  matchDecisions       MatchDecision[]
+  matchingRuleVersions MatchingRuleVersion[]
 }
 
 model User {
@@ -154,6 +159,8 @@ model Student {
   consents    Consent[]
   studentCredits StudentCredit[]
   creditConsumptions CreditConsumption[]
+  matchCandidates MatchCandidate[]
+  matchDecisions MatchDecision[]
 
   @@unique([organizationId, studentCode])
   @@index([organizationId])
@@ -316,6 +323,9 @@ model Payment {
   screenshots      ScreenshotDocument[]
   matchSuggestions MatchSuggestion[]
   refunds      Refund[]
+  reconciliationCase ReconciliationCase?
+  matchCandidates MatchCandidate[]
+  matchDecisions MatchDecision[]
 
   @@index([organizationId])
   @@index([status])
@@ -974,7 +984,7 @@ model Refund {
 model Reversal {
   id              String   @id @default(cuid())
   organizationId  String
-  originalType    String   // allocation | refund | match | credit
+  originalType    String   // allocation | refund | match | credit | credit_consumption
   originalId      String
   amount          Decimal  @db.Decimal(12, 2)
   reason          String
@@ -985,4 +995,150 @@ model Reversal {
 
   @@index([organizationId])
   @@index([originalType, originalId])
+}
+
+// ───────────────────────── Checkpoint 4B: Reconciliation & Matching ─────────────────────────
+//
+// ReconciliationCase is the top-level record for a payment that needs matching.
+// Each case has a status (unmatched|evaluating|suggested|review_required|
+// confirmed|rejected|duplicate|unable_to_resolve), an assigned user, and a
+// link to the matching rule version that generated the current candidates.
+//
+// MatchCandidate is a single payment→student suggestion with a total score,
+// confidence band, positive evidence, conflicting evidence, rank, and rule
+// version. Candidates are invalidated (invalidatedAt set) when the case is
+// resolved or when data changes.
+//
+// MatchEvidence is a single piece of evidence contributing to a candidate's
+// score. Each row stores the rule, weight, matched source value, student
+// value, positive/negative contribution, and a human-readable explanation.
+//
+// MatchDecision preserves the history of confirmations, rejections, reversals,
+// and reopens. Decisions are never deleted — reversing a decision creates a
+// new MatchDecision row referencing the previous one.
+//
+// MatchingRuleVersion records the version of the matching rules used to
+// generate candidates. This ensures deterministic reruns: the same rule
+// version + same data = same candidates.
+
+model ReconciliationCase {
+  id                  String   @id @default(cuid())
+  organizationId      String
+  paymentId           String
+  status              String   @default("unmatched") // unmatched|evaluating|suggested|review_required|confirmed|rejected|duplicate|unable_to_resolve
+  assignedTo          String?  // userId
+  currentCandidateId  String?  // current suggested candidate ID
+  resolutionType      String?  // confirmed|rejected|duplicate|unable_to_resolve
+  ruleVersion         String   // matching rule version used
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  resolvedAt          DateTime?
+  resolvedBy          String?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  payment      Payment      @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  candidates   MatchCandidate[]
+  decisions    MatchDecision[]
+
+  @@unique([organizationId, paymentId])
+  @@unique([paymentId])
+  @@index([organizationId])
+  @@index([status])
+  @@index([assignedTo])
+}
+
+model MatchCandidate {
+  id                  String   @id @default(cuid())
+  organizationId      String
+  reconciliationCaseId String
+  paymentId           String
+  studentId           String
+  feeInstanceId       String?
+  totalScore          Decimal  @db.Decimal(7, 2) // 0..10000 (weight sum, not a percentage)
+  confidenceBand      String   // verified|high|medium|low|conflicting
+  rank                Int      // 1-based rank within the case
+  ruleVersion         String
+  requiresReview      Boolean  @default(false)
+  generatedAt         DateTime @default(now())
+  invalidatedAt       DateTime?
+
+  organization       Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  reconciliationCase ReconciliationCase @relation(fields: [reconciliationCaseId], references: [id], onDelete: Cascade)
+  payment            Payment           @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  student            Student           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  evidence           MatchEvidence[]
+
+  @@index([organizationId])
+  @@index([reconciliationCaseId])
+  @@index([paymentId])
+  @@index([studentId])
+  @@index([confidenceBand])
+  @@index([rank])
+}
+
+model MatchEvidence {
+  id                  String   @id @default(cuid())
+  organizationId      String
+  candidateId         String
+  ruleName            String   // e.g. EXACT_REGISTERED_PHONE
+  signalCategory      String   // strong|medium|weak|negative
+  weight              Decimal  @db.Decimal(7, 2) // contribution to score (can be negative)
+  matchedSourceValue  String?  @db.Text // the value from the payment
+  studentValue        String?  @db.Text // the value from the student
+  positive            Boolean  // true = supporting, false = conflicting
+  explanation         String   @db.Text // human-readable
+  createdAt           DateTime @default(now())
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  candidate    MatchCandidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([candidateId])
+  @@index([ruleName])
+  @@index([signalCategory])
+}
+
+model MatchDecision {
+  id                  String   @id @default(cuid())
+  organizationId      String
+  reconciliationCaseId String
+  paymentId           String
+  selectedStudentId   String?
+  selectedFeeInstanceId String?
+  candidateId         String?  // the candidate selected (null for manual search)
+  decisionType        String   // confirm|reject|reverse|reopen|unable_to_resolve|duplicate
+  actorId             String
+  actorName           String?
+  actorRole           String?
+  reason              String?  @db.Text
+  previousDecisionId  String?  // for reversals
+  ruleVersion         String
+  auditEventId        String?  // reference to AuditLog row
+  createdAt           DateTime @default(now())
+
+  organization       Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  reconciliationCase ReconciliationCase @relation(fields: [reconciliationCaseId], references: [id], onDelete: Cascade)
+  payment            Payment           @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  selectedStudent    Student?          @relation(fields: [selectedStudentId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([reconciliationCaseId])
+  @@index([paymentId])
+  @@index([selectedStudentId])
+  @@index([decisionType])
+}
+
+model MatchingRuleVersion {
+  id                  String   @id @default(cuid())
+  organizationId      String?  // null for global rule versions
+  version             String   @unique // e.g. "4b.1.0"
+  description         String?  @db.Text
+  weights             String   @db.Text // JSON of rule → weight
+  active              Boolean  @default(true)
+  createdAt           DateTime @default(now())
+
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([version])
 }
