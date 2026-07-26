@@ -1,47 +1,53 @@
-FeeMatchOps_CHECKPOINT_4A_INGESTION_VERIFY — MANIFEST
-Generated: 2026-07-26T01:57:52Z
-Branch: checkpoint-4a-payment-ingestion
-Starting commit: 56207748ac2d3cd7bd2af33401f32fef348c1bfd
+FeeMatchOps_CHECKPOINT_4B_MATCHING_VERIFY — MANIFEST
+Generated: 2026-07-26T02:53:15Z
+Branch: checkpoint-4b-reconciliation-matching
+Starting commit: 312efbb7cc7b471825ffe14be78b61f8034e3c86
 
 === Files included ===
-     3463  2026-07-26 01:36   src/lib/ingestion/canonical.ts
-     2928  2026-07-26 01:36   src/lib/ingestion/adapter.ts
-     4670  2026-07-26 01:36   src/lib/ingestion/column-mapping.ts
-     7440  2026-07-26 01:49   src/lib/ingestion/normalization.ts
-     8730  2026-07-26 01:43   src/lib/ingestion/file-security.ts
-     7408  2026-07-26 01:39   src/lib/ingestion/csv-adapter.ts
-     7203  2026-07-26 01:43   src/lib/ingestion/xlsx-adapter.ts
-     4653  2026-07-26 01:41   src/lib/ingestion/registry.ts
-     4124  2026-07-26 01:40   src/lib/ingestion/validation.ts
-     5674  2026-07-26 01:41   src/lib/ingestion/duplicate-detection.ts
-     7188  2026-07-26 01:42   src/lib/ingestion/commit.ts
-     5716  2026-07-26 01:42   src/lib/ingestion/rollback.ts
-     1879  2026-07-26 01:42   src/lib/ingestion/error-report.ts
-     2278  2026-07-26 01:41   src/lib/ingestion/index.ts
-     9162  2026-07-26 01:47   src/__tests__/ingestion/test-harness.ts
-    28232  2026-07-26 01:50   src/__tests__/ingestion/ingestion-integration.test.ts
-     2656  2026-07-26 01:44   src/app/api/payment-imports/route.ts
-     4064  2026-07-26 01:44   src/app/api/payment-imports/upload/route.ts
-     1454  2026-07-26 01:46   src/app/api/payment-imports/[id]/route.ts
-     8436  2026-07-26 01:46   src/app/api/payment-imports/[id]/preview/route.ts
-     1689  2026-07-26 01:45   src/app/api/payment-imports/[id]/commit/route.ts
-     1743  2026-07-26 01:45   src/app/api/payment-imports/[id]/error-report/route.ts
-     1997  2026-07-26 01:45   src/app/api/payment-imports/[id]/rollback/route.ts
-     8682  2026-07-26 01:33   prisma/migrations/20260725010000_checkpoint4a_ingestion_schema/migration.sql
-    37923  2026-07-26 01:33   prisma/schema.prisma
-     4500  2026-07-26 01:29   docs/checkpoint-4a/BASELINE.md
-     4551  2026-07-26 01:51   docs/checkpoint-4a/ARCHITECTURE.md
-     2267  2026-07-26 01:51   docs/checkpoint-4a/CANONICAL_PAYMENT_FORMAT.md
-     3031  2026-07-26 01:52   docs/checkpoint-4a/FILE_SECURITY.md
-     3047  2026-07-26 01:52   docs/checkpoint-4a/COLUMN_MAPPING.md
-     2804  2026-07-26 01:52   docs/checkpoint-4a/NORMALIZATION.md
-     1890  2026-07-26 01:52   docs/checkpoint-4a/DUPLICATE_DETECTION.md
-     3142  2026-07-26 01:53   docs/checkpoint-4a/IMPORT_COMMIT_AND_ROLLBACK.md
-     4488  2026-07-26 01:53   docs/checkpoint-4a/REMAINING_RISKS.md
-     5131  2026-07-26 01:57   docs/checkpoint-4a/FINAL_VERIFICATION.md
-     1073  2026-07-26 01:49   vitest.config.ts
+     4683  2026-07-26 02:30   src/lib/matching/types.ts
+     2444  2026-07-26 02:26   src/lib/matching/weights.ts
+     5715  2026-07-26 02:26   src/lib/matching/normalization.ts
+    11462  2026-07-26 02:27   src/lib/matching/rules.ts
+     1371  2026-07-26 02:27   src/lib/matching/evidence.ts
+    10551  2026-07-26 02:44   src/lib/matching/candidate-generator.ts
+     1322  2026-07-26 02:28   src/lib/matching/candidate-ranker.ts
+     2199  2026-07-26 02:29   src/lib/matching/confidence.ts
+     4723  2026-07-26 02:29   src/lib/matching/conflicts.ts
+     4356  2026-07-26 02:29   src/lib/matching/fee-suggestions.ts
+     5553  2026-07-26 02:43   src/lib/matching/reconciliation-case.ts
+    11995  2026-07-26 02:46   src/lib/matching/decisions.ts
+     2569  2026-07-26 02:32   src/lib/matching/index.ts
+     9125  2026-07-26 02:41   src/__tests__/matching/test-harness.ts
+    24579  2026-07-26 02:44   src/__tests__/matching/matching-integration.test.ts
+     1941  2026-07-26 02:35   src/app/api/reconciliation/cases/route.ts
+     1620  2026-07-26 02:35   src/app/api/reconciliation/cases/[id]/route.ts
+     1488  2026-07-26 02:38   src/app/api/reconciliation/generate/route.ts
+     1066  2026-07-26 02:38   src/app/api/reconciliation/cases/[id]/regenerate/route.ts
+     1907  2026-07-26 02:38   src/app/api/reconciliation/cases/[id]/confirm/route.ts
+     1672  2026-07-26 02:38   src/app/api/reconciliation/cases/[id]/reject/route.ts
+     1766  2026-07-26 02:38   src/app/api/reconciliation/cases/[id]/reverse/route.ts
+     1601  2026-07-26 02:38   src/app/api/reconciliation/cases/[id]/reopen/route.ts
+     1617  2026-07-26 02:38   src/app/api/reconciliation/cases/[id]/unable-to-resolve/route.ts
+     4919  2026-07-26 02:37   src/app/api/reconciliation/cases/[id]/fee-suggestions/route.ts
+    11621  2026-07-26 02:40   src/components/shared/reconciliation-candidates.tsx
+     3252  2026-07-26 02:39   src/components/shared/confidence-meter.tsx
+     7408  2026-07-26 02:33   src/lib/permissions.ts
+     4980  2026-07-26 02:34   src/__tests__/permissions.test.ts
+     7708  2026-07-26 02:24   prisma/migrations/20260726010000_checkpoint4b_reconciliation_schema/migration.sql
+    44917  2026-07-26 02:24   prisma/schema.prisma
+     4803  2026-07-26 02:19   docs/checkpoint-4b/BASELINE.md
+     4828  2026-07-26 02:49   docs/checkpoint-4b/ARCHITECTURE.md
+     3851  2026-07-26 02:49   docs/checkpoint-4b/MATCHING_RULES.md
+     2146  2026-07-26 02:49   docs/checkpoint-4b/EVIDENCE_MODEL.md
+     2058  2026-07-26 02:50   docs/checkpoint-4b/SCORING_AND_CONFIDENCE.md
+     3593  2026-07-26 02:50   docs/checkpoint-4b/DECISION_WORKFLOW.md
+     2590  2026-07-26 02:50   docs/checkpoint-4b/CONCURRENCY.md
+     3583  2026-07-26 02:51   docs/checkpoint-4b/PERFORMANCE.md
+     5968  2026-07-26 02:52   docs/checkpoint-4b/FINAL_VERIFICATION.md
+     3691  2026-07-26 02:51   docs/checkpoint-4b/REMAINING_RISKS.md
+     1134  2026-07-26 02:42   vitest.config.ts
      4012  2026-07-26 01:40   package.json
-      836  2026-07-26 01:56   evidence/vitest-output-4a.txt
-       83  2026-07-26 01:56   evidence/ledger-output-4a.txt
-      191  2026-07-26 01:56   evidence/build-output-4a.txt
-     5938  2026-07-26 01:55   qa/accessibility/axe-results.json
+      644  2026-07-26 02:51   evidence/vitest-output-4b.txt
+       58  2026-07-26 02:51   evidence/ledger-output-4b.txt
+      191  2026-07-26 02:52   evidence/build-output-4b.txt
+     5938  2026-07-26 02:49   qa/accessibility/axe-results.json

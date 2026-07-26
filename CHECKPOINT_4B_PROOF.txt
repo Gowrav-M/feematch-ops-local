@@ -1,0 +1,47 @@
+FEE_MATCH_OPS — CHECKPOINT 4B MATCHING ENGINE — PROOF
+Generated: 2026-07-26T02:53:15Z
+
+=== Branch ===
+checkpoint-4b-reconciliation-matching
+
+=== Milestone commits ===
+10a3eac checkpoint4b: reconciliation schema and migration
+570c425 checkpoint4b: matching evidence and normalization
+e8bd8ec checkpoint4b: deterministic candidate engine
+c7b4747 checkpoint4b: reconciliation decisions and concurrency
+5c32668 checkpoint4b: reconciliation api integration
+782c68b checkpoint4b: reconciliation ui integration
+3f623c0 checkpoint4b: postgres security and regression tests
+
+=== Matching signals (23 rules) ===
+Strong: EXACT_STUDENT_CODE, EXACT_REGISTERED_PHONE, EXACT_GUARDIAN_PHONE,
+        EXACT_VERIFIED_PAYER_IDENTIFIER, EXPLICIT_REFERENCE, PREVIOUS_RELATIONSHIP
+Medium: NORMALIZED_GUARDIAN_NAME, NORMALIZED_STUDENT_NAME, PRIOR_CONFIRMED_NAME,
+        AMOUNT_MATCHES_ONE_OPEN_FEE, BRANCH_SOURCE_CONSISTENCY
+Weak: PARTIAL_NAME_SIMILARITY, DATE_NEAR_DUE_DATE, AMOUNT_NEAR_BALANCE, COMMON_SURNAME
+Negative: PHONE_OTHER_STUDENT, DIFFERENT_ORG, AMOUNT_CONFLICTS, PRIOR_OTHER_STUDENT,
+          MULTIPLE_EQUALLY_STRONG, INACTIVE_STUDENT, FEE_SETTLED, PAYMENT_INVALID
+
+=== Migration ===
+20260726010000_checkpoint4b_reconciliation_schema
+
+=== Test results ===
+Vitest: 172/172 pass (62 Checkpoint 2 + 36 financial + 6 concurrency + 39 ingestion + 29 matching)
+Ledger: 10/10 pass
+Build: pass
+Axe: 23/23 successful, 0 violations
+TypeScript: 0 errors
+Lint: 0 errors, 0 warnings
+
+=== Matching tests (29) ===
+All 29 required scenarios pass
+
+=== Concurrency ===
+Concurrent conflicting confirmation: exactly one succeeds (409 for other)
+Double reversal prevention: ALREADY_REVERSED
+
+=== Determinism ===
+Same inputs + rule version = same candidates + scores + ranks
+
+=== SHA-256 ===
+ae5e6d74e0aaf7818d5ad3e15618b800a17302fc4d1c295edac88f2af23f92dd  FeeMatchOps_CHECKPOINT_4B_MATCHING_VERIFY.zip
