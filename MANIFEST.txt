@@ -1,0 +1,56 @@
+FeeMatchOps_CHECKPOINT_3_FINANCIAL_ENGINE_VERIFY — MANIFEST
+Generated: 2026-07-26T01:23:18Z
+Branch: checkpoint-3-financial-engine-recovery
+Starting commit: 98115768498dcd9c91eae82fa4efbc23a8742c86
+
+=== Files included ===
+     2103  2026-07-26 00:58   src/lib/financial/types.ts
+     3379  2026-07-26 01:01   src/lib/financial/errors.ts
+     4893  2026-07-26 00:59   src/lib/financial/validation.ts
+      979  2026-07-26 01:01   src/lib/financial/context.ts
+     3334  2026-07-26 01:01   src/lib/financial/audit.ts
+     8406  2026-07-26 01:12   src/lib/financial/invariants.ts
+     4349  2026-07-26 01:01   src/lib/financial/balances.ts
+     9529  2026-07-26 01:02   src/lib/financial/idempotency.ts
+     2069  2026-07-26 01:02   src/lib/financial/api-response.ts
+     4279  2026-07-26 01:03   src/lib/financial/create-payment.ts
+     8025  2026-07-26 01:04   src/lib/financial/allocate-payment.ts
+     9668  2026-07-26 01:04   src/lib/financial/split-payment.ts
+     4109  2026-07-26 01:05   src/lib/financial/create-student-credit.ts
+     9031  2026-07-26 01:05   src/lib/financial/consume-student-credit.ts
+     4172  2026-07-26 01:07   src/lib/financial/reverse-credit.ts
+     7352  2026-07-26 01:06   src/lib/financial/reverse-allocation.ts
+     5341  2026-07-26 01:06   src/lib/financial/issue-refund.ts
+     5876  2026-07-26 01:07   src/lib/financial/reverse-refund.ts
+     6789  2026-07-26 01:07   src/lib/financial/mark-payment-duplicate.ts
+     4974  2026-07-26 01:07   src/lib/financial/confirm-payment-match.ts
+    10043  2026-07-26 01:08   src/lib/financial/generate-receipt.ts
+     4102  2026-07-26 01:08   src/lib/financial/index.ts
+    10230  2026-07-26 01:09   src/__tests__/financial/test-harness.ts
+    25931  2026-07-26 01:11   src/__tests__/financial/financial-integration.test.ts
+     9938  2026-07-26 01:11   src/__tests__/financial/financial-concurrency.test.ts
+     3123  2026-07-26 01:13   src/app/api/payments/[id]/match/route.ts
+     1821  2026-07-26 01:13   src/app/api/payments/[id]/split/route.ts
+     3047  2026-07-26 01:14   src/app/api/payments/[id]/undo-match/route.ts
+     4929  2026-07-26 01:14   src/app/api/payments/[id]/action/route.ts
+     5278  2026-07-26 01:14   src/app/api/payments/batch-confirm/route.ts
+     3597  2026-07-23 08:31   prisma/migrations/20260723040000_checkpoint3_financial_engine/migration.sql
+     2259  2026-07-26 00:58   prisma/migrations/20260724010000_checkpoint3_idempotency_extend/migration.sql
+    30289  2026-07-26 00:57   prisma/schema.prisma
+     4871  2026-07-26 00:56   docs/checkpoint-3/RECOVERY_BASELINE.md
+     6289  2026-07-26 01:16   docs/checkpoint-3/ARCHITECTURE.md
+     4665  2026-07-26 01:16   docs/checkpoint-3/FINANCIAL_INVARIANTS.md
+     7525  2026-07-26 01:16   docs/checkpoint-3/COMMANDS.md
+     3495  2026-07-26 01:17   docs/checkpoint-3/IDEMPOTENCY.md
+     5341  2026-07-26 01:17   docs/checkpoint-3/CREDIT_MODEL.md
+     4277  2026-07-26 01:17   docs/checkpoint-3/REVERSALS_AND_REFUNDS.md
+     4377  2026-07-26 01:18   docs/checkpoint-3/CONCURRENCY.md
+     4743  2026-07-26 01:18   docs/checkpoint-3/REMAINING_RISKS.md
+     6806  2026-07-26 01:22   docs/checkpoint-3/FINAL_VERIFICATION.md
+     3395  2026-07-26 00:55   scripts/start-postgres.ts
+     1010  2026-07-26 01:11   vitest.config.ts
+     3987  2026-07-26 00:55   package.json
+     5938  2026-07-26 01:21   qa/accessibility/axe-results.json
+     2301  2026-07-26 01:21   evidence/vitest-output.txt
+      800  2026-07-26 01:21   evidence/ledger-output.txt
+      157  2026-07-26 01:22   evidence/build-output.txt

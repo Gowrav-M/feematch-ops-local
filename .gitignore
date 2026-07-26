@@ -52,3 +52,13 @@ prompt
 server.log
 # Skills directory
 /skills/
+# Checkpoint 3 artifacts (binary ZIPs — not committed)
+/artifacts/
+/data/
+
+# Build artifacts
+/.next/
+/out/
+/FeeMatchOps_CHECKPOINT_3_FINANCIAL_ENGINE_VERIFY.zip
+/FeeMatchOps_*.zip
+/FeeMatchOps_*.tar
