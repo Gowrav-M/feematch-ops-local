@@ -1,0 +1,69 @@
+/**
+ * FeeMatch Ops — Deterministic Matching & Reconciliation Engine (Checkpoint 4B).
+ *
+ * Public API for the matching engine. API routes import from here.
+ *
+ * The matching engine is deterministic and versioned. The same payment +
+ * student data + rule version must produce the same candidate order and
+ * score. A score is a deterministic ranking score, NOT a statistical
+ * probability.
+ */
+
+// Types
+export type {
+  RuleVersion,
+  ConfidenceBand,
+  SignalCategory,
+  MatchEvidence,
+  MatchCandidate,
+  FeeInstanceSuggestion,
+  PaymentForMatching,
+  StudentForMatching,
+  StudentContactForMatching,
+  PayerAliasForMatching,
+  FeeInstanceForMatching,
+  RuleWeights,
+  DecisionType,
+  CaseStatus,
+} from './types'
+export { CURRENT_RULE_VERSION } from './types'
+
+// Weights
+export { DEFAULT_WEIGHTS, getWeights } from './weights'
+
+// Normalization
+export {
+  normalizeWhitespace,
+  normalizeNameForComparison,
+  removeHonorifics,
+  expandInitials,
+  reorderLastCommaFirst,
+  normalizePayerName,
+  normalizePhoneForComparison,
+  normalizeStudentCode,
+  tokenizeDescription,
+  extractUpiHandle,
+  extractStudentCodeFromDescription,
+  nameTokenOverlap,
+} from './normalization'
+
+// Rules
+export {
+  ruleExactStudentCodeInDescription,
+  ruleExactRegisteredPhone,
+  ruleExactGuardianPhone,
+  ruleExactVerifiedPayerIdentifier,
+  ruleNormalizedGuardianName,
+  ruleNormalizedStudentName,
+  ruleAmountMatchesOneOpenFee,
+  rulePartialNameSimilarity,
+  rulePhoneBelongsToAnotherStudent,
+  ruleCandidateStudentInactive,
+  ALL_RULES,
+} from './rules'
+
+// Evidence
+export { splitEvidence, computeTotalScore, summarizeEvidence } from './evidence'
+
+// Candidate generator + ranker + confidence + conflicts (added in milestone 3)
+// Reconciliation case + decisions (added in milestone 4)
