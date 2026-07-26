@@ -60,6 +60,7 @@ model Organization {
   invitations          Invitation[]
   idempotencyKeys      IdempotencyKey[]
   studentCredits       StudentCredit[]
+  creditConsumptions   CreditConsumption[]
   refunds              Refund[]
   reversals            Reversal[]
 }
@@ -146,6 +147,7 @@ model Student {
   messageLogs MessageLog[]
   consents    Consent[]
   studentCredits StudentCredit[]
+  creditConsumptions CreditConsumption[]
 
   @@unique([organizationId, studentCode])
   @@index([organizationId])
@@ -252,6 +254,7 @@ model FeeInstance {
   batch        Batch?       @relation(fields: [batchId], references: [id])
   allocations  PaymentAllocation[]
   exceptions   Exception[]
+  creditConsumptions CreditConsumption[]
 
   @@index([organizationId])
   @@index([studentId])
@@ -705,6 +708,9 @@ model IdempotencyKey {
   commandType     String
   requestHash     String
   resultId        String?
+  resultJson      String?  @db.Text // full deterministic result payload for replay
+  errorCode       String?  // populated when status='failed'
+  errorMessage    String?  // populated when status='failed'
   status          String   @default("pending") // pending | completed | failed
   createdAt       DateTime @default(now())
   completedAt     DateTime?
@@ -728,12 +734,40 @@ model StudentCredit {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  student      Student      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  organization Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  student      Student           @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  consumptions CreditConsumption[]
 
   @@index([organizationId])
   @@index([studentId])
   @@index([paymentId])
+}
+
+// CreditConsumption is the auditable record of each credit consumption.
+// Each row links a credit to a fee instance and records the amount consumed.
+// Reversals of consumptions create Reversal rows with originalType='credit_consumption'.
+// This model exists so credit usage is fully auditable — we never just bump
+// StudentCredit.consumedAmount silently.
+model CreditConsumption {
+  id              String   @id @default(cuid())
+  organizationId  String
+  creditId        String
+  studentId       String
+  feeInstanceId   String
+  amount          Decimal  @db.Decimal(12, 2)
+  note            String?
+  consumedBy      String?
+  createdAt       DateTime @default(now())
+
+  organization Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  credit      StudentCredit   @relation(fields: [creditId], references: [id], onDelete: Cascade)
+  student     Student         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  feeInstance FeeInstance     @relation(fields: [feeInstanceId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([creditId])
+  @@index([studentId])
+  @@index([feeInstanceId])
 }
 
 model Refund {
