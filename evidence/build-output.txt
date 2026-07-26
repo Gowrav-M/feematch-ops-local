@@ -1,0 +1,4 @@
+✓ Compiled successfully in 18.9s
+  Generating static pages using 1 worker (0/3) ...
+✓ Generating static pages using 1 worker (3/3) in 78.0ms
+Route (app)

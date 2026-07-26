@@ -1,0 +1,20 @@
+✓ PASS  Case C: Existing credit carried forward  →  closing=-1500, label="Credit ₹1,500"
+✓ PASS  Case D: Discount  →  closing=0, label="Settled"
+✓ PASS  Case E: Waiver settles outstanding  →  closing=0, label="Settled"
+✓ PASS  Case F: Refund after full payment  →  closing=1000, label="Outstanding ₹1,000"
+✓ PASS  Case G: Overpayment creates credit  →  closing=-1500, label="Credit ₹1,500"
+
+=== Opening Balance Regression Check ===
+
+✓ PASS  Opening balance affects closing: with(-1500)=-1500, without(0)=0
+
+=== Chained Opening Balances ===
+
+✓ PASS  i1.opening=0 (first instance, 0), i2.opening=-1500 (carried -1500 credit)
+✓ PASS  i2.closing=-1500 (credit preserved across instances)
+
+=== Summary ===
+Pass: 10
+Fail: 0
+
+RESULT: PASS — all ledger formula tests passed
