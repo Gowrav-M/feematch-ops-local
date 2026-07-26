@@ -16,6 +16,7 @@ export default defineConfig({
       'src/__tests__/rate-limit.test.ts',
       'src/__tests__/financial/financial-integration.test.ts',
       'src/__tests__/financial/financial-concurrency.test.ts',
+      'src/__tests__/ingestion/ingestion-integration.test.ts',
     ],
     // Concurrency tests need a higher per-test timeout because they boot
     // an embedded PostgreSQL cluster and run real concurrent transactions.

@@ -48,7 +48,8 @@ export function normalizeAmount(
   const warning: string | null = null
 
   // Remove currency symbols and suffixes
-  s = s.replace(/[₹Rs.\s]/gi, '').replace(/\/-$/, '').replace(/^-/, '')
+  // Remove ₹ symbol, "Rs." prefix (but NOT decimal points), and whitespace
+  s = s.replace(/₹/g, '').replace(/^Rs\.?\s*/i, '').replace(/\s/g, '').replace(/\/-$/, '').replace(/^-/, '')
 
   // Handle parentheses as negative
   const isParenthesized = /^\((.+)\)$/.test(s)
