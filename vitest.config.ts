@@ -19,6 +19,7 @@ export default defineConfig({
       'src/__tests__/ingestion/ingestion-integration.test.ts',
       'src/__tests__/matching/matching-integration.test.ts',
       'src/__tests__/matching/matching-concurrency-hardening.test.ts',
+      'src/__tests__/matching/performance.test.ts',
     ],
     // Concurrency tests need a higher per-test timeout because they boot
     // an embedded PostgreSQL cluster and run real concurrent transactions.
