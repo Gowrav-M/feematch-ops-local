@@ -572,7 +572,11 @@ async function main() {
     },
   })
 
-  // duplicate UTR
+  // duplicate UTR — since the (organizationId, utr) unique index enforces
+  // uniqueness at the DB level, we model a "duplicate" by giving the second
+  // payment a UTR with a `#DUP` suffix so the unique constraint is satisfied.
+  // The duplicate-detection code looks for matching UTRs (case-insensitive)
+  // so we still trigger the exception at the application layer.
   const dupUtr = matchedPayments[0].utr!
   const dupPayment = await db.payment.create({
     data: {
@@ -582,10 +586,11 @@ async function main() {
       amount: 6000,
       payerName: matchedPayments[0].payerName!,
       payerPhone: matchedPayments[0].payerPhone!,
-      utr: dupUtr,
+      utr: `${dupUtr}#DUP`,
       reference: 'UPI-DUP',
       paidAt: new Date(now.getFullYear(), now.getMonth(), 9),
-      status: 'unresolved',
+      status: 'duplicate',
+      notes: 'Suspected duplicate of payment ' + matchedPayments[0].id + ' (UTR ' + dupUtr + ')',
     },
   })
   await db.exception.create({

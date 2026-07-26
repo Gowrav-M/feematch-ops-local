@@ -63,6 +63,12 @@ model Organization {
   creditConsumptions   CreditConsumption[]
   refunds              Refund[]
   reversals            Reversal[]
+  paymentImports       PaymentImport[]
+  paymentImportRows    PaymentImportRow[]
+  paymentEvidence      PaymentEvidence[]
+  importColumnMappings ImportColumnMapping[]
+  importValidationIssues ImportValidationIssue[]
+  duplicateCandidates  DuplicateCandidate[]
 }
 
 model User {
@@ -603,6 +609,181 @@ model ImportRow {
 
   @@index([organizationId])
   @@index([importId])
+}
+
+// ───────────────────────── Checkpoint 4A: Payment Ingestion ─────────────────────────
+//
+// PaymentImport is the top-level record for a payment ingestion job. Each
+// import has a source type (csv|xlsx|bank_statement|gateway_export|upi_export|
+// manual_cash|manual_bank), a safe stored filename (UUID-generated, never the
+// user-supplied name), and counters that track the pipeline stages.
+//
+// PaymentImportRow preserves the original row data, the normalized data, the
+// validation status, the duplicate status, and the resulting payment ID when
+// committed. Rows are never deleted — they're the audit trail for what was
+// imported and what was rejected.
+//
+// PaymentEvidence stores evidence files (screenshots, bank statements) linked
+// to an import.
+//
+// ImportColumnMapping stores reusable column mappings per organisation + source
+// type so users don't have to re-map columns every time.
+//
+// ImportValidationIssue stores per-row validation issues for the error report.
+//
+// DuplicateCandidate stores the duplicate detection results — the fingerprint,
+// the classification (exact|probable|possible|none), and the matching signals.
+
+model PaymentImport {
+  id                String   @id @default(cuid())
+  organizationId    String
+  sourceType        String   // csv|xlsx|bank_statement|gateway_export|upi_export|manual_cash|manual_bank
+  originalFileName  String
+  safeStoredFileName String  // UUID-generated, never user-supplied
+  storagePath       String   // tokenised path under uploads/
+  mimeType          String
+  sizeBytes         Int
+  uploadedBy        String?
+  status            String   @default("uploaded") // uploaded|parsing|preview|committing|committed|failed|rolled_back
+  totalRows         Int      @default(0)
+  validRows         Int      @default(0)
+  invalidRows       Int      @default(0)
+  duplicateRows     Int      @default(0)
+  committedRows     Int      @default(0)
+  rollbackable      Boolean  @default(true)
+  commitMode        String   @default("partial") // partial|all_or_nothing
+  totalAmount       Decimal  @default(0) @db.Decimal(12, 2)
+  validAmount       Decimal  @default(0) @db.Decimal(12, 2)
+  invalidAmount     Decimal  @default(0) @db.Decimal(12, 2)
+  duplicateAmount   Decimal  @default(0) @db.Decimal(12, 2)
+  committedAmount   Decimal  @default(0) @db.Decimal(12, 2)
+  paymentSourceId   String?
+  createdBy         String?
+  createdAt         DateTime @default(now())
+  parsedAt          DateTime?
+  previewedAt       DateTime?
+  committedAt       DateTime?
+  rolledBackAt      DateTime?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  rows         PaymentImportRow[]
+  evidence     PaymentEvidence[]
+  duplicates   DuplicateCandidate[]
+
+  @@index([organizationId])
+  @@index([status])
+  @@index([uploadedBy])
+}
+
+model PaymentImportRow {
+  id                String   @id @default(cuid())
+  organizationId    String
+  importId          String
+  rowNumber         Int      // 1-based row number in the source file
+  rawData           String   @db.Text // JSON of the original row as parsed
+  normalizedData    String?  @db.Text // JSON of the CanonicalPaymentRecord
+  validationStatus  String   @default("pending") // pending|valid|invalid|duplicate
+  duplicateStatus   String   @default("none") // none|exact|probable|possible
+  duplicateFingerprint String?
+  commitStatus      String   @default("pending") // pending|committed|skipped|failed
+  resultingPaymentId String?
+  idempotencyKey    String?
+  normalizationWarnings String? @db.Text // JSON array of warning strings
+  createdAt         DateTime @default(now())
+  committedAt       DateTime?
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  import       PaymentImport @relation(fields: [importId], references: [id], onDelete: Cascade)
+  issues       ImportValidationIssue[]
+  duplicateCandidate DuplicateCandidate?
+
+  @@index([organizationId])
+  @@index([importId])
+  @@index([validationStatus])
+  @@index([commitStatus])
+  @@index([duplicateFingerprint])
+}
+
+model PaymentEvidence {
+  id                String   @id @default(cuid())
+  organizationId    String
+  importId          String?
+  fileName          String
+  storagePath       String   // tokenised path under uploads/
+  mimeType          String
+  sizeBytes         Int
+  uploadedBy        String?
+  createdAt         DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  paymentImport PaymentImport? @relation(fields: [importId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId])
+  @@index([importId])
+}
+
+model ImportColumnMapping {
+  id                String   @id @default(cuid())
+  organizationId    String
+  sourceType        String   // csv|xlsx|bank_statement|gateway_export|upi_export|manual_cash|manual_bank
+  name              String   // human-readable name for this mapping
+  mapping           String   @db.Text // JSON: { sourceColumn: systemField }
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, sourceType, name])
+  @@index([organizationId])
+  @@index([sourceType])
+}
+
+model ImportValidationIssue {
+  id                String   @id @default(cuid())
+  organizationId    String
+  importId          String
+  rowId             String
+  rowNumber         Int
+  errorCode         String   // e.g. INVALID_AMOUNT, MISSING_REFERENCE, MALFORMED_DATE
+  errorMessage      String
+  fieldName         String?  // which canonical field the issue relates to
+  rawValue          String?  // the original value that caused the issue
+  recommendedCorrection String?
+  severity          String   @default("error") // error|warning
+  createdAt         DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  row         PaymentImportRow @relation(fields: [rowId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([importId])
+  @@index([rowId])
+  @@index([errorCode])
+}
+
+model DuplicateCandidate {
+  id                String   @id @default(cuid())
+  organizationId    String
+  importId          String
+  rowId             String   @unique
+  rowNumber         Int
+  fingerprint       String   // deterministic hash of (org, source, utr, amount, date, account)
+  classification    String   // exact|probable|possible|none
+  matchingSignals   String   @db.Text // JSON array of signal descriptions
+  existingPaymentId String?  // the payment this row duplicates (for exact/probable)
+  existingImportRowId String?
+  amount            Decimal  @db.Decimal(12, 2)
+  createdAt         DateTime @default(now())
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  import       PaymentImport @relation(fields: [importId], references: [id], onDelete: Cascade)
+  row          PaymentImportRow @relation(fields: [rowId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId])
+  @@index([importId])
+  @@index([rowId])
+  @@index([fingerprint])
+  @@index([classification])
 }
 
 // ───────────────────────── Audit & billing ─────────────────────────
