@@ -86,3 +86,14 @@ server.log
 .env.local
 .zscripts/
 agent-ctx/
+scripts/create-checkpoint*.sh
+scripts/gen-evidence*.ts
+scripts/security-evidence-round.ts
+scripts/start-postgres.ts
+scripts/dev-watchdog.sh
+scripts/assert-*.mjs
+scripts/capture-*.mjs
+scripts/capture-*.ts
+scripts/debug-palette*.mjs
+scripts/build-comparison-pdf*.mjs
+feematch-manifest-*.txt
