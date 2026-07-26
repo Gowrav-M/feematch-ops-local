@@ -109,7 +109,7 @@ export interface StudentContactForMatching {
 export interface PayerAliasForMatching {
   id: string
   aliasName: string
-  aliasPhone: string
+  aliasPhone: string | null
 }
 
 export interface FeeInstanceForMatching {

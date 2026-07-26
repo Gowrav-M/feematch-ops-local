@@ -65,5 +65,20 @@ export {
 // Evidence
 export { splitEvidence, computeTotalScore, summarizeEvidence } from './evidence'
 
-// Candidate generator + ranker + confidence + conflicts (added in milestone 3)
+// Candidate generator + ranker + confidence + conflicts
+export { generateCandidatesForPayment, MAX_CANDIDATES } from './candidate-generator'
+export { rankCandidates } from './candidate-ranker'
+export { classifyConfidenceBand, describeConfidenceBand } from './confidence'
+export {
+  detectMultipleStudentsEquallyStrong,
+  detectAmountConflictsAllOpenFees,
+  detectFeeInstanceAlreadySettled,
+  detectPaymentInvalidState,
+} from './conflicts'
+
+// Fee suggestions
+export { suggestFeeInstance } from './fee-suggestions'
+
 // Reconciliation case + decisions (added in milestone 4)
+export { generateCandidatesForCase, regenerateCandidatesForCase } from './reconciliation-case'
+export type { GenerateResult } from './reconciliation-case'
