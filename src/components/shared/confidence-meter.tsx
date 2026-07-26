@@ -36,3 +36,25 @@ export function ConfidencePill({ score }: { score: number }) {
     </span>
   )
 }
+
+/**
+ * ConfidenceBandPill — Checkpoint 4B.
+ * Displays a confidence band (verified/high/medium/low/conflicting) instead
+ * of a numeric percentage. A score is a deterministic ranking score, NOT a
+ * statistical probability.
+ */
+export function ConfidenceBandPill({ band }: { band: 'verified' | 'high' | 'medium' | 'low' | 'conflicting' }) {
+  const config = {
+    verified: { color: 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400', label: 'Verified' },
+    high: { color: 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400', label: 'High' },
+    medium: { color: 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400', label: 'Medium' },
+    low: { color: 'bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-950/40 dark:text-slate-400', label: 'Low' },
+    conflicting: { color: 'bg-red-100 text-red-800 border-red-200 dark:bg-red-950/40 dark:text-red-400', label: 'Conflicting' },
+  }
+  const { color, label } = config[band]
+  return (
+    <span className={cn('inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-semibold', color)}>
+      {label}
+    </span>
+  )
+}
