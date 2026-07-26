@@ -111,7 +111,7 @@ export type { ReverseRefundResult } from './reverse-refund'
 export { markPaymentDuplicate, unmarkPaymentDuplicate } from './mark-payment-duplicate'
 export type { MarkPaymentDuplicateResult } from './mark-payment-duplicate'
 
-export { confirmPaymentMatch } from './confirm-payment-match'
+export { confirmPaymentMatch, confirmPaymentMatchTx } from './confirm-payment-match'
 export type { ConfirmPaymentMatchResult } from './confirm-payment-match'
 
 export { generateReceipt } from './generate-receipt'

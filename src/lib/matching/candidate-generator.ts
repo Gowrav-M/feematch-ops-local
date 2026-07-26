@@ -31,6 +31,13 @@ import { splitEvidence, computeTotalScore } from './evidence'
 import { classifyConfidenceBand } from './confidence'
 import { suggestFeeInstance } from './fee-suggestions'
 import { normalizePhoneForComparison, normalizePayerName, normalizeStudentCode } from './normalization'
+import {
+  fetchPriorConfirmedPayments,
+  checkPreviousPhoneRelationship,
+  checkPreviousNameRelationship,
+  checkPreviousUpiHandleRelationship,
+  checkPreviousSourceAccountRelationship,
+} from './previous-relationships'
 import type {
   MatchCandidate,
   MatchEvidence,
@@ -118,7 +125,10 @@ export async function generateCandidatesForPayment(
       })),
     }
 
-    const candidate = generateCandidate(paymentForMatching, studentForMatching, weights, students)
+    // Fetch prior confirmed payments for this student (for relationship rules)
+    const priorPayments = await fetchPriorConfirmedPayments(dbClient, organizationId, student.id)
+
+    const candidate = generateCandidate(paymentForMatching, studentForMatching, weights, students, priorPayments)
     if (candidate) candidates.push(candidate)
   }
 
@@ -227,6 +237,16 @@ function generateCandidate(
   student: StudentForMatching,
   weights: RuleWeights,
   allStudents: StudentForMatching[],
+  priorPayments: Array<{
+    paymentId: string
+    payerName: string | null
+    payerPhone: string | null
+    utr: string | null
+    reference: string | null
+    sourceId: string | null
+    notes: string | null
+    confirmedAt: Date
+  }> = [],
 ): MatchCandidate | null {
   const evidence: MatchEvidence[] = []
 
@@ -235,6 +255,19 @@ function generateCandidate(
     const result = rule(payment, student, weights)
     if (result) evidence.push(result)
   }
+
+  // Run previous-payer-relationship rules (Checkpoint 4B hardening)
+  const prevPhoneEvidence = checkPreviousPhoneRelationship(payment, priorPayments, weights)
+  if (prevPhoneEvidence) evidence.push(prevPhoneEvidence)
+
+  const prevNameEvidence = checkPreviousNameRelationship(payment, priorPayments, weights)
+  if (prevNameEvidence) evidence.push(prevNameEvidence)
+
+  const prevUpiEvidence = checkPreviousUpiHandleRelationship(payment, priorPayments, weights)
+  if (prevUpiEvidence) evidence.push(prevUpiEvidence)
+
+  const prevSourceEvidence = checkPreviousSourceAccountRelationship(payment, priorPayments, weights)
+  if (prevSourceEvidence) evidence.push(prevSourceEvidence)
 
   // Check for inactive student
   const inactiveEvidence = ruleCandidateStudentInactive(student, weights)

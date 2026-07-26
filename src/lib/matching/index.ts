@@ -86,3 +86,12 @@ export type { GenerateResult } from './reconciliation-case'
 // Decisions (added in milestone 4)
 export { confirmCandidate, rejectCandidate, reverseDecision, reopenCase, markUnableToResolve } from './decisions'
 export type { DecisionResult } from './decisions'
+
+// Previous payer relationships (Checkpoint 4B hardening)
+export {
+  fetchPriorConfirmedPayments,
+  checkPreviousPhoneRelationship,
+  checkPreviousNameRelationship,
+  checkPreviousUpiHandleRelationship,
+  checkPreviousSourceAccountRelationship,
+} from './previous-relationships'
