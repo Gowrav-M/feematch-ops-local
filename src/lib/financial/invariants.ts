@@ -125,7 +125,11 @@ export async function invariantCreditConsumptionWithinAmount(
 
 /**
  * I4 — A fee instance's `paidAmount` must equal the sum of active
- * allocations minus reversals for that fee instance.
+ * allocations + active credit consumptions - reversals for that fee instance.
+ *
+ * Credit consumptions are tracked in the CreditConsumption table (each row
+ * links a StudentCredit to a FeeInstance with an amount). Reversals of
+ * consumptions create Reversal rows with originalType='credit_consumption'.
  */
 export async function invariantFeeInstancePaidMatchesAllocations(
   tx: Tx,
@@ -137,19 +141,35 @@ export async function invariantFeeInstancePaidMatchesAllocations(
   })
   if (!fi) return `Fee instance ${feeInstanceId} not found`
 
+  // Active allocations = allocations with no matching Reversal(originalType='allocation').
   const allocations = await tx.paymentAllocation.findMany({
     where: { feeInstanceId, organizationId: fi.organizationId },
     select: { id: true, amount: true },
   })
-  const reversals = await tx.reversal.findMany({
+  const allocationReversals = await tx.reversal.findMany({
     where: { originalType: 'allocation', organizationId: fi.organizationId },
-    select: { originalId: true, amount: true },
+    select: { originalId: true },
   })
-  const reversedIds = new Set(reversals.map((r) => r.originalId))
-  const active = allocations.filter((a) => !reversedIds.has(a.id))
-  const expected = sum(active)
+  const reversedAllocationIds = new Set(allocationReversals.map((r) => r.originalId))
+  const activeAllocations = allocations.filter((a) => !reversedAllocationIds.has(a.id))
+  const allocationsTotal = sum(activeAllocations)
+
+  // Active credit consumptions = consumptions with no matching Reversal(originalType='credit_consumption').
+  const consumptions = await tx.creditConsumption.findMany({
+    where: { feeInstanceId, organizationId: fi.organizationId },
+    select: { id: true, amount: true },
+  })
+  const consumptionReversals = await tx.reversal.findMany({
+    where: { originalType: 'credit_consumption', organizationId: fi.organizationId },
+    select: { originalId: true },
+  })
+  const reversedConsumptionIds = new Set(consumptionReversals.map((r) => r.originalId))
+  const activeConsumptions = consumptions.filter((c) => !reversedConsumptionIds.has(c.id))
+  const consumptionsTotal = sum(activeConsumptions)
+
+  const expected = allocationsTotal.plus(consumptionsTotal)
   if (!expected.equals(toDecimal(fi.paidAmount))) {
-    return `Invariant I4 violated: feeInstance ${feeInstanceId} paidAmount ${fi.paidAmount.toString()} does not match active allocations ${expected.toString()}`
+    return `Invariant I4 violated: feeInstance ${feeInstanceId} paidAmount ${fi.paidAmount.toString()} does not match active allocations ${allocationsTotal.toString()} + active consumptions ${consumptionsTotal.toString()} = ${expected.toString()}`
   }
   return null
 }

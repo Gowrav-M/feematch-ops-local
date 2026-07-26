@@ -14,8 +14,12 @@ export default defineConfig({
       'src/__tests__/auth.test.ts',
       'src/__tests__/tenant-isolation.test.ts',
       'src/__tests__/rate-limit.test.ts',
+      'src/__tests__/financial/financial-integration.test.ts',
+      'src/__tests__/financial/financial-concurrency.test.ts',
     ],
-    testTimeout: 30000,
+    // Concurrency tests need a higher per-test timeout because they boot
+    // an embedded PostgreSQL cluster and run real concurrent transactions.
+    testTimeout: 120000,
     setupFiles: ['src/__tests__/setup.ts'],
   },
   resolve: {
