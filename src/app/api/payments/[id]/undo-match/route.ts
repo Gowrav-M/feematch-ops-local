@@ -1,23 +1,29 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
-import {requireSession, requireRole, tenant, audit, serialize, ForbiddenError, num } from '@/lib/session'
+import { requireOrganisationContext, requirePermission } from '@/lib/org-context'
+import { handleApiError } from '@/lib/api-handler'
+import { toFinancialContext, reverseAllocation, toNextResponse, financialHandleError } from '@/lib/financial'
 
 export const dynamic = 'force-dynamic'
 
 /**
  * Undo the most recent confirmed match on a payment.
- * Reverses the allocation (debits fee instance), deletes the match, resets payment to unmatched.
- * Only works if the match was confirmed within the last 5 minutes (safety window).
+ *
+ * Checkpoint 3: delegates allocation reversal to the financial service
+ * layer (reverseAllocation). The match row is marked `rejected` (preserved
+ * for audit); the payment status is recalculated by the service layer.
+ *
+ * The 5-minute safety window is preserved from Checkpoint 2.
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const ctx = await requireSession()
-    requireRole(ctx, 'accountant')
-    const orgId = tenant(ctx)
+    const ctx = await requireOrganisationContext()
+    requirePermission(ctx, 'payments.reconcile')
+    const fctx = toFinancialContext(ctx)
     const { id } = await params
 
     const payment = await db.payment.findFirst({
-      where: { id, organizationId: orgId },
+      where: { id, organizationId: ctx.organizationId },
       include: {
         matches: {
           where: { status: 'confirmed' },
@@ -27,59 +33,62 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         },
       },
     })
-    if (!payment) return NextResponse.json({ error: 'payment not found' }, { status: 404 })
+    if (!payment) {
+      return NextResponse.json(
+        { ok: false, error: { code: 'NOT_FOUND_PAYMENT', message: 'Payment not found' } },
+        { status: 404 }
+      )
+    }
 
     const match = payment.matches[0]
-    if (!match) return NextResponse.json({ error: 'no confirmed match to undo' }, { status: 400 })
+    if (!match) {
+      return NextResponse.json(
+        { ok: false, error: { code: 'VALIDATION_FAILED', message: 'No confirmed match to undo' } },
+        { status: 400 }
+      )
+    }
 
     // Safety: only allow undo within 5 minutes of confirmation
     if (match.confirmedAt) {
       const ageMs = Date.now() - new Date(match.confirmedAt).getTime()
       if (ageMs > 5 * 60 * 1000) {
-        return NextResponse.json({ error: 'undo window expired (5 minutes)' }, { status: 400 })
+        return NextResponse.json(
+          { ok: false, error: { code: 'VALIDATION_FAILED', message: 'Undo window expired (5 minutes)' } },
+          { status: 400 }
+        )
       }
     }
 
-    // Reverse allocations
+    // Reverse each allocation via the financial service layer.
+    const reversalIds: string[] = []
     for (const alloc of match.allocations) {
-      const fi = await db.feeInstance.findFirst({ where: { id: alloc.feeInstanceId, organizationId: orgId } })
-      if (fi) {
-        const newPaid = Math.max(0, num(fi.paidAmount) - num(alloc.amount))
-        const remaining = num(fi.amount) - num(fi.discount) - num(fi.scholarship) - num(fi.waiver) - newPaid
-        await db.feeInstance.update({
-          where: { id: fi.id },
-          data: {
-            paidAmount: newPaid,
-            status: remaining <= 0 ? 'paid' : (newPaid > 0 ? 'partial' : (fi.status === 'overdue' ? 'overdue' : 'due')),
-          },
-        })
-      }
-      await db.paymentAllocation.delete({ where: { id: alloc.id } })
+      const r = await reverseAllocation(fctx, {
+        allocationId: alloc.id,
+        reason: `Undo match ${match.id}`,
+      })
+      if (!r.ok) return toNextResponse(r)
+      reversalIds.push(r.data.reversalId)
     }
 
-    // Delete the match
-    await db.paymentMatch.update({ where: { id: match.id }, data: { status: 'rejected' } })
-
-    // Reset payment to unmatched
-    await db.payment.update({ where: { id: payment.id }, data: { status: 'unmatched' } })
+    // Mark the match as rejected (preserve the row for audit).
+    await db.paymentMatch.update({
+      where: { id: match.id },
+      data: { status: 'rejected' },
+    })
 
     // Reopen exceptions
     await db.exception.updateMany({
-      where: { paymentId: payment.id, organizationId: orgId },
+      where: { paymentId: payment.id, organizationId: ctx.organizationId },
       data: { status: 'open' },
     })
 
-    await audit(ctx, {
-      action: 'payment.match.undo',
-      entityType: 'payment',
-      entityId: payment.id,
-      before: { matchId: match.id, studentId: match.studentId },
-      after: { status: 'unmatched' },
+    return NextResponse.json({
+      ok: true,
+      data: { undoneMatchId: match.id, reversals: reversalIds },
     })
-
-    return NextResponse.json(serialize({ ok: true, undoneMatchId: match.id }))
   } catch (e) {
-    if (e instanceof ForbiddenError) return NextResponse.json({ error: 'forbidden', required: e.required, your: e.your }, { status: 403 })
+    const r = financialHandleError(e) ?? handleApiError(e)
+    if (r) return r
     throw e
   }
 }
