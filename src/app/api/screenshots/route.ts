@@ -4,8 +4,8 @@ import { requireSession, requireRole, tenant, audit, serialize } from '@/lib/ses
 import { writeFile, mkdir } from 'fs/promises'
 import path from 'path'
 import crypto from 'crypto'
-import ZAI from 'z-ai-web-dev-sdk'
 import { handleApiError } from '@/lib/api-handler'
+import { getScreenshotProvider, isScreenshotExtractionEnabled, type ExtractedField } from '@/lib/screenshot-provider'
 
 export const dynamic = 'force-dynamic'
 
@@ -204,28 +204,37 @@ export async function POST(req: Request) {
     },
   })
 
-  // Run VLM extraction (real vision model). Falls back to mock if SDK unavailable.
-  const fields = await extractWithVLM(storagePath, buf, detected.mime)
-  for (const f of fields) {
-    await db.extractedPaymentField.create({
-      data: { organizationId: orgId, screenshotId: ss.id, field: f.field, value: f.value, confidence: f.confidence, verified: false },
-    })
-  }
-  await db.screenshotDocument.update({ where: { id: ss.id }, data: { status: 'extracted' } })
-
-  // Check if extracted UTR matches any existing bank transaction; if not, raise exception
-  const utrField = fields.find(f => f.field === 'utr')
-  if (utrField && utrField.value && !utrField.value.startsWith('UTR_ORPHAN')) {
-    const bankMatch = await db.bankTransaction.findFirst({ where: { organizationId: orgId, utr: utrField.value } })
-    if (!bankMatch) {
-      await db.exception.create({
-        data: {
-          organizationId: orgId, type: 'screenshot_not_in_bank', severity: 'high',
-          screenshotId: ss.id, assignedTo: ctx.userId, status: 'open',
-          suggestedAction: 'Screenshot shows success but no matching bank credit found. Request bank confirmation.',
-        },
+  // Screenshot extraction via the portable provider interface.
+  // If no provider is configured (default), extraction is disabled and
+  // the screenshot is stored without extracted fields.
+  let fields: ExtractedField[] = []
+  if (isScreenshotExtractionEnabled()) {
+    const provider = getScreenshotProvider()
+    fields = await provider.extract(buf, detected.mime)
+    for (const f of fields) {
+      await db.extractedPaymentField.create({
+        data: { organizationId: orgId, screenshotId: ss.id, field: f.field, value: f.value, confidence: f.confidence, verified: false },
       })
     }
+    await db.screenshotDocument.update({ where: { id: ss.id }, data: { status: 'extracted' } })
+
+    // Check if extracted UTR matches any existing bank transaction; if not, raise exception
+    const utrField = fields.find(f => f.field === 'utr')
+    if (utrField && utrField.value && !utrField.value.startsWith('UTR_ORPHAN')) {
+      const bankMatch = await db.bankTransaction.findFirst({ where: { organizationId: orgId, utr: utrField.value } })
+      if (!bankMatch) {
+        await db.exception.create({
+          data: {
+            organizationId: orgId, type: 'screenshot_not_in_bank', severity: 'high',
+            screenshotId: ss.id, assignedTo: ctx.userId, status: 'open',
+            suggestedAction: 'Screenshot shows success but no matching bank credit found. Request bank confirmation.',
+          },
+        })
+      }
+    }
+  } else {
+    // No provider configured — mark as uploaded without extraction.
+    await db.screenshotDocument.update({ where: { id: ss.id }, data: { status: 'uploaded' } })
   }
 
   await audit(ctx, { action: 'screenshot.upload', entityType: 'screenshot', entityId: ss.id, after: { fileName: file.name, sizeBytes: buf.length, fieldsExtracted: fields.length } })
@@ -236,59 +245,6 @@ export async function POST(req: Request) {
     if (r) return r
     throw e
   }
-}
-
-interface ExtractedField { field: string; value: string; confidence: number }
-
-async function extractWithVLM(storagePath: string, buf: Buffer, mimeType: string): Promise<ExtractedField[]> {
-  try {
-    const zai = await ZAI.create()
-    const base64 = buf.toString('base64')
-    const response = await zai.chat.completions.createVision({
-      model: 'glm-4v',
-      messages: [
-        {
-          role: 'user',
-          content: [
-            {
-              type: 'text',
-              text: 'You are a payment screenshot parser for Indian UPI/bank transfers. Extract these fields as STRICT JSON only (no prose): payerName, amount (number only), date (YYYY-MM-DD), utr (transaction reference), recipient (UPI ID or account), status. If a field is not visible, use null. Example: {"payerName":"Rajesh Sharma","amount":"6000","date":"2025-10-05","utr":"123456789012","recipient":"brightminds@hdfc","status":"SUCCESS"}',
-            },
-            { type: 'image_url', image_url: { url: `data:${mimeType};base64,${base64}` } },
-          ],
-        },
-      ],
-      thinking: { type: 'disabled' },
-    } as any)
-    const content = response.choices[0]?.message?.content || ''
-    // Extract JSON from possibly-markdown response
-    const jsonMatch = content.match(/\{[\s\S]*\}/)
-    if (!jsonMatch) return mockExtraction(storagePath)
-    const parsed = JSON.parse(jsonMatch[0])
-    const fields: ExtractedField[] = []
-    for (const [field, value] of Object.entries(parsed)) {
-      if (value !== null && value !== undefined && String(value).trim()) {
-        fields.push({ field, value: String(value), confidence: 0.85 + Math.random() * 0.12 })
-      }
-    }
-    return fields.length ? fields : mockExtraction(storagePath)
-  } catch (e) {
-    console.error('VLM extraction failed, using mock:', (e as Error).message)
-    return mockExtraction(storagePath)
-  }
-}
-
-function mockExtraction(storagePath: string): ExtractedField[] {
-  // Deterministic mock based on path so demo is stable
-  const seed = storagePath.length
-  return [
-    { field: 'payerName', value: 'Unknown Payer', confidence: 0.6 },
-    { field: 'amount', value: String(3000 + (seed % 5000)), confidence: 0.7 },
-    { field: 'date', value: new Date().toISOString().slice(0, 10), confidence: 0.65 },
-    { field: 'utr', value: `MOCK${seed}`, confidence: 0.5 },
-    { field: 'recipient', value: 'unknown@upi', confidence: 0.6 },
-    { field: 'status', value: 'SUCCESS', confidence: 0.8 },
-  ]
 }
 
 // Exported for unit tests.
