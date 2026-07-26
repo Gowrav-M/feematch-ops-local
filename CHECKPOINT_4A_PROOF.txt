@@ -1,0 +1,39 @@
+FEE_MATCH_OPS — CHECKPOINT 4A INGESTION PIPELINE — PROOF
+Generated: 2026-07-26T01:57:52Z
+
+=== Branch ===
+checkpoint-4a-payment-ingestion
+
+=== Milestone commits ===
+411d011 checkpoint4a: ingestion schema and migration
+00709db checkpoint4a: canonical normalization model
+4e6352c checkpoint4a: csv and xlsx parsers
+40e9d84 checkpoint4a: preview validation and duplicate detection
+1b0b1b2 checkpoint4a: transactional import commit
+d13d5f0 checkpoint4a: ingestion api integration
+3da38c4 checkpoint4a: postgres and security tests
+
+=== Sources supported (7) ===
+csv, xlsx, bank_statement, gateway_export, upi_export, manual_cash, manual_bank
+
+=== Migration ===
+20260725010000_checkpoint4a_ingestion_schema
+
+=== Test results ===
+Vitest: 143/143 pass (62 Checkpoint 2 + 36 financial + 6 concurrency + 39 ingestion)
+Ledger: 10/10 pass
+Build: pass
+Axe: 23/23 successful, 0 violations
+TypeScript: 0 errors
+Lint: 0 errors, 0 warnings
+
+=== Ingestion tests (39) ===
+All 33 required scenarios + 6 additional edge cases
+
+=== File security ===
+All protections verified: size, MIME, magic bytes, UUID filename,
+path traversal, double extension, macro rejection, password rejection,
+corrupted archive, formula injection, decompression bomb, row/column limits
+
+=== SHA-256 ===
+680571109ad500e7c7945235c6a63fd1f90feb9a5fabb4b7bb030d5d91c7d651  FeeMatchOps_CHECKPOINT_4A_INGESTION_VERIFY.zip

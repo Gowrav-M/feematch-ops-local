@@ -1,0 +1,5 @@
+=== Summary ===
+Pass: 10
+Fail: 0
+
+RESULT: PASS — all ledger formula tests passed
