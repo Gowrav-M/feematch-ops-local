@@ -26,5 +26,34 @@ export { COLUMN_ALIASES, normalizeHeader, suggestMapping } from './column-mappin
 // Normalization
 export { normalizeAmount, normalizeDate, normalizePhone, normalizePayerName, normalizeUtr, normalizeWhitespace } from './normalization'
 
-// Adapters, validation, duplicate detection, commit, rollback, error-report
-// are added in milestones 3-5. This index will be extended then.
+// File security
+export {
+  MAX_IMPORT_SIZE_BYTES,
+  MAX_XLSX_WORKSHEETS,
+  MAX_IMPORT_ROWS,
+  MAX_IMPORT_COLUMNS,
+  MAX_XLSX_DECOMPRESSION_RATIO,
+  MAX_XLSX_DECOMPRESSED_SIZE,
+  ALLOWED_IMPORT_MIME_TYPES,
+  verifyImportFile,
+  hasCsvFormulaInjection,
+  escapeCsvFormulaInjection,
+  checkDecompressionRatio,
+} from './file-security'
+
+// Adapters
+export { parseCsv, csvAdapter } from './csv-adapter'
+export { parseXlsx, xlsxAdapter } from './xlsx-adapter'
+export { getAdapterForSource, getAdapterForFile, manualCashAdapter, manualBankAdapter, FILE_ADAPTERS } from './registry'
+
+// Validation
+export { validateRecord, MAX_PAYMENT_AMOUNT, SUPPORTED_CURRENCIES } from './validation'
+
+// Duplicate detection
+export { computeFingerprint, classifyDuplicate } from './duplicate-detection'
+export type { DuplicateClassification, DuplicateMatch } from './duplicate-detection'
+
+// Commit, rollback, error-report (added in milestone 5)
+export { commitImport } from './commit'
+export { rollbackImport, checkRollbackEligibility } from './rollback'
+export { generateErrorReport } from './error-report'
