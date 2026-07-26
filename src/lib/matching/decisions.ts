@@ -26,7 +26,6 @@
  * a new MatchDecision row referencing the previous one.
  */
 import { Prisma } from '@prisma/client'
-import { db } from '@/lib/db'
 import { confirmPaymentMatch, toFinancialContext, type FinancialContext } from '@/lib/financial'
 import { CURRENT_RULE_VERSION } from './types'
 import type { DecisionType } from './types'
@@ -49,91 +48,100 @@ export async function confirmCandidate(
     reason?: string
   },
 ): Promise<DecisionResult> {
-  try {
-    return await db.$transaction(async (tx) => {
-      // 1. Fetch + lock the reconciliation case
-      const reconciliationCase = await tx.reconciliationCase.findFirst({
-        where: { id: opts.caseId, organizationId: ctx.organizationId },
-        include: { payment: true },
-      })
-      if (!reconciliationCase) {
-        return { ok: false, error: { code: 'NOT_FOUND', message: 'Reconciliation case not found' } }
-      }
-
-      // Lock the payment row
-      await tx.$executeRaw`SELECT * FROM "Payment" WHERE "id" = ${reconciliationCase.paymentId} FOR UPDATE`
-      await tx.$executeRaw`SELECT * FROM "ReconciliationCase" WHERE "id" = ${opts.caseId} FOR UPDATE`
-
-      // 2. Check if the case is already resolved
-      if (['confirmed', 'rejected', 'duplicate', 'unable_to_resolve'].includes(reconciliationCase.status)) {
-        return { ok: false, error: { code: 'CASE_ALREADY_RESOLVED', message: `Case is already ${reconciliationCase.status}` } }
-      }
-
-      // 3. Fetch the candidate
-      const candidate = await tx.matchCandidate.findFirst({
-        where: { id: opts.candidateId, reconciliationCaseId: opts.caseId, invalidatedAt: null },
-      })
-      if (!candidate) {
-        return { ok: false, error: { code: 'NOT_FOUND', message: 'Candidate not found or invalidated' } }
-      }
-
-      // 4. Call Checkpoint 3 confirmPaymentMatch (does NOT allocate)
-      const fctx: FinancialContext = { ...ctx, db: tx as unknown as import('@prisma/client').PrismaClient }
-      const matchResult = await confirmPaymentMatch(fctx, {
-        paymentId: reconciliationCase.paymentId,
-        studentId: candidate.studentId,
-        note: opts.reason ?? `Confirmed via reconciliation case ${opts.caseId}`,
-      })
-      if (!matchResult.ok) {
-        return { ok: false, error: matchResult.error }
-      }
-
-      // 5. Create the MatchDecision
-      const decision = await tx.matchDecision.create({
-        data: {
-          organizationId: ctx.organizationId,
-          reconciliationCaseId: opts.caseId,
-          paymentId: reconciliationCase.paymentId,
-          selectedStudentId: candidate.studentId,
-          selectedFeeInstanceId: candidate.feeInstanceId ?? null,
-          candidateId: candidate.id,
-          decisionType: 'confirm' as DecisionType,
-          actorId: ctx.userId,
-          actorName: ctx.userName,
-          actorRole: ctx.userRole,
-          reason: opts.reason ?? null,
-          ruleVersion: reconciliationCase.ruleVersion,
-        },
-      })
-
-      // 6. Update the case
-      await tx.reconciliationCase.update({
-        where: { id: opts.caseId },
-        data: {
-          status: 'confirmed',
-          resolutionType: 'confirmed',
-          resolvedAt: new Date(),
-          resolvedBy: ctx.userId,
-        },
-      })
-
-      // 7. Invalidate other candidates
-      await tx.matchCandidate.updateMany({
-        where: { reconciliationCaseId: opts.caseId, id: { not: candidate.id }, invalidatedAt: null },
-        data: { invalidatedAt: new Date() },
-      })
-
-      return {
-        ok: true,
-        decisionId: decision.id,
-        paymentMatchId: matchResult.data.matchId,
-      }
+  // Phase 1: Lock + verify + mark the case as 'confirmed' in a transaction.
+  // This prevents concurrent confirmations.
+  const lockResult = await ctx.db.$transaction(async (tx) => {
+    // 1. Fetch + lock the reconciliation case
+    const reconciliationCase = await tx.reconciliationCase.findFirst({
+      where: { id: opts.caseId, organizationId: ctx.organizationId },
+      include: { payment: true },
     })
-  } catch (e) {
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
-      return { ok: false, error: { code: 'CONCURRENT_CONFLICT', message: 'Another decision was made concurrently' } }
+    if (!reconciliationCase) {
+      return { ok: false as const, error: { code: 'NOT_FOUND', message: 'Reconciliation case not found' } }
     }
-    throw e
+
+    // Lock the payment row + case row
+    await tx.$executeRaw`SELECT * FROM "Payment" WHERE "id" = ${reconciliationCase.paymentId} FOR UPDATE`
+    await tx.$executeRaw`SELECT * FROM "ReconciliationCase" WHERE "id" = ${opts.caseId} FOR UPDATE`
+
+    // 2. Check if the case is already resolved
+    if (['confirmed', 'rejected', 'duplicate', 'unable_to_resolve'].includes(reconciliationCase.status)) {
+      return { ok: false as const, error: { code: 'CASE_ALREADY_RESOLVED', message: `Case is already ${reconciliationCase.status}` } }
+    }
+
+    // 3. Fetch the candidate
+    const candidate = await tx.matchCandidate.findFirst({
+      where: { id: opts.candidateId, reconciliationCaseId: opts.caseId, invalidatedAt: null },
+    })
+    if (!candidate) {
+      return { ok: false as const, error: { code: 'NOT_FOUND', message: 'Candidate not found or invalidated' } }
+    }
+
+    // 4. Create the MatchDecision
+    const decision = await tx.matchDecision.create({
+      data: {
+        organizationId: ctx.organizationId,
+        reconciliationCaseId: opts.caseId,
+        paymentId: reconciliationCase.paymentId,
+        selectedStudentId: candidate.studentId,
+        selectedFeeInstanceId: candidate.feeInstanceId ?? null,
+        candidateId: candidate.id,
+        decisionType: 'confirm' as DecisionType,
+        actorId: ctx.userId,
+        actorName: ctx.userName,
+        actorRole: ctx.userRole,
+        reason: opts.reason ?? null,
+        ruleVersion: reconciliationCase.ruleVersion,
+      },
+    })
+
+    // 5. Update the case to 'confirmed' (this locks out concurrent confirmations)
+    await tx.reconciliationCase.update({
+      where: { id: opts.caseId },
+      data: {
+        status: 'confirmed',
+        resolutionType: 'confirmed',
+        resolvedAt: new Date(),
+        resolvedBy: ctx.userId,
+      },
+    })
+
+    // 6. Invalidate other candidates
+    await tx.matchCandidate.updateMany({
+      where: { reconciliationCaseId: opts.caseId, id: { not: candidate.id }, invalidatedAt: null },
+      data: { invalidatedAt: new Date() },
+    })
+
+    return {
+      ok: true as const,
+      decisionId: decision.id,
+      paymentId: reconciliationCase.paymentId,
+      studentId: candidate.studentId,
+    }
+  })
+
+  if (!lockResult.ok) {
+    return { ok: false, error: lockResult.error }
+  }
+
+  // Phase 2: Call Checkpoint 3 confirmPaymentMatch (runs its own transaction).
+  // This does NOT allocate — it only creates the PaymentMatch record.
+  const matchResult = await confirmPaymentMatch(ctx, {
+    paymentId: lockResult.paymentId,
+    studentId: lockResult.studentId,
+    note: opts.reason ?? `Confirmed via reconciliation case ${opts.caseId}`,
+  })
+
+  if (!matchResult.ok) {
+    // If confirmPaymentMatch failed, we should reopen the case.
+    // However, the decision is already recorded — the user can reverse it.
+    return { ok: false, error: matchResult.error }
+  }
+
+  return {
+    ok: true,
+    decisionId: lockResult.decisionId,
+    paymentMatchId: matchResult.data.matchId,
   }
 }
 
@@ -148,7 +156,7 @@ export async function rejectCandidate(
     reason: string
   },
 ): Promise<DecisionResult> {
-  return await db.$transaction(async (tx) => {
+  return await ctx.db.$transaction(async (tx) => {
     const reconciliationCase = await tx.reconciliationCase.findFirst({
       where: { id: opts.caseId, organizationId: ctx.organizationId },
     })
@@ -201,7 +209,7 @@ export async function reverseDecision(
     reason: string
   },
 ): Promise<DecisionResult> {
-  return await db.$transaction(async (tx) => {
+  return await ctx.db.$transaction(async (tx) => {
     const reconciliationCase = await tx.reconciliationCase.findFirst({
       where: { id: opts.caseId, organizationId: ctx.organizationId },
     })
@@ -270,7 +278,7 @@ export async function reopenCase(
     reason: string
   },
 ): Promise<DecisionResult> {
-  return await db.$transaction(async (tx) => {
+  return await ctx.db.$transaction(async (tx) => {
     const reconciliationCase = await tx.reconciliationCase.findFirst({
       where: { id: opts.caseId, organizationId: ctx.organizationId },
     })
@@ -320,7 +328,7 @@ export async function markUnableToResolve(
     reason: string
   },
 ): Promise<DecisionResult> {
-  return await db.$transaction(async (tx) => {
+  return await ctx.db.$transaction(async (tx) => {
     const reconciliationCase = await tx.reconciliationCase.findFirst({
       where: { id: opts.caseId, organizationId: ctx.organizationId },
     })

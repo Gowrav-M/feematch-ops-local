@@ -17,7 +17,7 @@
  *   - old evidence is preserved for audit history
  */
 import type { PrismaClient } from '@prisma/client'
-import { db } from '@/lib/db'
+import { db as defaultDb } from '@/lib/db'
 import { generateCandidatesForPayment } from './candidate-generator'
 import { rankCandidates } from './candidate-ranker'
 import { CURRENT_RULE_VERSION } from './types'
@@ -38,19 +38,20 @@ export async function generateCandidatesForCase(
   paymentId: string,
   organizationId: string,
   ruleVersion: string = CURRENT_RULE_VERSION,
+  dbClient: PrismaClient = defaultDb,
 ): Promise<GenerateResult | null> {
   // Verify the payment belongs to the org
-  const payment = await db.payment.findFirst({
+  const payment = await dbClient.payment.findFirst({
     where: { id: paymentId, organizationId },
   })
   if (!payment) return null
 
   // Find or create the ReconciliationCase
-  let reconciliationCase = await db.reconciliationCase.findFirst({
+  let reconciliationCase = await dbClient.reconciliationCase.findFirst({
     where: { paymentId, organizationId },
   })
   if (!reconciliationCase) {
-    reconciliationCase = await db.reconciliationCase.create({
+    reconciliationCase = await dbClient.reconciliationCase.create({
       data: {
         organizationId,
         paymentId,
@@ -61,18 +62,18 @@ export async function generateCandidatesForCase(
   }
 
   // Invalidate old candidates (preserve for audit)
-  await db.matchCandidate.updateMany({
+  await dbClient.matchCandidate.updateMany({
     where: { reconciliationCaseId: reconciliationCase.id, invalidatedAt: null },
     data: { invalidatedAt: new Date() },
   })
 
   // Generate new candidates
-  const candidates = await generateCandidatesForPayment(paymentId, organizationId, ruleVersion)
+  const candidates = await generateCandidatesForPayment(paymentId, organizationId, ruleVersion, false, dbClient)
   const ranked = rankCandidates(candidates)
 
   // Persist candidates + evidence
   for (const candidate of ranked) {
-    const dbCandidate = await db.matchCandidate.create({
+    const dbCandidate = await dbClient.matchCandidate.create({
       data: {
         organizationId,
         reconciliationCaseId: reconciliationCase.id,
@@ -89,7 +90,7 @@ export async function generateCandidatesForCase(
 
     // Persist evidence
     for (const evidence of candidate.evidence) {
-      await db.matchEvidence.create({
+      await dbClient.matchEvidence.create({
         data: {
           organizationId,
           candidateId: dbCandidate.id,
@@ -105,7 +106,7 @@ export async function generateCandidatesForCase(
     }
 
     // Update batch/branch names for the candidate (for display)
-    const student = await db.student.findUnique({
+    const student = await dbClient.student.findUnique({
       where: { id: candidate.studentId },
       include: { batch: true, branch: true },
     })
@@ -123,11 +124,11 @@ export async function generateCandidatesForCase(
       newStatus = 'suggested'
     }
     // Update currentCandidateId
-    const topCandidate = await db.matchCandidate.findFirst({
+    const topCandidate = await dbClient.matchCandidate.findFirst({
       where: { reconciliationCaseId: reconciliationCase.id, rank: 1, invalidatedAt: null },
       select: { id: true },
     })
-    await db.reconciliationCase.update({
+    await dbClient.reconciliationCase.update({
       where: { id: reconciliationCase.id },
       data: {
         status: newStatus,
@@ -136,7 +137,7 @@ export async function generateCandidatesForCase(
       },
     })
   } else {
-    await db.reconciliationCase.update({
+    await dbClient.reconciliationCase.update({
       where: { id: reconciliationCase.id },
       data: { status: 'unmatched', currentCandidateId: null, ruleVersion },
     })
@@ -158,10 +159,11 @@ export async function regenerateCandidatesForCase(
   caseId: string,
   organizationId: string,
   ruleVersion: string = CURRENT_RULE_VERSION,
+  dbClient: PrismaClient = defaultDb,
 ): Promise<GenerateResult | null> {
-  const reconciliationCase = await db.reconciliationCase.findFirst({
+  const reconciliationCase = await dbClient.reconciliationCase.findFirst({
     where: { id: caseId, organizationId },
   })
   if (!reconciliationCase) return null
-  return generateCandidatesForCase(reconciliationCase.paymentId, organizationId, ruleVersion)
+  return generateCandidatesForCase(reconciliationCase.paymentId, organizationId, ruleVersion, dbClient)
 }

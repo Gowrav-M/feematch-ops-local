@@ -24,7 +24,7 @@
  */
 import type { PrismaClient, Prisma } from '@prisma/client'
 import { Decimal } from '@prisma/client/runtime/library'
-import { db } from '@/lib/db'
+import { db as defaultDb } from '@/lib/db'
 import { DEFAULT_WEIGHTS, getWeights } from './weights'
 import { ALL_RULES, ruleCandidateStudentInactive } from './rules'
 import { splitEvidence, computeTotalScore } from './evidence'
@@ -49,17 +49,19 @@ export const MAX_CANDIDATES = 10
  * @param organizationId The active organisation
  * @param ruleVersion The matching rule version (default: CURRENT_RULE_VERSION)
  * @param includeInactive Whether to include inactive students (default: false)
+ * @param dbClient Optional Prisma client (defaults to the global db)
  */
 export async function generateCandidatesForPayment(
   paymentId: string,
   organizationId: string,
   ruleVersion: string = CURRENT_RULE_VERSION,
   includeInactive: boolean = false,
+  dbClient: PrismaClient = defaultDb,
 ): Promise<MatchCandidate[]> {
   const weights = getWeights(ruleVersion)
 
   // Fetch the payment
-  const payment = await db.payment.findFirst({
+  const payment = await dbClient.payment.findFirst({
     where: { id: paymentId, organizationId },
   })
   if (!payment) return []
@@ -81,11 +83,11 @@ export async function generateCandidatesForPayment(
   }
 
   // Narrow students via indexed queries
-  const narrowedStudentIds = await narrowStudents(paymentForMatching, organizationId, includeInactive)
+  const narrowedStudentIds = await narrowStudents(paymentForMatching, organizationId, includeInactive, dbClient)
   if (narrowedStudentIds.length === 0) return []
 
   // Fetch full student data for the narrowed set
-  const students = await db.student.findMany({
+  const students = await dbClient.student.findMany({
     where: { id: { in: narrowedStudentIds }, organizationId },
     include: {
       contacts: true,
@@ -131,6 +133,7 @@ async function narrowStudents(
   payment: PaymentForMatching,
   organizationId: string,
   includeInactive: boolean,
+  dbClient: PrismaClient = defaultDb,
 ): Promise<string[]> {
   const studentIds = new Set<string>()
   const where = {
@@ -142,7 +145,7 @@ async function narrowStudents(
   if (payment.payerPhone) {
     const normalizedPhone = normalizePhoneForComparison(payment.payerPhone)
     if (normalizedPhone) {
-      const contacts = await db.studentContact.findMany({
+      const contacts = await dbClient.studentContact.findMany({
         where: { organizationId, phone: { contains: normalizedPhone.slice(-10) } },
         select: { studentId: true },
       })
@@ -170,7 +173,7 @@ async function narrowStudents(
         ]
       }
     }
-    const aliases = await db.payerAlias.findMany({ where: aliasWhere as any, select: { studentId: true } })
+    const aliases = await dbClient.payerAlias.findMany({ where: aliasWhere as any, select: { studentId: true } })
     aliases.forEach(a => studentIds.add(a.studentId))
   }
 
@@ -179,7 +182,7 @@ async function narrowStudents(
     const haystack = [payment.description, payment.reference, payment.utr].filter(Boolean).join(' ')
     // Fetch all student codes for this org and check if any appears in the haystack
     // (This is a small query — student codes are short strings)
-    const students = await db.student.findMany({
+    const students = await dbClient.student.findMany({
       where: where as any,
       select: { id: true, studentCode: true },
     })
@@ -192,7 +195,7 @@ async function narrowStudents(
 
   // 4. Name match — find students with matching name (case-insensitive)
   if (payment.payerName) {
-    const students = await db.student.findMany({
+    const students = await dbClient.student.findMany({
       where: {
         ...where as any,
         name: { contains: payment.payerName, mode: 'insensitive' },
@@ -202,7 +205,7 @@ async function narrowStudents(
     students.forEach(s => studentIds.add(s.id))
 
     // Also check guardian/parent contacts with matching name
-    const contacts = await db.studentContact.findMany({
+    const contacts = await dbClient.studentContact.findMany({
       where: {
         organizationId,
         name: { contains: payment.payerName, mode: 'insensitive' },
