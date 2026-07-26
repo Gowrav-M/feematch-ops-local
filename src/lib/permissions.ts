@@ -88,6 +88,10 @@ export const PERMISSIONS = [
   'integrations.manage',
   'users.manage',
   'organisation.manage',
+  // Checkpoint 4B reconciliation permissions
+  'reconciliation.view',
+  'reconciliation.confirm',
+  'reconciliation.reverse',
 ] as const
 export type Permission = (typeof PERMISSIONS)[number]
 
@@ -114,6 +118,9 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'messages.send',
     'reports.view',
     'audit.view',
+    'reconciliation.view',
+    'reconciliation.confirm',
+    'reconciliation.reverse',
   ],
   operator: [
     'payments.view',
@@ -125,6 +132,8 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'messages.view',
     'messages.send',
     'reports.view',
+    'reconciliation.view',
+    'reconciliation.confirm',
   ],
   viewer: [
     'payments.view',
@@ -132,6 +141,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'fees.view',
     'messages.view',
     'reports.view',
+    'reconciliation.view',
   ],
   auditor: [
     'payments.view',
@@ -141,6 +151,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'reports.view',
     'audit.view',
     'receipts.generate',
+    'reconciliation.view',
   ],
 }
 

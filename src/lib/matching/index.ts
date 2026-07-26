@@ -82,3 +82,7 @@ export { suggestFeeInstance } from './fee-suggestions'
 // Reconciliation case + decisions (added in milestone 4)
 export { generateCandidatesForCase, regenerateCandidatesForCase } from './reconciliation-case'
 export type { GenerateResult } from './reconciliation-case'
+
+// Decisions (added in milestone 4)
+export { confirmCandidate, rejectCandidate, reverseDecision, reopenCase, markUnableToResolve } from './decisions'
+export type { DecisionResult } from './decisions'

@@ -116,9 +116,9 @@ describe('Permission System', () => {
     })
   })
 
-  describe('17 permissions exist', () => {
-    it('has exactly 17 permissions', () => {
-      expect(PERMISSIONS.length).toBe(17)
+  describe('20 permissions exist', () => {
+    it('has exactly 20 permissions', () => {
+      expect(PERMISSIONS.length).toBe(20)
     })
   })
 
