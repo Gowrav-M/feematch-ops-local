@@ -97,3 +97,4 @@ scripts/capture-*.ts
 scripts/debug-palette*.mjs
 scripts/build-comparison-pdf*.mjs
 feematch-manifest-*.txt
+/db/

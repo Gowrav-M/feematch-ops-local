@@ -1,7 +1,7 @@
 {
   "name": "feematch-ops",
   "version": "1.0.0",
-  "description": "FeeMatch Ops — Fee Reconciliation SaaS for Indian Coaching Institutes",
+  "description": "FeeMatch Ops \u2014 Fee Reconciliation SaaS for Indian Coaching Institutes",
   "private": false,
   "license": "MIT",
   "scripts": {
@@ -93,7 +93,9 @@
     "uuid": "^11.1.0",
     "vaul": "^1.1.2",
     "zod": "^4.0.2",
-    "zustand": "^5.0.6"
+    "zustand": "^5.0.6",
+    "z-ai-web-dev-sdk": "^0.0.18",
+    "embla-carousel-react": "^8.6.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.12.1",
