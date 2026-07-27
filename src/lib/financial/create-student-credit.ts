@@ -108,3 +108,69 @@ export async function createStudentCredit(
     }
   })
 }
+
+/**
+ * Transaction-aware variant of createStudentCredit.
+ */
+export async function createStudentCreditTx(
+  tx: Prisma.TransactionClient,
+  ctx: FinancialContext,
+  input: {
+    studentId: string
+    paymentId?: string
+    amount: number | Decimal
+    source: string
+    note?: string
+    idempotencyKey?: string
+  },
+): Promise<FinancialResult<CreateStudentCreditResult>> {
+  try {
+    const student = await tx.student.findFirst({
+      where: { id: input.studentId, organizationId: ctx.organizationId },
+      select: { id: true, name: true },
+    })
+    if (!student) return notFound('NOT_FOUND_STUDENT', `Student ${input.studentId} not found`)
+
+    if (input.paymentId) {
+      const payment = await tx.payment.findFirst({
+        where: { id: input.paymentId, organizationId: ctx.organizationId },
+        select: { id: true },
+      })
+      if (!payment) return notFound('NOT_FOUND_PAYMENT', `Payment ${input.paymentId} not found`)
+    }
+
+    const amount = toDecimal(input.amount)
+    const credit = await tx.studentCredit.create({
+      data: {
+        organizationId: ctx.organizationId,
+        studentId: student.id,
+        paymentId: input.paymentId ?? null,
+        amount: amount as unknown as Decimal,
+        source: input.source,
+        status: 'active',
+      },
+      select: { id: true, amount: true, source: true, status: true },
+    })
+
+    const creditInv = await checkCreditInvariants(tx, credit.id)
+    if (creditInv) throw new Error(creditInv)
+
+    await writeAudit(tx, ctx, {
+      commandType: 'createStudentCredit', entityType: 'student', entityId: student.id,
+      before: null,
+      after: { creditId: credit.id, studentId: student.id, studentName: student.name, amount: amount.toString(), source: input.source, status: credit.status },
+      amount, idempotencyKey: input.idempotencyKey,
+    })
+
+    return ok({
+      id: credit.id, creditId: credit.id, studentId: student.id,
+      paymentId: input.paymentId ?? null, amount: amount.toString(),
+      source: input.source, status: credit.status,
+    })
+  } catch (e) {
+    if (e instanceof Error && e.message.startsWith('Invariant ')) {
+      return err('INVARIANT_VIOLATION', e.message)
+    }
+    throw e
+  }
+}

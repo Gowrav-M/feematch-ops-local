@@ -208,3 +208,100 @@ export async function consumeStudentCredit(
     }
   })
 }
+
+/**
+ * Transaction-aware variant of consumeStudentCredit.
+ */
+export async function consumeStudentCreditTx(
+  tx: Prisma.TransactionClient,
+  ctx: FinancialContext,
+  input: {
+    creditId: string
+    studentId: string
+    feeInstanceId: string
+    amount: number | Decimal
+    note?: string
+    idempotencyKey?: string
+  },
+): Promise<FinancialResult<ConsumeStudentCreditResult>> {
+  try {
+    // Lock the credit row.
+    await tx.$executeRaw`SELECT * FROM "StudentCredit" WHERE "id" = ${input.creditId} FOR UPDATE`
+
+    const credit = await tx.studentCredit.findFirst({
+      where: { id: input.creditId, organizationId: ctx.organizationId },
+      select: { id: true, studentId: true, paymentId: true, amount: true, consumedAmount: true, status: true, source: true },
+    })
+    if (!credit) return notFound('NOT_FOUND_CREDIT', `Credit ${input.creditId} not found`)
+    if (credit.studentId !== input.studentId) {
+      return validationError('Credit does not belong to the specified student')
+    }
+    if (credit.status !== 'active') {
+      return stateError('STATE_CREDIT_INACTIVE', `Credit is ${credit.status}, not active`)
+    }
+
+    // Lock the credit again for the balance check.
+    await tx.$executeRaw`SELECT * FROM "StudentCredit" WHERE "id" = ${credit.id} FOR UPDATE`
+    const available = getCreditAvailableBalance(credit)
+    const amount = toDecimal(input.amount)
+    if (amount.gt(available)) {
+      return stateError('STATE_INSUFFICIENT_CREDIT', `Consumption amount ${amount.toString()} exceeds available credit balance ${available.toString()}`)
+    }
+
+    // Verify fee instance.
+    const fi = await tx.feeInstance.findFirst({
+      where: { id: input.feeInstanceId, organizationId: ctx.organizationId, studentId: input.studentId },
+      select: { id: true, amount: true, paidAmount: true, discount: true, scholarship: true, waiver: true, status: true },
+    })
+    if (!fi) return notFound('NOT_FOUND_FEE_INSTANCE', `Fee instance ${input.feeInstanceId} not found for this student`)
+    if (fi.status === 'paid' || fi.status === 'waived' || fi.status === 'refunded') {
+      return stateError('STATE_FEE_SETTLED', `Fee instance is ${fi.status}; cannot consume credit against it`)
+    }
+
+    const fiOpen = getFeeInstanceOpenBalance(fi)
+    if (amount.gt(fiOpen)) {
+      return stateError('STATE_OVERALLOCATION', `Consumption amount ${amount.toString()} exceeds open fee-instance balance ${fiOpen.toString()}`)
+    }
+
+    // Create consumption record.
+    const consumption = await tx.creditConsumption.create({
+      data: { organizationId: ctx.organizationId, studentId: input.studentId, creditId: credit.id, feeInstanceId: fi.id, amount: amount as unknown as Decimal },
+      select: { id: true },
+    })
+
+    // Update credit consumedAmount.
+    const newConsumed = toDecimal(credit.consumedAmount).plus(amount)
+    const newCreditStatus = newConsumed.gte(toDecimal(credit.amount)) ? 'consumed' : 'active'
+    await tx.studentCredit.update({ where: { id: credit.id }, data: { consumedAmount: newConsumed as unknown as Decimal, status: newCreditStatus } })
+
+    // Update fee instance.
+    const newPaid = toDecimal(fi.paidAmount).plus(amount)
+    const fiCharge = getFeeInstanceCharge(fi)
+    const newFiStatus = newPaid.gte(fiCharge) ? 'paid' : 'partial'
+    await tx.feeInstance.update({ where: { id: fi.id }, data: { paidAmount: newPaid as unknown as Decimal, status: newFiStatus } })
+
+    // Invariants.
+    const creditInv = await checkCreditInvariants(tx, credit.id)
+    if (creditInv) throw new Error(creditInv)
+    const fiInv = await checkFeeInstanceInvariants(tx, fi.id)
+    if (fiInv) throw new Error(fiInv)
+
+    await writeAudit(tx, ctx, {
+      commandType: 'consumeStudentCredit', entityType: 'student', entityId: input.studentId,
+      before: { creditAmount: toDecimal(credit.amount).toString(), creditConsumed: toDecimal(credit.consumedAmount).toString(), feeInstancePaid: toDecimal(fi.paidAmount).toString() },
+      after: { consumptionId: consumption.id, creditId: credit.id, feeInstanceId: fi.id, amount: amount.toString(), creditConsumedAfter: newConsumed.toString(), feeInstanceStatusAfter: newFiStatus },
+      amount, idempotencyKey: input.idempotencyKey,
+    })
+
+    return ok({
+      id: consumption.id, consumptionId: consumption.id, creditId: credit.id,
+      feeInstanceId: fi.id, studentId: input.studentId,
+      amount: amount.toString(),
+    })
+  } catch (e) {
+    if (e instanceof Error && e.message.startsWith('Invariant ')) {
+      return err('INVARIANT_VIOLATION', e.message)
+    }
+    throw e
+  }
+}

@@ -1,0 +1,1409 @@
+     1→     1→Continue inside the CURRENT FeeMatch Ops cloud workspace.
+     2→     2→
+     3→     3→Do not clone GitHub.
+     4→     4→Do not replace the project.
+     5→     5→Do not redesign the approved application.
+     6→     6→Do not modify main.
+     7→     7→Do not add new external integrations.
+     8→     8→Do not require new API keys.
+     9→     9→Do not create cron jobs or scheduled development tasks.
+    10→    10→Do not allow unrestricted financial autonomy.
+    11→    11→
+    12→    12→Current completed AI Checkpoint 5 branch:
+    13→    13→
+    14→    14→feature/ai-financial-decision-intelligence
+    15→    15→
+    16→    16→Current verified AI Checkpoint 5 commit:
+    17→    17→
+    18→    18→8f0619654557944ae74a2b8447d9245dd2100318
+    19→    19→
+    20→    20→Begin:
+    21→    21→
+    22→    22→FEEMATCH AI — CHECKPOINT AI-6
+    23→    23→CONTROLLED FINANCIAL EXECUTION
+    24→    24→AND TRANSACTION-SAFE AGENTIC AUTONOMY
+    25→    25→
+    26→    26→The objective is to connect the completed decision-intelligence layer to the
+    27→    27→existing transaction-safe financial services through a strict, policy-controlled
+    28→    28→financial command gateway.
+    29→    29→
+    30→    30→The AI model must never directly write to financial database tables.
+    31→    31→
+    32→    32→All financial mutations must execute only through the existing authoritative
+    33→    33→financial service layer.
+    34→    34→
+    35→    35→This checkpoint may enable narrowly defined, organization-approved financial
+    36→    36→actions.
+    37→    37→
+    38→    38→It must not enable unrestricted autonomy.
+    39→    39→
+    40→    40→==================================================
+    41→    41→0. VERIFY AND FREEZE AI CHECKPOINT 5
+    42→    42→==================================================
+    43→    43→
+    44→    44→Print:
+    45→    45→
+    46→    46→- current working directory
+    47→    47→- current branch
+    48→    48→- current commit
+    49→    49→- git status
+    50→    50→- branches containing
+    51→    51→  8f0619654557944ae74a2b8447d9245dd2100318
+    52→    52→- current test total
+    53→    53→- current build result
+    54→    54→- current accessibility result
+    55→    55→- main HEAD
+    56→    56→
+    57→    57→Verify:
+    58→    58→
+    59→    59→- 717 tests pass
+    60→    60→- production build passes
+    61→    61→- accessibility is 23/23 clean
+    62→    62→- working tree is clean
+    63→    63→- main remains unchanged
+    64→    64→- AI-5 verification artifact can be recreated
+    65→    65→- no scheduled tasks exist
+    66→    66→
+    67→    67→Create:
+    68→    68→
+    69→    69→docs/checkpoint-ai-6/BASELINE.md
+    70→    70→
+    71→    71→The cloud shell has previously reverted to main unexpectedly.
+    72→    72→
+    73→    73→Before every write operation and commit:
+    74→    74→
+    75→    75→- verify the active branch
+    76→    76→- verify the current commit ancestry
+    77→    77→- stop immediately if the branch is incorrect
+    78→    78→
+    79→    79→==================================================
+    80→    80→1. BRANCH AND MILESTONE POLICY
+    81→    81→==================================================
+    82→    82→
+    83→    83→Create and switch to:
+    84→    84→
+    85→    85→feature/ai-controlled-financial-execution
+    86→    86→
+    87→    87→Start exactly from:
+    88→    88→
+    89→    89→8f0619654557944ae74a2b8447d9245dd2100318
+    90→    90→
+    91→    91→Create eight real milestone commits:
+    92→    92→
+    93→    93→1. ai6: financial command and execution schema
+    94→    94→2. ai6: secure financial command gateway
+    95→    95→3. ai6: match confirmation and simple allocation execution
+    96→    96→4. ai6: credit duplicate and exception execution
+    97→    97→5. ai6: autonomy policies approvals and compensation controls
+    98→    98→6. ai6: execution center monitoring and recovery
+    99→    99→7. ai6: concurrency security and invariant tests
+   100→   100→8. ai6: documentation verification and artifact
+   101→   101→
+   102→   102→Do not create empty commits.
+   103→   103→
+   104→   104→Do not claim eight commits unless eight actual commits exist.
+   105→   105→
+   106→   106→If milestone areas are consolidated, report the exact actual commit count and
+   107→   107→mapping truthfully.
+   108→   108→
+   109→   109→After each milestone:
+   110→   110→
+   111→   111→- verify the active branch
+   112→   112→- stage only relevant files
+   113→   113→- create a real commit
+   114→   114→- print the complete commit hash
+   115→   115→- run git status --short
+   116→   116→- verify the expected files are inside the commit
+   117→   117→- do not continue if the commit fails
+   118→   118→
+   119→   119→Do not merge into main.
+   120→   120→
+   121→   121→==================================================
+   122→   122→2. FINANCIAL COMMAND ARCHITECTURE
+   123→   123→==================================================
+   124→   124→
+   125→   125→Create a strict financial command layer.
+   126→   126→
+   127→   127→Suggested structure:
+   128→   128→
+   129→   129→src/lib/financial-commands/
+   130→   130→  types.ts
+   131→   131→  schemas.ts
+   132→   132→  registry.ts
+   133→   133→  gateway.ts
+   134→   134→  authorization.ts
+   135→   135→  policy.ts
+   136→   136→  preview.ts
+   137→   137→  execution.ts
+   138→   138→  idempotency.ts
+   139→   139→  leases.ts
+   140→   140→  snapshots.ts
+   141→   141→  invariants.ts
+   142→   142→  compensation.ts
+   143→   143→  audit.ts
+   144→   144→  errors.ts
+   145→   145→
+   146→   146→No AI agent may receive unrestricted Prisma access.
+   147→   147→
+   148→   148→No AI agent may call a financial service directly.
+   149→   149→
+   150→   150→Agents may only submit validated financial command requests through the
+   151→   151→financial command gateway.
+   152→   152→
+   153→   153→Every command must include:
+   154→   154→
+   155→   155→- command type
+   156→   156→- organization ID derived from authenticated context
+   157→   157→- requesting user
+   158→   158→- requesting agent
+   159→   159→- decision case ID
+   160→   160→- evidence references
+   161→   161→- policy decision ID
+   162→   162→- approval ID where required
+   163→   163→- idempotency key
+   164→   164→- correlation ID
+   165→   165→- expected financial impact
+   166→   166→- preview snapshot
+   167→   167→- command parameters
+   168→   168→- creation timestamp
+   169→   169→- expiration timestamp
+   170→   170→- autonomy mode
+   171→   171→- human approval requirement
+   172→   172→
+   173→   173→==================================================
+   174→   174→3. DATABASE MODELS
+   175→   175→==================================================
+   176→   176→
+   177→   177→Create or extend organization-scoped models such as:
+   178→   178→
+   179→   179→- FinancialCommand
+   180→   180→- FinancialCommandParameter
+   181→   181→- FinancialCommandPreview
+   182→   182→- FinancialCommandExecution
+   183→   183→- FinancialCommandResult
+   184→   184→- FinancialExecutionSnapshot
+   185→   185→- FinancialInvariantCheck
+   186→   186→- FinancialCompensationPlan
+   187→   187→- FinancialCompensationExecution
+   188→   188→- FinancialExecutionLease
+   189→   189→- FinancialCommandApproval
+   190→   190→- FinancialPolicyDecision
+   191→   191→- FinancialExecutionLimit
+   192→   192→- FinancialExecutionAudit
+   193→   193→
+   194→   194→FinancialCommand states:
+   195→   195→
+   196→   196→- prepared
+   197→   197→- previewed
+   198→   198→- policy_denied
+   199→   199→- waiting_for_approval
+   200→   200→- approved
+   201→   201→- executing
+   202→   202→- succeeded
+   203→   203→- failed
+   204→   204→- cancelled
+   205→   205→- expired
+   206→   206→- compensated
+   207→   207→- manual_review
+   208→   208→
+   209→   209→Store:
+   210→   210→
+   211→   211→- organization
+   212→   212→- command type
+   213→   213→- source decision case
+   214→   214→- requesting agent
+   215→   215→- requesting user
+   216→   216→- parameters
+   217→   217→- idempotency key
+   218→   218→- preview hash
+   219→   219→- policy decision
+   220→   220→- approval decision
+   221→   221→- execution status
+   222→   222→- before snapshot
+   223→   223→- after snapshot
+   224→   224→- invariant results
+   225→   225→- error classification
+   226→   226→- compensation strategy
+   227→   227→- executed service name
+   228→   228→- correlation ID
+   229→   229→- timestamps
+   230→   230→
+   231→   231→Do not store API keys or provider credentials.
+   232→   232→
+   233→   233→Do not store hidden model reasoning.
+   234→   234→
+   235→   235→==================================================
+   236→   236→4. ALLOWLISTED FINANCIAL COMMANDS
+   237→   237→==================================================
+   238→   238→
+   239→   239→Implement only these command types:
+   240→   240→
+   241→   241→1. confirm_payment_match
+   242→   242→2. allocate_payment_to_single_fee
+   243→   243→3. apply_excess_to_student_credit
+   244→   244→4. consume_student_credit
+   245→   245→5. confirm_duplicate_payment
+   246→   246→6. close_financial_exception
+   247→   247→
+   248→   248→These commands must use existing authoritative services.
+   249→   249→
+   250→   250→Do not implement autonomous execution for:
+   251→   251→
+   252→   252→- refunds
+   253→   253→- refund reversals
+   254→   254→- allocation reversals
+   255→   255→- split allocations
+   256→   256→- multi-student allocations
+   257→   257→- complex multi-fee allocation
+   258→   258→- user changes
+   259→   259→- role changes
+   260→   260→- permission changes
+   261→   261→- exports of sensitive data
+   262→   262→- external-message sending
+   263→   263→
+   264→   264→Complex or forbidden commands must be rejected before execution.
+   265→   265→
+   266→   266→==================================================
+   267→   267→5. EXECUTION MODES
+   268→   268→==================================================
+   269→   269→
+   270→   270→Support four execution modes:
+   271→   271→
+   272→   272→1. preview_only
+   273→   273→
+   274→   274→- create preview
+   275→   275→- perform policy evaluation
+   276→   276→- perform no financial mutation
+   277→   277→
+   278→   278→2. approval_required
+   279→   279→
+   280→   280→- create preview
+   281→   281→- create approval request
+   282→   282→- execute only after valid human approval
+   283→   283→
+   284→   284→3. autonomous_exact_case
+   285→   285→
+   286→   286→- execute only when every strict policy condition passes
+   287→   287→
+   288→   288→4. disabled
+   289→   289→
+   290→   290→- reject command creation or execution
+   291→   291→
+   292→   292→The organization must explicitly enable autonomous_exact_case.
+   293→   293→
+   294→   294→Default all organizations to approval_required or preview_only.
+   295→   295→
+   296→   296→Never silently upgrade an organization to autonomous execution.
+   297→   297→
+   298→   298→==================================================
+   299→   299→6. MATCH CONFIRMATION EXECUTION
+   300→   300→==================================================
+   301→   301→
+   302→   302→Implement controlled payment-match confirmation.
+   303→   303→
+   304→   304→Autonomous execution is allowed only when:
+   305→   305→
+   306→   306→- organization enables autonomous_exact_case
+   307→   307→- exactly one valid student candidate exists
+   308→   308→- deterministic reconciliation score meets configured minimum
+   309→   309→- candidate ID belongs to the same organization
+   310→   310→- payment is unresolved
+   311→   311→- payment is not reversed
+   312→   312→- payment is not refunded
+   313→   313→- payment is not already fully allocated
+   314→   314→- UTR or payment reference is unique when required
+   315→   315→- confirmed payer relationship exists when required
+   316→   316→- no conflicting evidence exists
+   317→   317→- payment amount is below the organization limit
+   318→   318→- daily action count is below the limit
+   319→   319→- daily autonomous amount is below the limit
+   320→   320→- kill switches are inactive
+   321→   321→- decision and evidence have not expired
+   322→   322→- preview hash still matches current database state
+   323→   323→- idempotency key is unused
+   324→   324→- execution lease is acquired
+   325→   325→
+   326→   326→Use the existing authoritative payment-match service.
+   327→   327→
+   328→   328→Do not duplicate match-confirmation logic.
+   329→   329→
+   330→   330→After execution:
+   331→   331→
+   332→   332→- verify the selected match exists
+   333→   333→- verify no competing match was created
+   334→   334→- verify organization ownership
+   335→   335→- record the exact service result
+   336→   336→- emit a domain event through the outbox
+   337→   337→- complete invariant checks
+   338→   338→
+   339→   339→==================================================
+   340→   340→7. SIMPLE ONE-PAYMENT-TO-ONE-FEE ALLOCATION
+   341→   341→==================================================
+   342→   342→
+   343→   343→Implement controlled simple allocation.
+   344→   344→
+   345→   345→Autonomous execution is allowed only when:
+   346→   346→
+   347→   347→- one payment
+   348→   348→- one confirmed student
+   349→   349→- one eligible open fee
+   350→   350→- exact amount match or permitted partial amount
+   351→   351→- no split allocation
+   352→   352→- no multi-student allocation
+   353→   353→- no conflicting evidence
+   354→   354→- payment balance is sufficient
+   355→   355→- fee outstanding balance is sufficient
+   356→   356→- organization amount limit passes
+   357→   357→- existing financial-service preview passes
+   358→   358→- current state matches preview
+   359→   359→- idempotency passes
+   360→   360→- execution lease is acquired
+   361→   361→- kill switches are inactive
+   362→   362→
+   363→   363→Use the existing authoritative allocation service.
+   364→   364→
+   365→   365→Do not recreate allocation calculations in the command layer.
+   366→   366→
+   367→   367→The command layer validates and invokes the existing service.
+   368→   368→
+   369→   369→Post-execution checks must verify:
+   370→   370→
+   371→   371→- allocated amount
+   372→   372→- remaining payment balance
+   373→   373→- remaining fee balance
+   374→   374→- ledger consistency
+   375→   375→- allocation record count
+   376→   376→- payment status
+   377→   377→- fee status
+   378→   378→- no negative balance
+   379→   379→- no over-allocation
+   380→   380→- no duplicate allocation
+   381→   381→- organization scope
+   382→   382→
+   383→   383→==================================================
+   384→   384→8. EXCESS-TO-CREDIT EXECUTION
+   385→   385→==================================================
+   386→   386→
+   387→   387→Implement controlled excess-to-credit handling.
+   388→   388→
+   389→   389→Autonomous execution is allowed only when:
+   390→   390→
+   391→   391→- allocation portion is unambiguous
+   392→   392→- one student is confirmed
+   393→   393→- excess amount is deterministic
+   394→   394→- credit creation is permitted by organization policy
+   395→   395→- excess amount is below the configured credit limit
+   396→   396→- payment has sufficient remaining balance
+   397→   397→- no conflicting evidence exists
+   398→   398→- preview matches current state
+   399→   399→- existing financial service validates the operation
+   400→   400→- kill switches and limits pass
+   401→   401→
+   402→   402→Use the existing authoritative student-credit service.
+   403→   403→
+   404→   404→Post-execution verify:
+   405→   405→
+   406→   406→- exact credit amount
+   407→   407→- correct student
+   408→   408→- correct payment source
+   409→   409→- no duplicate credit creation
+   410→   410→- payment remaining balance
+   411→   411→- ledger integrity
+   412→   412→- audit record
+   413→   413→- organization scope
+   414→   414→
+   415→   415→==================================================
+   416→   416→9. CREDIT CONSUMPTION EXECUTION
+   417→   417→==================================================
+   418→   418→
+   419→   419→Implement controlled credit consumption.
+   420→   420→
+   421→   421→Autonomous execution is allowed only when:
+   422→   422→
+   423→   423→- one student
+   424→   424→- one eligible fee
+   425→   425→- available confirmed credit is sufficient
+   426→   426→- requested amount does not exceed credit balance
+   427→   427→- requested amount does not exceed fee balance
+   428→   428→- organization allows autonomous credit consumption
+   429→   429→- amount is below configured limit
+   430→   430→- no conflicting evidence
+   431→   431→- preview matches current state
+   432→   432→- idempotency and lease checks pass
+   433→   433→- kill switches are inactive
+   434→   434→
+   435→   435→Use the existing authoritative credit-consumption service.
+   436→   436→
+   437→   437→Post-execution verify:
+   438→   438→
+   439→   439→- credit balance
+   440→   440→- fee balance
+   441→   441→- CreditConsumption record
+   442→   442→- no double consumption
+   443→   443→- ledger integrity
+   444→   444→- organization scope
+   445→   445→
+   446→   446→==================================================
+   447→   447→10. DUPLICATE CONFIRMATION
+   448→   448→==================================================
+   449→   449→
+   450→   450→Implement controlled duplicate confirmation.
+   451→   451→
+   452→   452→Autonomous execution may be enabled only when:
+   453→   453→
+   454→   454→- same immutable provider transaction ID or UTR exists
+   455→   455→- same amount exists
+   456→   456→- same transaction date is within configured tolerance
+   457→   457→- duplicate evidence threshold passes
+   458→   458→- payment is not already allocated inconsistently
+   459→   459→- organization policy permits autonomous duplicate confirmation
+   460→   460→- no unresolved conflict exists
+   461→   461→- original transaction is organization-scoped
+   462→   462→- decision is fully auditable
+   463→   463→
+   464→   464→Duplicate confirmation must not delete records.
+   465→   465→
+   466→   466→Preserve:
+   467→   467→
+   468→   468→- original payment
+   469→   469→- duplicate payment
+   470→   470→- evidence
+   471→   471→- decision
+   472→   472→- audit history
+   473→   473→
+   474→   474→Do not automatically refund or reverse a duplicate.
+   475→   475→
+   476→   476→==================================================
+   477→   477→11. FINANCIAL EXCEPTION CLOSURE
+   478→   478→==================================================
+   479→   479→
+   480→   480→Implement controlled exception closure.
+   481→   481→
+   482→   482→Allow closure only when:
+   483→   483→
+   484→   484→- exception type is allowlisted
+   485→   485→- resolution action is non-destructive
+   486→   486→- required evidence exists
+   487→   487→- no unresolved financial conflict remains
+   488→   488→- closing user or agent has permission
+   489→   489→- organization policy allows closure
+   490→   490→- approval exists where required
+   491→   491→
+   492→   492→Allow autonomous closure only for low-risk exception types such as:
+   493→   493→
+   494→   494→- missing evidence resolved
+   495→   495→- duplicate investigation completed
+   496→   496→- unsupported import row corrected
+   497→   497→- no-action-required classification
+   498→   498→
+   499→   499→Do not autonomously close:
+   500→   500→
+   501→   501→- suspected fraud
+   502→   502→- refund conflict
+   503→   503→- reversal conflict
+   504→   504→- disputed payment
+   505→   505→- cross-student conflict
+   506→   506→- large-value unresolved payment
+   507→   507→
+   508→   508→==================================================
+   509→   509→12. FINANCIAL PREVIEW ENGINE
+   510→   510→==================================================
+   511→   511→
+   512→   512→Every command must create a deterministic preview before execution.
+   513→   513→
+   514→   514→Preview must include:
+   515→   515→
+   516→   516→- payment state before
+   517→   517→- student state before
+   518→   518→- fee state before
+   519→   519→- credit state before
+   520→   520→- proposed records
+   521→   521→- projected balances
+   522→   522→- projected statuses
+   523→   523→- projected ledger effect
+   524→   524→- expected audit events
+   525→   525→- expected domain events
+   526→   526→- warnings
+   527→   527→- policy requirements
+   528→   528→- compensation strategy
+   529→   529→- preview hash
+   530→   530→
+   531→   531→The preview must use authoritative service validation or an equivalent dry-run
+   532→   532→path based on the same rules.
+   533→   533→
+   534→   534→Do not maintain a second incompatible financial rule engine.
+   535→   535→
+   536→   536→At execution time:
+   537→   537→
+   538→   538→- reload current database state
+   539→   539→- regenerate or validate preview
+   540→   540→- compare preview hash
+   541→   541→- reject stale previews
+   542→   542→- reject changed balances
+   543→   543→- reject changed fee status
+   544→   544→- reject changed payment status
+   545→   545→- reject changed match state
+   546→   546→
+   547→   547→==================================================
+   548→   548→13. POLICY-CONTROLLED AUTONOMY
+   549→   549→==================================================
+   550→   550→
+   551→   551→Extend financial autonomy policies.
+   552→   552→
+   553→   553→Per-command policy fields:
+   554→   554→
+   555→   555→- enabled
+   556→   556→- execution mode
+   557→   557→- maximum command amount
+   558→   558→- maximum daily autonomous amount
+   559→   559→- maximum daily autonomous command count
+   560→   560→- minimum deterministic score
+   561→   561→- required confidence band
+   562→   562→- unique UTR required
+   563→   563→- confirmed payer relationship required
+   564→   564→- exact amount match required
+   565→   565→- exactly one candidate required
+   566→   566→- no conflicting evidence required
+   567→   567→- allowed branches
+   568→   568→- allowed fee categories
+   569→   569→- allowed payment methods
+   570→   570→- allowed users
+   571→   571→- allowed roles
+   572→   572→- business-hours restriction
+   573→   573→- shadow-mode requirement
+   574→   574→- minimum shadow agreement rate
+   575→   575→- approval threshold
+   576→   576→- execution timeout
+   577→   577→- compensation required
+   578→   578→- cooldown period
+   579→   579→- automatic-pause threshold
+   580→   580→
+   581→   581→Policies must be organization-scoped.
+   582→   582→
+   583→   583→Owner may configure all policies.
+   584→   584→
+   585→   585→Administrator may configure only when granted explicit permission.
+   586→   586→
+   587→   587→Finance Manager may approve eligible prepared commands.
+   588→   588→
+   589→   589→Operators cannot configure autonomous policy.
+   590→   590→
+   591→   591→==================================================
+   592→   592→14. SHADOW-TO-LIVE PROMOTION
+   593→   593→==================================================
+   594→   594→
+   595→   595→Implement policy promotion states:
+   596→   596→
+   597→   597→- draft
+   598→   598→- shadow
+   599→   599→- approval_only
+   600→   600→- limited_live
+   601→   601→- paused
+   602→   602→- disabled
+   603→   603→
+   604→   604→A command policy may move to limited_live only when:
+   605→   605→
+   606→   606→- organization owner approves
+   607→   607→- minimum shadow case count is reached
+   608→   608→- minimum agreement threshold is reached
+   609→   609→- no unresolved critical safety event exists
+   610→   610→- amount limit is configured
+   611→   611→- daily count limit is configured
+   612→   612→- kill switch is operational
+   613→   613→- compensation strategy exists
+   614→   614→- audit logging is active
+   615→   615→
+   616→   616→For development and synthetic data, allow administrators to mark evaluation
+   617→   617→requirements as synthetic-demo-only.
+   618→   618→
+   619→   619→Clearly label such policies as not real-world validated.
+   620→   620→
+   621→   621→Do not claim production accuracy.
+   622→   622→
+   623→   623→==================================================
+   624→   624→15. APPROVAL SECURITY
+   625→   625→==================================================
+   626→   626→
+   627→   627→Approval requirements:
+   628→   628→
+   629→   629→- approval belongs to the same organization
+   630→   630→- approver has the required permission
+   631→   631→- approval is not expired
+   632→   632→- approval was not already used
+   633→   633→- command parameters match approval parameters
+   634→   634→- preview hash matches
+   635→   635→- policy decision matches
+   636→   636→- command remains executable
+   637→   637→- approval replay is rejected
+   638→   638→- forged approval ID is rejected
+   639→   639→- cross-tenant approval is rejected
+   640→   640→
+   641→   641→Approval must be single-use.
+   642→   642→
+   643→   643→Record:
+   644→   644→
+   645→   645→- approver
+   646→   646→- decision
+   647→   647→- reason
+   648→   648→- timestamp
+   649→   649→- IP/session metadata where available
+   650→   650→- command hash
+   651→   651→- preview hash
+   652→   652→- policy state
+   653→   653→
+   654→   654→Approval itself must not bypass financial-service validation.
+   655→   655→
+   656→   656→==================================================
+   657→   657→16. IDEMPOTENCY
+   658→   658→==================================================
+   659→   659→
+   660→   660→Every financial command requires an idempotency key.
+   661→   661→
+   662→   662→The idempotency key scope must include:
+   663→   663→
+   664→   664→- organization
+   665→   665→- command type
+   666→   666→- relevant source record
+   667→   667→- logical requested operation
+   668→   668→
+   669→   669→Required behavior:
+   670→   670→
+   671→   671→First request:
+   672→   672→
+   673→   673→- execute once
+   674→   674→- store result
+   675→   675→
+   676→   676→Repeated request with same key and same parameters:
+   677→   677→
+   678→   678→- return the original result
+   679→   679→- perform no second mutation
+   680→   680→
+   681→   681→Repeated request with same key but different parameters:
+   682→   682→
+   683→   683→- reject with idempotency conflict
+   684→   684→
+   685→   685→Concurrent same-key requests:
+   686→   686→
+   687→   687→- only one execution may run
+   688→   688→- all others must return the committed result or controlled in-progress status
+   689→   689→
+   690→   690→Idempotency records must survive application restart.
+   691→   691→
+   692→   692→==================================================
+   693→   693→17. CONCURRENCY AND EXECUTION LEASES
+   694→   694→==================================================
+   695→   695→
+   696→   696→Use PostgreSQL transaction safety and locking.
+   697→   697→
+   698→   698→Implement:
+   699→   699→
+   700→   700→- execution lease
+   701→   701→- lease owner
+   702→   702→- lease expiration
+   703→   703→- heartbeat where needed
+   704→   704→- stale lease recovery
+   705→   705→- row locking or equivalent concurrency protection
+   706→   706→- transaction isolation appropriate for financial execution
+   707→   707→- duplicate execution prevention
+   708→   708→- command state transition validation
+   709→   709→
+   710→   710→Required concurrency tests:
+   711→   711→
+   712→   712→- two agents confirm the same match
+   713→   713→- two agents allocate the same payment
+   714→   714→- two agents consume the same credit
+   715→   715→- two agents create the same excess credit
+   716→   716→- approval and autonomous execution race
+   717→   717→- command cancellation and execution race
+   718→   718→- stale preview versus updated payment
+   719→   719→- stale lease recovery
+   720→   720→
+   721→   721→Only one valid financial mutation may succeed.
+   722→   722→
+   723→   723→==================================================
+   724→   724→18. POST-EXECUTION INVARIANTS
+   725→   725→==================================================
+   726→   726→
+   727→   727→After every successful command, verify relevant invariants.
+   728→   728→
+   729→   729→Payment invariants:
+   730→   730→
+   731→   731→- allocated + credited + refunded does not exceed valid payment amount
+   732→   732→- remaining balance is non-negative
+   733→   733→- no duplicate active allocation
+   734→   734→- status matches financial state
+   735→   735→
+   736→   736→Fee invariants:
+   737→   737→
+   738→   738→- paid amount does not exceed fee amount
+   739→   739→- outstanding balance is non-negative
+   740→   740→- status matches balance
+   741→   741→
+   742→   742→Credit invariants:
+   743→   743→
+   744→   744→- available credit is non-negative
+   745→   745→- consumed credit does not exceed created credit
+   746→   746→- credit source is traceable
+   747→   747→
+   748→   748→Match invariants:
+   749→   749→
+   750→   750→- confirmed match belongs to the organization
+   751→   751→- payment does not have conflicting active confirmations
+   752→   752→
+   753→   753→Ledger invariants:
+   754→   754→
+   755→   755→- entries balance
+   756→   756→- source records are traceable
+   757→   757→- no duplicate ledger effect for one command
+   758→   758→
+   759→   759→If a post-execution invariant fails:
+   760→   760→
+   761→   761→- mark command failed_safety_check
+   762→   762→- activate automatic organization execution pause
+   763→   763→- prevent new autonomous commands
+   764→   764→- create critical audit event
+   765→   765→- create compensation or manual-recovery case
+   766→   766→- do not silently continue
+   767→   767→
+   768→   768→==================================================
+   769→   769→19. COMPENSATION AND REVERSAL STRATEGY
+   770→   770→==================================================
+   771→   771→
+   772→   772→Do not automatically run refunds or reversals in this checkpoint.
+   773→   773→
+   774→   774→For every executable command, create a compensation plan.
+   775→   775→
+   776→   776→Examples:
+   777→   777→
+   778→   778→Match confirmation:
+   779→   779→
+   780→   780→- unconfirm or supersede through approved service where supported
+   781→   781→
+   782→   782→Simple allocation:
+   783→   783→
+   784→   784→- prepare allocation reversal command for human review
+   785→   785→
+   786→   786→Credit creation:
+   787→   787→
+   788→   788→- prepare credit adjustment or reversal request
+   789→   789→
+   790→   790→Credit consumption:
+   791→   791→
+   792→   792→- prepare compensating credit restoration and fee adjustment request
+   793→   793→
+   794→   794→Duplicate confirmation:
+   795→   795→
+   796→   796→- prepare duplicate-decision reversal
+   797→   797→
+   798→   798→Exception closure:
+   799→   799→
+   800→   800→- reopen exception
+   801→   801→
+   802→   802→Compensation plans must contain:
+   803→   803→
+   804→   804→- original command
+   805→   805→- affected records
+   806→   806→- expected reverse effect
+   807→   807→- required permission
+   808→   808→- human approval requirement
+   809→   809→- expiration
+   810→   810→- safety warnings
+   811→   811→
+   812→   812→In AI-6, compensation plans are prepared but destructive compensation remains
+   813→   813→human-approved.
+   814→   814→
+   815→   815→==================================================
+   816→   816→20. AUTOMATIC PAUSE AND KILL SWITCHES
+   817→   817→==================================================
+   818→   818→
+   819→   819→Check before command creation, preview and execution:
+   820→   820→
+   821→   821→- global AI kill switch
+   822→   822→- organization AI kill switch
+   823→   823→- financial-autonomy kill switch
+   824→   824→- provider kill switch
+   825→   825→- model kill switch
+   826→   826→- agent kill switch
+   827→   827→- command-type kill switch
+   828→   828→
+   829→   829→Automatically pause autonomous execution when:
+   830→   830→
+   831→   831→- invariant failure occurs
+   832→   832→- repeated execution failures exceed threshold
+   833→   833→- duplicate-idempotency conflicts exceed threshold
+   834→   834→- daily amount limit is exceeded
+   835→   835→- policy-denial spike occurs
+   836→   836→- cross-tenant attempt occurs
+   837→   837→- unauthorized tool attempt occurs
+   838→   838→
+   839→   839→Automatic pause must:
+   840→   840→
+   841→   841→- block new autonomous execution
+   842→   842→- preserve approval-required mode where safe
+   843→   843→- retain audit history
+   844→   844→- notify authorized users in-app
+   845→   845→- never delete financial records
+   846→   846→
+   847→   847→==================================================
+   848→   848→21. FINANCIAL EXECUTION CENTER UI
+   849→   849→==================================================
+   850→   850→
+   851→   851→Add a Financial Execution Center without redesigning the application.
+   852→   852→
+   853→   853→Sections:
+   854→   854→
+   855→   855→- Prepared Commands
+   856→   856→- Waiting for Approval
+   857→   857→- Autonomous Exact Cases
+   858→   858→- Executing
+   859→   859→- Completed
+   860→   860→- Failed
+   861→   861→- Cancelled
+   862→   862→- Compensation Required
+   863→   863→- Policy Status
+   864→   864→- Kill Switches
+   865→   865→- Daily Limits
+   866→   866→- Execution Metrics
+   867→   867→
+   868→   868→Each command view should show:
+   869→   869→
+   870→   870→- command type
+   871→   871→- source payment
+   872→   872→- student
+   873→   873→- fee
+   874→   874→- amount
+   875→   875→- requesting agent
+   876→   876→- evidence
+   877→   877→- deterministic score
+   878→   878→- preview
+   879→   879→- policy decision
+   880→   880→- approval status
+   881→   881→- before snapshot
+   882→   882→- after snapshot
+   883→   883→- invariant results
+   884→   884→- idempotency key status
+   885→   885→- execution timeline
+   886→   886→- compensation plan
+   887→   887→- audit records
+   888→   888→
+   889→   889→Controls:
+   890→   890→
+   891→   891→- approve
+   892→   892→- reject
+   893→   893→- cancel before execution
+   894→   894→- pause autonomy
+   895→   895→- resume autonomy
+   896→   896→- retry only where safe
+   897→   897→- open affected records
+   898→   898→- request manual review
+   899→   899→
+   900→   900→Never display:
+   901→   901→
+   902→   902→- API keys
+   903→   903→- hidden reasoning
+   904→   904→- system prompts
+   905→   905→- raw provider errors
+   906→   906→- unrestricted bank details
+   907→   907→- cross-tenant identifiers
+   908→   908→
+   909→   909→==================================================
+   910→   910→22. NATURAL-LANGUAGE COMMAND CENTER INTEGRATION
+   911→   911→==================================================
+   912→   912→
+   913→   913→Extend the existing Operations Command Center.
+   914→   914→
+   915→   915→Allow commands such as:
+   916→   916→
+   917→   917→- Prepare a match confirmation for this payment.
+   918→   918→- Preview allocating this payment to the suggested fee.
+   919→   919→- Show financial commands waiting for approval.
+   920→   920→- Explain why this command was denied.
+   921→   921→- Show today’s autonomous execution total.
+   922→   922→- Pause autonomous allocation.
+   923→   923→- Build a compensation plan for this allocation.
+   924→   924→- Show failed financial invariant checks.
+   925→   925→
+   926→   926→Natural-language input may:
+   927→   927→
+   928→   928→- create a preview
+   929→   929→- create a prepared command
+   930→   930→- create an approval request
+   931→   931→- display status
+   932→   932→
+   933→   933→Natural-language input must not directly bypass:
+   934→   934→
+   935→   935→- authorization
+   936→   936→- policy checks
+   937→   937→- preview validation
+   938→   938→- approval
+   939→   939→- idempotency
+   940→   940→- execution leases
+   941→   941→- financial service validation
+   942→   942→
+   943→   943→Direct hidden financial mutation is forbidden.
+   944→   944→
+   945→   945→==================================================
+   946→   946→23. EVENT-DRIVEN FINANCIAL COMMANDS
+   947→   947→==================================================
+   948→   948→
+   949→   949→Connect existing domain events carefully.
+   950→   950→
+   951→   951→Examples:
+   952→   952→
+   953→   953→reconciliation.resolved
+   954→   954→→ evaluate match-confirmation policy
+   955→   955→→ create preview
+   956→   956→→ create approval or autonomous-exact-case command
+   957→   957→
+   958→   958→payment.matched
+   959→   959→→ evaluate simple-allocation policy
+   960→   960→→ create allocation preview
+   961→   961→
+   962→   962→payment.allocated
+   963→   963→→ evaluate excess-to-credit policy when a valid excess remains
+   964→   964→
+   965→   965→approval.accepted
+   966→   966→→ validate and execute prepared command
+   967→   967→
+   968→   968→payment.duplicate_suspected
+   969→   969→→ evaluate duplicate-confirmation policy
+   970→   970→
+   971→   971→exception evidence resolved
+   972→   972→→ evaluate exception-closure policy
+   973→   973→
+   974→   974→Every event-triggered command must enforce:
+   975→   975→
+   976→   976→- event idempotency
+   977→   977→- organization policy
+   978→   978→- kill switches
+   979→   979→- command limits
+   980→   980→- current-state validation
+   981→   981→- workflow concurrency limit
+   982→   982→- execution lease
+   983→   983→- audit logging
+   984→   984→
+   985→   985→Do not create infinite event loops.
+   986→   986→
+   987→   987→A command-generated event must contain causation metadata.
+   988→   988→
+   989→   989→==================================================
+   990→   990→24. AUTHORIZATION
+   991→   991→==================================================
+   992→   992→
+   993→   993→Add permissions such as:
+   994→   994→
+   995→   995→- financial_commands.view
+   996→   996→- financial_commands.prepare
+   997→   997→- financial_commands.approve
+   998→   998→- financial_commands.execute
+   999→   999→- financial_commands.cancel
+  1000→  1000→- financial_commands.audit
+  1001→  1001→- financial_autonomy.view
+  1002→  1002→- financial_autonomy.configure
+  1003→  1003→- financial_autonomy.pause
+  1004→  1004→- compensation_plans.view
+  1005→  1005→- compensation_plans.approve
+  1006→  1006→
+  1007→  1007→Suggested access:
+  1008→  1008→
+  1009→  1009→Owner:
+  1010→  1010→
+  1011→  1011→- all permissions
+  1012→  1012→
+  1013→  1013→Administrator:
+  1014→  1014→
+  1015→  1015→- view, prepare, approve, execute, cancel, audit and configure where explicitly
+  1016→  1016→  granted
+  1017→  1017→
+  1018→  1018→Finance Manager:
+  1019→  1019→
+  1020→  1020→- view
+  1021→  1021→- prepare
+  1022→  1022→- approve eligible commands
+  1023→  1023→- cancel pending commands
+  1024→  1024→- review compensation plans
+  1025→  1025→
+  1026→  1026→Operator:
+  1027→  1027→
+  1028→  1028→- view
+  1029→  1029→- prepare previews
+  1030→  1030→- cannot approve own financial commands unless organization policy explicitly
+  1031→  1031→  permits and separation-of-duties rules allow it
+  1032→  1032→
+  1033→  1033→Viewer:
+  1034→  1034→
+  1035→  1035→- authorized summaries only
+  1036→  1036→
+  1037→  1037→Auditor:
+  1038→  1038→
+  1039→  1039→- view commands, policies, snapshots, invariants and audit records
+  1040→  1040→- cannot prepare, approve or execute
+  1041→  1041→
+  1042→  1042→Deny by default.
+  1043→  1043→
+  1044→  1044→Support separation of duties:
+  1045→  1045→
+  1046→  1046→- requester and approver may be required to differ
+  1047→  1047→- agent-created command requires human approver when policy requires
+  1048→  1048→- high-value command always requires a second human role
+  1049→  1049→
+  1050→  1050→==================================================
+  1051→  1051→25. REQUIRED SECURITY TESTS
+  1052→  1052→==================================================
+  1053→  1053→
+  1054→  1054→Test:
+  1055→  1055→
+  1056→  1056→- unauthenticated command rejected
+  1057→  1057→- inactive user rejected
+  1058→  1058→- inactive membership rejected
+  1059→  1059→- disabled organization rejected
+  1060→  1060→- missing permission rejected
+  1061→  1061→- cross-tenant payment rejected
+  1062→  1062→- cross-tenant student rejected
+  1063→  1063→- cross-tenant fee rejected
+  1064→  1064→- cross-tenant approval rejected
+  1065→  1065→- forged approval rejected
+  1066→  1066→- expired approval rejected
+  1067→  1067→- replayed approval rejected
+  1068→  1068→- altered command parameters rejected
+  1069→  1069→- altered preview hash rejected
+  1070→  1070→- unauthorized command type rejected
+  1071→  1071→- AI-invented record ID rejected
+  1072→  1072→- unregistered tool rejected
+  1073→  1073→- direct Prisma mutation request rejected
+  1074→  1074→- attempted SQL rejected
+  1075→  1075→- arbitrary HTTP request rejected
+  1076→  1076→- prompt-injection attempt rejected
+  1077→  1077→- kill switch blocks execution
+  1078→  1078→- paused autonomy blocks execution
+  1079→  1079→- budget limit blocks execution
+  1080→  1080→- amount limit blocks execution
+  1081→  1081→- daily count limit blocks execution
+  1082→  1082→- daily amount limit blocks execution
+  1083→  1083→- separation-of-duties enforced
+  1084→  1084→- forbidden financial action rejected
+  1085→  1085→
+  1086→  1086→==================================================
+  1087→  1087→26. REQUIRED FINANCIAL TESTS
+  1088→  1088→==================================================
+  1089→  1089→
+  1090→  1090→Match confirmation:
+  1091→  1091→
+  1092→  1092→- valid approval-required confirmation
+  1093→  1093→- valid autonomous exact-case confirmation
+  1094→  1094→- low score rejected
+  1095→  1095→- multiple candidates rejected
+  1096→  1096→- conflicting evidence rejected
+  1097→  1097→- duplicate reference rejected
+  1098→  1098→- stale preview rejected
+  1099→  1099→- same match idempotently returned
+  1100→  1100→
+  1101→  1101→Simple allocation:
+  1102→  1102→
+  1103→  1103→- exact amount allocation
+  1104→  1104→- permitted partial allocation
+  1105→  1105→- over-allocation rejected
+  1106→  1106→- fee overpayment rejected
+  1107→  1107→- insufficient payment balance rejected
+  1108→  1108→- wrong student rejected
+  1109→  1109→- closed fee rejected
+  1110→  1110→- stale fee balance rejected
+  1111→  1111→- duplicate allocation prevented
+  1112→  1112→- same idempotency key returns original result
+  1113→  1113→
+  1114→  1114→Excess credit:
+  1115→  1115→
+  1116→  1116→- valid excess credit creation
+  1117→  1117→- excess amount mismatch rejected
+  1118→  1118→- duplicate credit prevented
+  1119→  1119→- amount limit enforced
+  1120→  1120→- wrong student rejected
+  1121→  1121→
+  1122→  1122→Credit consumption:
+  1123→  1123→
+  1124→  1124→- valid consumption
+  1125→  1125→- insufficient credit rejected
+  1126→  1126→- fee overpayment rejected
+  1127→  1127→- duplicate consumption prevented
+  1128→  1128→- concurrent consumption allows one success
+  1129→  1129→
+  1130→  1130→Duplicate confirmation:
+  1131→  1131→
+  1132→  1132→- exact duplicate confirmed
+  1133→  1133→- weak duplicate evidence rejected
+  1134→  1134→- cross-tenant original rejected
+  1135→  1135→- allocated conflict requires review
+  1136→  1136→
+  1137→  1137→Exception closure:
+  1138→  1138→
+  1139→  1139→- safe exception closed
+  1140→  1140→- high-risk exception requires approval
+  1141→  1141→- fraud-related exception cannot auto-close
+  1142→  1142→- unresolved evidence prevents closure
+  1143→  1143→
+  1144→  1144→==================================================
+  1145→  1145→27. CONCURRENCY TESTS
+  1146→  1146→==================================================
+  1147→  1147→
+  1148→  1148→Use real PostgreSQL.
+  1149→  1149→
+  1150→  1150→Test concurrent execution for:
+  1151→  1151→
+  1152→  1152→- match confirmation
+  1153→  1153→- payment allocation
+  1154→  1154→- excess credit creation
+  1155→  1155→- credit consumption
+  1156→  1156→- duplicate confirmation
+  1157→  1157→- approval consumption
+  1158→  1158→- command cancellation
+  1159→  1159→- idempotency
+  1160→  1160→
+  1161→  1161→Required result:
+  1162→  1162→
+  1163→  1163→- exactly one authoritative mutation
+  1164→  1164→- no duplicate allocation
+  1165→  1165→- no duplicate credit
+  1166→  1166→- no double credit consumption
+  1167→  1167→- no double ledger entry
+  1168→  1168→- no negative balance
+  1169→  1169→- all losing requests receive a controlled result
+  1170→  1170→
+  1171→  1171→Do not rely only on mocked concurrency tests.
+  1172→  1172→
+  1173→  1173→==================================================
+  1174→  1174→28. FAILURE AND RECOVERY TESTS
+  1175→  1175→==================================================
+  1176→  1176→
+  1177→  1177→Test:
+  1178→  1178→
+  1179→  1179→- service failure before transaction commit
+  1180→  1180→- failure after preview but before execution
+  1181→  1181→- invariant failure after execution
+  1182→  1182→- provider/model failure before command creation
+  1183→  1183→- application restart with pending command
+  1184→  1184→- stale execution lease
+  1185→  1185→- duplicate event delivery
+  1186→  1186→- failed audit write
+  1187→  1187→- failed outbox event creation
+  1188→  1188→- compensation-plan creation failure
+  1189→  1189→- automatic autonomy pause
+  1190→  1190→
+  1191→  1191→Financial transaction and event-outbox behavior must remain consistent.
+  1192→  1192→
+  1193→  1193→Do not report success when audit or event persistence required by the command
+  1194→  1194→failed.
+  1195→  1195→
+  1196→  1196→==================================================
+  1197→  1197→29. DATABASE-BACKED EXECUTION PROOF
+  1198→  1198→==================================================
+  1199→  1199→
+  1200→  1200→For every executable command, capture:
+  1201→  1201→
+  1202→  1202→Before:
+  1203→  1203→
+  1204→  1204→- Payment
+  1205→  1205→- PaymentMatch
+  1206→  1206→- PaymentAllocation
+  1207→  1207→- StudentCredit
+  1208→  1208→- CreditConsumption
+  1209→  1209→- FeeInstance
+  1210→  1210→- ledger records
+  1211→  1211→- command records
+  1212→  1212→- audit records
+  1213→  1213→
+  1214→  1214→Execute through the financial command gateway.
+  1215→  1215→
+  1216→  1216→After:
+  1217→  1217→
+  1218→  1218→- verify exactly the expected mutation occurred
+  1219→  1219→- verify no unrelated record changed
+  1220→  1220→- verify ledger state
+  1221→  1221→- verify audit state
+  1222→  1222→- verify event outbox state
+  1223→  1223→- verify invariant records
+  1224→  1224→- verify idempotency record
+  1225→  1225→- verify organization isolation
+  1226→  1226→
+  1227→  1227→Also run commands twice with the same idempotency key.
+  1228→  1228→
+  1229→  1229→The second execution must create no additional mutation.
+  1230→  1230→
+  1231→  1231→==================================================
+  1232→  1232→30. REGRESSION VERIFICATION
+  1233→  1233→==================================================
+  1234→  1234→
+  1235→  1235→Run:
+  1236→  1236→
+  1237→  1237→- fresh PostgreSQL migration
+  1238→  1238→- Prisma validation and generation
+  1239→  1239→- typecheck
+  1240→  1240→- lint
+  1241→  1241→- all existing 717 tests
+  1242→  1242→- all new financial-command tests
+  1243→  1243→- all concurrency tests
+  1244→  1244→- all authorization tests
+  1245→  1245→- all failure-recovery tests
+  1246→  1246→- ledger tests
+  1247→  1247→- production build
+  1248→  1248→- fresh 23-state accessibility scan
+  1249→  1249→
+  1250→  1250→Required:
+  1251→  1251→
+  1252→  1252→- zero TypeScript errors
+  1253→  1253→- zero lint errors or warnings
+  1254→  1254→- zero skipped required tests
+  1255→  1255→- all prior tests remain passing
+  1256→  1256→- all new tests pass
+  1257→  1257→- no paid provider calls
+  1258→  1258→- no external messages
+  1259→  1259→- no unauthorized financial mutation
+  1260→  1260→- no duplicate financial effect
+  1261→  1261→- production build passes
+  1262→  1262→- accessibility 23/23 clean
+  1263→  1263→
+  1264→  1264→==================================================
+  1265→  1265→31. DOCUMENTATION
+  1266→  1266→==================================================
+  1267→  1267→
+  1268→  1268→Create:
+  1269→  1269→
+  1270→  1270→docs/financial-autonomy/ARCHITECTURE.md
+  1271→  1271→docs/financial-autonomy/COMMAND_GATEWAY.md
+  1272→  1272→docs/financial-autonomy/EXECUTION_MODES.md
+  1273→  1273→docs/financial-autonomy/POLICY_ENGINE.md
+  1274→  1274→docs/financial-autonomy/PREVIEWS.md
+  1275→  1275→docs/financial-autonomy/IDEMPOTENCY.md
+  1276→  1276→docs/financial-autonomy/CONCURRENCY.md
+  1277→  1277→docs/financial-autonomy/INVARIANTS.md
+  1278→  1278→docs/financial-autonomy/COMPENSATION.md
+  1279→  1279→docs/financial-autonomy/APPROVAL_SECURITY.md
+  1280→  1280→docs/financial-autonomy/KILL_SWITCHES.md
+  1281→  1281→docs/financial-autonomy/OPERATIONS_CENTER.md
+  1282→  1282→docs/financial-autonomy/SECURITY.md
+  1283→  1283→
+  1284→  1284→Create:
+  1285→  1285→
+  1286→  1286→docs/checkpoint-ai-6/BASELINE.md
+  1287→  1287→docs/checkpoint-ai-6/FINAL_VERIFICATION.md
+  1288→  1288→docs/checkpoint-ai-6/TEST_MATRIX.md
+  1289→  1289→docs/checkpoint-ai-6/REMAINING_RISKS.md
+  1290→  1290→
+  1291→  1291→Update:
+  1292→  1292→
+  1293→  1293→README.md
+  1294→  1294→docs/ARCHITECTURE.md
+  1295→  1295→docs/ROADMAP.md
+  1296→  1296→.env.example
+  1297→  1297→docker-compose.yml where necessary
+  1298→  1298→
+  1299→  1299→Use accurate wording:
+  1300→  1300→
+  1301→  1301→“Policy-controlled agentic financial execution through deterministic,
+  1302→  1302→transaction-safe financial services.”
+  1303→  1303→
+  1304→  1304→Do not claim unrestricted autonomy.
+  1305→  1305→
+  1306→  1306→Do not claim real-world validation.
+  1307→  1307→
+  1308→  1308→==================================================
+  1309→  1309→32. VERIFICATION ARTIFACT
+  1310→  1310→==================================================
+  1311→  1311→
+  1312→  1312→Create:
+  1313→  1313→
+  1314→  1314→FeeMatchOps_AI_CHECKPOINT_6_VERIFY.zip
+  1315→  1315→
+  1316→  1316→Target size:
+  1317→  1317→
+  1318→  1318→Under 20 MB
+  1319→  1319→
+  1320→  1320→Include:
+  1321→  1321→
+  1322→  1322→- schema and migration
+  1323→  1323→- financial command gateway
+  1324→  1324→- policy evaluator
+  1325→  1325→- preview engine
+  1326→  1326→- execution services
+  1327→  1327→- idempotency implementation
+  1328→  1328→- lease and concurrency implementation
+  1329→  1329→- invariant checker
+  1330→  1330→- compensation plans
+  1331→  1331→- event integration
+  1332→  1332→- API routes
+  1333→  1333→- Financial Execution Center UI
+  1334→  1334→- tests
+  1335→  1335→- concurrency logs
+  1336→  1336→- database execution proof
+  1337→  1337→- build result
+  1338→  1338→- fresh accessibility result
+  1339→  1339→- documentation
+  1340→  1340→- changed-files patch
+  1341→  1341→- manifest
+  1342→  1342→- AI_CHECKPOINT_6_PROOF.txt
+  1343→  1343→
+  1344→  1344→Exclude:
+  1345→  1345→
+  1346→  1346→- .env
+  1347→  1347→- API keys
+  1348→  1348→- databases
+  1349→  1349→- uploads
+  1350→  1350→- customer data
+  1351→  1351→- real student information
+  1352→  1352→- node_modules
+  1353→  1353→- .next
+  1354→  1354→- old ZIP files
+  1355→  1355→- cloud temporary files
+  1356→  1356→
+  1357→  1357→Extract the artifact into a clean directory.
+  1358→  1358→
+  1359→  1359→Verify every manifest entry.
+  1360→  1360→
+  1361→  1361→Verify no unexpected files exist.
+  1362→  1362→
+  1363→  1363→Run a secret scan.
+  1364→  1364→
+  1365→  1365→Compute SHA-256.
+  1366→  1366→
+  1367→  1367→==================================================
+  1368→  1368→33. STOP CONDITION
+  1369→  1369→==================================================
+  1370→  1370→
+  1371→  1371→Do not implement autonomous refunds.
+  1372→  1372→Do not implement autonomous reversals.
+  1373→  1373→Do not implement autonomous split allocations.
+  1374→  1374→Do not implement autonomous multi-student allocations.
+  1375→  1375→Do not send real external messages.
+  1376→  1376→Do not merge into main.
+  1377→  1377→Do not create cron jobs.
+  1378→  1378→Do not begin another checkpoint.
+  1379→  1379→
+  1380→  1380→Return:
+  1381→  1381→
+  1382→  1382→1. Branch
+  1383→  1383→2. Actual milestone commit count and full hashes
+  1384→  1384→3. Financial command types implemented
+  1385→  1385→4. Execution modes implemented
+  1386→  1386→5. Match-confirmation result
+  1387→  1387→6. Simple-allocation result
+  1388→  1388→7. Excess-to-credit result
+  1389→  1389→8. Credit-consumption result
+  1390→  1390→9. Duplicate-confirmation result
+  1391→  1391→10. Exception-closure result
+  1392→  1392→11. Policy and shadow-to-live result
+  1393→  1393→12. Approval-security result
+  1394→  1394→13. Idempotency result
+  1395→  1395→14. PostgreSQL concurrency result
+  1396→  1396→15. Post-execution invariant result
+  1397→  1397→16. Compensation-plan result
+  1398→  1398→17. Kill-switch and automatic-pause result
+  1399→  1399→18. Financial Execution Center result
+  1400→  1400→19. Total new tests
+  1401→  1401→20. Total regression tests
+  1402→  1402→21. Database-backed execution proof
+  1403→  1403→22. No-duplicate-financial-effect proof
+  1404→  1404→23. Build result
+  1405→  1405→24. Fresh accessibility result
+  1406→  1406→25. Artifact path, size and SHA-256
+  1407→  1407→26. Remaining risks
+  1408→  1408→27. Confirmation main was not merged
+  1409→  1409→28. Confirmation of zero scheduled tasks

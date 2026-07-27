@@ -167,3 +167,69 @@ export async function unmarkPaymentDuplicate(
     }
   })
 }
+
+/**
+ * Transaction-aware variant of markPaymentDuplicate.
+ */
+export async function markPaymentDuplicateTx(
+  tx: Prisma.TransactionClient,
+  ctx: FinancialContext,
+  input: {
+    paymentId: string
+    originalPaymentId: string
+    reason: string
+    note?: string
+    idempotencyKey?: string
+  },
+): Promise<FinancialResult<MarkPaymentDuplicateResult>> {
+  try {
+    const payment = await tx.payment.findFirst({
+      where: { id: input.paymentId, organizationId: ctx.organizationId },
+      select: { id: true, status: true, amount: true, utr: true },
+    })
+    if (!payment) return notFound('NOT_FOUND_PAYMENT', `Payment ${input.paymentId} not found`)
+
+    const original = await tx.payment.findFirst({
+      where: { id: input.originalPaymentId, organizationId: ctx.organizationId },
+      select: { id: true, status: true, amount: true, utr: true },
+    })
+    if (!original) return notFound('NOT_FOUND_PAYMENT', `Original payment ${input.originalPaymentId} not found`)
+
+    if (payment.id === original.id) {
+      return validationError('A payment cannot be a duplicate of itself')
+    }
+
+    // Check for active allocations.
+    const allocations = await tx.paymentAllocation.count({
+      where: { paymentId: payment.id, organizationId: ctx.organizationId },
+    })
+    if (allocations > 0) {
+      return stateError('STATE_ALLOCATED', `Payment ${payment.id} has ${allocations} allocation(s) — reverse them first`)
+    }
+
+    // Mark as duplicate.
+    await tx.payment.update({
+      where: { id: payment.id },
+      data: { status: 'duplicate', notes: input.reason },
+    })
+
+    await writeAudit(tx, ctx, {
+      commandType: 'markPaymentDuplicate', entityType: 'payment', entityId: payment.id,
+      before: { paymentStatus: payment.status },
+      after: { paymentId: payment.id, originalPaymentId: original.id, status: 'duplicate', reason: input.reason },
+      idempotencyKey: input.idempotencyKey,
+    })
+
+    return ok({
+      id: payment.id,
+      paymentId: payment.id,
+      originalPaymentId: original.id,
+      status: 'duplicate',
+    })
+  } catch (e) {
+    if (e instanceof Error && e.message.startsWith('Invariant ')) {
+      return err('INVARIANT_VIOLATION', e.message)
+    }
+    throw e
+  }
+}

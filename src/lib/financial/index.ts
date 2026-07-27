@@ -87,16 +87,16 @@ export type {
 export { createPayment } from './create-payment'
 export type { CreatePaymentResult } from './create-payment'
 
-export { allocatePayment } from './allocate-payment'
+export { allocatePayment, allocatePaymentTx } from './allocate-payment'
 export type { AllocatePaymentResult } from './allocate-payment'
 
 export { splitPayment } from './split-payment'
 export type { SplitPaymentResult } from './split-payment'
 
-export { createStudentCredit } from './create-student-credit'
+export { createStudentCredit, createStudentCreditTx } from './create-student-credit'
 export type { CreateStudentCreditResult } from './create-student-credit'
 
-export { consumeStudentCredit } from './consume-student-credit'
+export { consumeStudentCredit, consumeStudentCreditTx } from './consume-student-credit'
 export type { ConsumeStudentCreditResult } from './consume-student-credit'
 
 export { reverseAllocation } from './reverse-allocation'
@@ -108,7 +108,7 @@ export type { IssueRefundResult } from './issue-refund'
 export { reverseRefund } from './reverse-refund'
 export type { ReverseRefundResult } from './reverse-refund'
 
-export { markPaymentDuplicate, unmarkPaymentDuplicate } from './mark-payment-duplicate'
+export { markPaymentDuplicate, markPaymentDuplicateTx, unmarkPaymentDuplicate } from './mark-payment-duplicate'
 export type { MarkPaymentDuplicateResult } from './mark-payment-duplicate'
 
 export { confirmPaymentMatch, confirmPaymentMatchTx } from './confirm-payment-match'
