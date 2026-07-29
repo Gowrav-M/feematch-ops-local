@@ -204,7 +204,7 @@ export async function markPaymentDuplicateTx(
       where: { paymentId: payment.id, organizationId: ctx.organizationId },
     })
     if (allocations > 0) {
-      return stateError('STATE_ALLOCATED', `Payment ${payment.id} has ${allocations} allocation(s) — reverse them first`)
+      return stateError('STATE_OVERALLOCATION', `Payment ${payment.id} has ${allocations} allocation(s) — reverse them first`)
     }
 
     // Mark as duplicate.

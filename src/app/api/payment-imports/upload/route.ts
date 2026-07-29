@@ -8,7 +8,7 @@ import { join } from 'path'
 
 export const dynamic = 'force-dynamic'
 
-const UPLOAD_DIR = '/home/z/my-project/data/uploads'
+const UPLOAD_DIR = process.env.UPLOAD_DIR || './data/uploads'
 
 /**
  * POST /api/payment-imports/upload — upload a file and create an import record.

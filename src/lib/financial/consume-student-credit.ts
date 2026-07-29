@@ -297,6 +297,10 @@ export async function consumeStudentCreditTx(
       id: consumption.id, consumptionId: consumption.id, creditId: credit.id,
       feeInstanceId: fi.id, studentId: input.studentId,
       amount: amount.toString(),
+      creditRemaining: newConsumed.toString(),
+      feeInstanceRemaining: newPaid.toString(),
+      creditStatusAfter: newCreditStatus,
+      feeInstanceStatusAfter: newFiStatus,
     })
   } catch (e) {
     if (e instanceof Error && e.message.startsWith('Invariant ')) {
