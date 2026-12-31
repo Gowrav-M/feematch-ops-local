@@ -114,61 +114,39 @@ export async function generateCandidatesForCase(
     candidate.branchName = student?.branch?.name ?? null
   }
 
-  // Update case status — but do NOT overwrite a resolved case (confirmed,
-  // rejected, duplicate, unable_to_resolve). Regeneration on a resolved case
-  // only refreshes candidates for audit; the case status stays resolved.
-  const resolvedStatuses = ['confirmed', 'rejected', 'duplicate', 'unable_to_resolve']
-  if (resolvedStatuses.includes(reconciliationCase.status)) {
-    // Case is already resolved — update candidates only, do NOT change status
-    const topCandidate = ranked.length > 0
-      ? await dbClient.matchCandidate.findFirst({
-          where: { reconciliationCaseId: reconciliationCase.id, rank: 1, invalidatedAt: null },
-          select: { id: true },
-        })
-      : null
-    await dbClient.reconciliationCase.update({
-      where: { id: reconciliationCase.id },
-      data: {
-        currentCandidateId: topCandidate?.id ?? null,
-        ruleVersion,
+  // Confirmation can finish while candidates are being scored. Check the
+  // current status in the write itself, never against the earlier snapshot.
+  const topCandidate = ranked.length > 0
+    ? await dbClient.matchCandidate.findFirst({
+        where: { reconciliationCaseId: reconciliationCase.id, rank: 1, invalidatedAt: null },
+        select: { id: true },
+      })
+    : null
+  const nextStatus = ranked.length === 0
+    ? 'unmatched'
+    : ranked[0].requiresReview ? 'review_required' : 'suggested'
+  const caseId = reconciliationCase.id
+  const [, finalCase] = await dbClient.$transaction([
+    dbClient.reconciliationCase.updateMany({
+      where: {
+        id: caseId,
+        organizationId,
+        status: { in: ['evaluating', 'unmatched', 'suggested', 'review_required'] },
       },
-    })
-  } else {
-    let newStatus = 'unmatched'
-    if (ranked.length > 0) {
-      const top = ranked[0]
-      if (top.requiresReview) {
-        newStatus = 'review_required'
-      } else {
-        newStatus = 'suggested'
-      }
-    }
-    const topCandidate = ranked.length > 0
-      ? await dbClient.matchCandidate.findFirst({
-          where: { reconciliationCaseId: reconciliationCase.id, rank: 1, invalidatedAt: null },
-          select: { id: true },
-        })
-      : null
-    await dbClient.reconciliationCase.update({
-      where: { id: reconciliationCase.id },
-      data: {
-        status: newStatus,
-        currentCandidateId: topCandidate?.id ?? null,
-        ruleVersion,
-      },
-    })
-  }
-
-  // Determine the status to return (may be unchanged if resolved)
-  const finalCase = await dbClient.reconciliationCase.findUnique({
-    where: { id: reconciliationCase.id },
-    select: { status: true },
-  })
+      data: { status: nextStatus },
+    }),
+    // Refresh audit metadata even if the case was already resolved.
+    dbClient.reconciliationCase.update({
+      where: { id: caseId, organizationId },
+      data: { currentCandidateId: topCandidate?.id ?? null, ruleVersion },
+      select: { status: true },
+    }),
+  ])
 
   return {
     caseId: reconciliationCase.id,
     candidates: ranked,
-    status: finalCase?.status ?? 'unmatched',
+    status: finalCase.status,
     ruleVersion,
   }
 }

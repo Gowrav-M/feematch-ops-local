@@ -236,6 +236,7 @@ describe('2. confirmation versus duplicate marking race', () => {
       }),
     ])
 
+    expect(regenRes.status).toBe('fulfilled')
     const confirmOk = confirmRes.status === 'fulfilled' && confirmRes.value.ok
     const dupOk = dupRes.status === 'fulfilled' && dupRes.value.ok
 
@@ -367,11 +368,11 @@ describe('5. regeneration while confirmation is in progress', () => {
       expect(caseAfter!.status).not.toBe('confirmed')
     }
 
-    // No partial state — at most one PaymentMatch
+    // The match and case must reflect the same decision.
     const matches = await matchingDb.paymentMatch.count({
       where: { paymentId: fixture.payment.id, status: 'confirmed' },
     })
-    expect(matches).toBeLessThanOrEqual(1)
+    expect(matches).toBe(confirmOk ? 1 : 0)
   })
 })
 

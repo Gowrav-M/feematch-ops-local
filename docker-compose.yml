@@ -77,7 +77,7 @@ services:
       - sh
       - -ec
       - |
-        npm install --include=dev --no-audit --no-fund --no-save
+        npm ci --include=dev --no-audit --no-fund
         npx --no-install prisma generate
         npx --no-install prisma migrate deploy
         npm run build
