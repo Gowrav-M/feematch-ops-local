@@ -352,6 +352,7 @@ describe('5. regeneration while confirmation is in progress', () => {
       generateCandidatesForCase(fixture.payment.id, fixture.org.id, undefined, matchingDb),
     ])
 
+    expect(regenRes.status).toBe('fulfilled')
     const confirmOk = confirmRes.status === 'fulfilled' && confirmRes.value.ok
 
     // The confirmation may fail if regeneration invalidated the candidate first.
@@ -367,11 +368,11 @@ describe('5. regeneration while confirmation is in progress', () => {
       expect(caseAfter!.status).not.toBe('confirmed')
     }
 
-    // No partial state — at most one PaymentMatch
+    // The match and case must reflect the same decision.
     const matches = await matchingDb.paymentMatch.count({
       where: { paymentId: fixture.payment.id, status: 'confirmed' },
     })
-    expect(matches).toBeLessThanOrEqual(1)
+    expect(matches).toBe(confirmOk ? 1 : 0)
   })
 })
 

@@ -1,103 +1,10 @@
-/**
- * FeeMatch Ops — Matching test harness (Checkpoint 4B).
- *
- * Reuses the embedded PostgreSQL 18 cluster on port 5434.
- */
+/** matching fixtures use the local disposable PostgreSQL service. */
 import { PrismaClient } from '@prisma/client'
-import { execSync } from 'child_process'
-import { existsSync, mkdirSync, appendFileSync } from 'fs'
-import { spawnSync } from 'child_process'
-import { Client } from 'pg'
 import type { FinancialContext } from '@/lib/financial/types'
+import { testDatabaseUrl } from '../test-database'
+export { applyMigrations } from '../test-database'
 
-const MATCHING_TEST_PORT = 5434
-const MATCHING_TEST_DATA_DIR = '/tmp/feematch_matching_pg'
-const MATCHING_TEST_DB = 'feematch_match_test'
-const NATIVE_DIR = '/home/z/my-project/node_modules/@embedded-postgres/linux-x64/native'
-const BIN_DIR = `${NATIVE_DIR}/bin`
-const LIB_DIR = `${NATIVE_DIR}/lib`
-
-export const MATCHING_TEST_DATABASE_URL = `postgresql://postgres@127.0.0.1:${MATCHING_TEST_PORT}/${MATCHING_TEST_DB}?schema=public`
-
-let clusterStarted = false
-
-function run(cmd: string, args: string[]): { status: number | null; stdout: string; stderr: string } {
-  const res = spawnSync(cmd, args, {
-    env: { ...process.env, LD_LIBRARY_PATH: `${LIB_DIR}:${process.env.LD_LIBRARY_PATH ?? ''}` },
-    encoding: 'utf-8',
-  })
-  return { status: res.status, stdout: res.stdout ?? '', stderr: res.stderr ?? '' }
-}
-
-async function ensureDatabaseExists(): Promise<void> {
-  const admin = new Client({
-    host: '127.0.0.1', port: MATCHING_TEST_PORT, user: 'postgres', database: 'postgres',
-    connectionTimeoutMillis: 5000,
-  })
-  await admin.connect()
-  try {
-    const { rowCount } = await admin.query('SELECT 1 FROM pg_database WHERE datname=$1', [MATCHING_TEST_DB])
-    if (rowCount === 0) {
-      await admin.query(`CREATE DATABASE ${MATCHING_TEST_DB}`)
-    }
-  } finally {
-    await admin.end()
-  }
-}
-
-export async function ensureClusterStarted(): Promise<void> {
-  if (clusterStarted) return
-
-  if (!existsSync(`${MATCHING_TEST_DATA_DIR}/PG_VERSION`)) {
-    mkdirSync(MATCHING_TEST_DATA_DIR, { recursive: true })
-    const init = run(`${BIN_DIR}/initdb`, [
-      '-D', MATCHING_TEST_DATA_DIR, '-U', 'postgres', '--auth=trust', '--encoding=UTF8',
-    ])
-    if (init.status !== 0) {
-      throw new Error(`initdb failed (code ${init.status}): stderr=${init.stderr}; stdout=${init.stdout}`)
-    }
-    appendFileSync(`${MATCHING_TEST_DATA_DIR}/postgresql.conf`,
-      `\nlisten_addresses='127.0.0.1'\nport=${MATCHING_TEST_PORT}\nshared_buffers=32MB\nmax_connections=200\n`)
-  }
-
-  let alreadyUp = false
-  try {
-    await ensureDatabaseExists()
-    alreadyUp = true
-  } catch {
-    // not running
-  }
-
-  if (!alreadyUp) {
-    const start = run(`${BIN_DIR}/pg_ctl`, [
-      '-D', MATCHING_TEST_DATA_DIR,
-      '-l', '/tmp/feematch_matching_pg.log',
-      '-w', 'start',
-    ])
-    if (start.status !== 0) {
-      throw new Error(`pg_ctl start failed: ${start.stderr}\n${start.stdout}`)
-    }
-    for (let i = 0; i < 30; i++) {
-      try {
-        await ensureDatabaseExists()
-        break
-      } catch {
-        await new Promise((r) => setTimeout(r, 500))
-      }
-    }
-  }
-
-  clusterStarted = true
-}
-
-export async function applyMigrations(): Promise<void> {
-  await ensureClusterStarted()
-  execSync(`DATABASE_URL="${MATCHING_TEST_DATABASE_URL}" bunx prisma migrate deploy`, {
-    stdio: 'pipe',
-    timeout: 60000,
-    env: { ...process.env, DATABASE_URL: MATCHING_TEST_DATABASE_URL },
-  })
-}
+export const MATCHING_TEST_DATABASE_URL = testDatabaseUrl()
 
 export const matchingDb = new PrismaClient({
   datasourceUrl: MATCHING_TEST_DATABASE_URL,

@@ -35,12 +35,33 @@ FeeMatch Ops provides:
 
 ## Quick Start
 
+Run commands from the project root with Node 22, Bun and Docker Compose installed.
+For the full local stack, run `node scripts/init-local-env.mjs` followed by `docker compose up -d`.
+Check progress with `docker compose logs -f web`. The web service installs dependencies, applies migrations,
+builds the standalone app and serves it on localhost:3000. Demo accounts are optional.
+Use the steps below for development on the host instead. Run only one web server on port 3000.
+
+### Existing installations
+
+Back up your databases before upgrading. The initializer never overwrites an existing .env.
+Compare it with .env.example and set separate random hex passwords for the two databases,
+matching DATABASE_URL and TEST_DATABASE_URL. Generate a fresh NEXTAUTH_SECRET as well.
+Rotate any previously reused secrets wherever they were deployed.
+
+The containers enforce SCRAM for network connections even with older data volumes.
+For existing databases, changing the environment does not rotate a stored password.
+Start the database containers, then run `docker compose exec -u postgres postgres psql -U postgres`
+and enter `\password postgres` to set the matching password at the prompt.
+Repeat for the postgres_test service with its own password. Keep existing volumes.
+
+### Host development
+
 ```bash
-# 1. Copy environment config
-cp .env.example .env
+# 1. Generate local credentials without overwriting existing settings
+node scripts/init-local-env.mjs
 
 # 2. Start PostgreSQL via Docker Compose
-docker compose up -d postgres
+docker compose up -d postgres postgres_test
 
 # 3. Install dependencies
 bun install
@@ -74,6 +95,9 @@ The seed script creates:
 All data is **fictional**. No real personal information is used.
 
 ## Testing
+
+Start the postgres_test service first. Integration tests reset the local feematch_test database.
+Use only a disposable test database. Test files run serially so fixture resets cannot race.
 
 ```bash
 # Run all tests

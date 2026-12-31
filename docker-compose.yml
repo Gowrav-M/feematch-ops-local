@@ -1,18 +1,17 @@
-version: '3.8'
-
 services:
   postgres:
     image: postgres:17-alpine
+    command: ["postgres", "-c", "hba_file=/etc/feematch/pg_hba.conf"]
     container_name: feematch_postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run node scripts/init-local-env.mjs}
       POSTGRES_DB: feematch_dev
-      POSTGRES_HOST_AUTH_METHOD: trust
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
+      - ./docker/pg_hba.conf:/etc/feematch/pg_hba.conf:ro
       - feematch_pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
@@ -22,15 +21,17 @@ services:
 
   postgres_test:
     image: postgres:17-alpine
+    command: ["postgres", "-c", "hba_file=/etc/feematch/pg_hba.conf"]
     container_name: feematch_postgres_test
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${TEST_POSTGRES_PASSWORD:?Set TEST_POSTGRES_PASSWORD in .env}
       POSTGRES_DB: feematch_test
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
+      - ./docker/pg_hba.conf:/etc/feematch/pg_hba.conf:ro
       - feematch_pgdata_test:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
@@ -45,8 +46,9 @@ services:
     working_dir: /workspace
     volumes:
       - .:/workspace
+      - node_modules:/workspace/node_modules
     environment:
-      DATABASE_URL: "postgresql://postgres@postgres:5432/feematch_dev?schema=public"
+      DATABASE_URL: "postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/feematch_dev?schema=public"
     depends_on:
       postgres:
         condition: service_healthy
@@ -59,20 +61,32 @@ services:
     working_dir: /workspace
     volumes:
       - .:/workspace
+      - node_modules:/workspace/node_modules
+      - next_build:/workspace/.next
     environment:
-      DATABASE_URL: "postgresql://postgres@postgres:5432/feematch_dev?schema=public"
-      NEXTAUTH_SECRET: "local-dev-secret-change-in-production"
+      DATABASE_URL: "postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/feematch_dev?schema=public"
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:?Set NEXTAUTH_SECRET in .env}
       NEXTAUTH_URL: "http://localhost:3000"
       NODE_ENV: "production"
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     depends_on:
       postgres:
         condition: service_healthy
-    command: sh -c "npm install && npm start"
+    command:
+      - sh
+      - -ec
+      - |
+        npm ci --include=dev --no-audit --no-fund
+        npx --no-install prisma generate
+        npx --no-install prisma migrate deploy
+        npm run build
+        cp -R public .next/standalone/
+        cp -R .next/static .next/standalone/.next/
+        exec env HOSTNAME=0.0.0.0 node .next/standalone/server.js
 
 volumes:
   feematch_pgdata:
   feematch_pgdata_test:
   node_modules:
-  .next:
+  next_build:
