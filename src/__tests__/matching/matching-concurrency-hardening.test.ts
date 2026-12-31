@@ -236,7 +236,6 @@ describe('2. confirmation versus duplicate marking race', () => {
       }),
     ])
 
-    expect(regenRes.status).toBe('fulfilled')
     const confirmOk = confirmRes.status === 'fulfilled' && confirmRes.value.ok
     const dupOk = dupRes.status === 'fulfilled' && dupRes.value.ok
 
@@ -353,6 +352,7 @@ describe('5. regeneration while confirmation is in progress', () => {
       generateCandidatesForCase(fixture.payment.id, fixture.org.id, undefined, matchingDb),
     ])
 
+    expect(regenRes.status).toBe('fulfilled')
     const confirmOk = confirmRes.status === 'fulfilled' && confirmRes.value.ok
 
     // The confirmation may fail if regeneration invalidated the candidate first.
