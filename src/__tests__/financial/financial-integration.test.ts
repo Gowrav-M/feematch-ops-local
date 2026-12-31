@@ -1,7 +1,7 @@
 /**
  * FeeMatch Ops — Financial integration tests (Checkpoint 3).
  *
- * Runs against a real PostgreSQL 18 cluster (embedded) on port 5434.
+ * Runs against the dedicated local PostgreSQL test database.
  * Each test resets the database, seeds a minimal fixture, exercises one
  * financial command, and asserts on the database state after the command.
  *

@@ -34,10 +34,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
       - name: Setup Bun
         uses: oven-sh/setup-bun@v1
         with:
           bun-version: latest
+
+      - name: Validate local Docker configuration
+        run: |
+          export POSTGRES_PASSWORD="$(openssl rand -hex 32)"
+          export TEST_POSTGRES_PASSWORD="$(openssl rand -hex 32)"
+          docker compose config --quiet
 
       - name: Install dependencies
         run: bun install

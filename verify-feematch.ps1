@@ -26,7 +26,7 @@ try {
 Write-Host ""
 Write-Host "PostgreSQL Health Check:" -ForegroundColor Yellow
 try {
-    $response = docker compose exec -T postgres psql -U postgres -c "SELECT 1;" 2>&1
+    $response = docker compose exec -T -u postgres postgres psql -U postgres -c "SELECT 1;" 2>&1
     if ($LASTEXITCODE -eq 0) {
         Write-Host "✓ PostgreSQL responding" -ForegroundColor Green
     } else {
@@ -36,11 +36,4 @@ try {
     Write-Host "✗ PostgreSQL health check failed" -ForegroundColor Red
 }
 
-# Display demo credentials
-Write-Host ""
-Write-Host "Demo Credentials:" -ForegroundColor Yellow
-Write-Host "  Email: owner@demo.feematch.in" -ForegroundColor White
-Write-Host "  Password: password123" -ForegroundColor White
-
-Write-Host ""
 Write-Host "Verification complete!" -ForegroundColor Green

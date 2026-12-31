@@ -21,8 +21,9 @@ export default defineConfig({
       'src/__tests__/matching/matching-concurrency-hardening.test.ts',
       'src/__tests__/matching/performance.test.ts',
     ],
-    // Concurrency tests need a higher per-test timeout because they boot
-    // an embedded PostgreSQL cluster and run real concurrent transactions.
+    // Suites truncate shared fixtures. Within each suite, concurrency tests
+    // still execute their transactions in parallel.
+    fileParallelism: false,
     testTimeout: 120000,
     setupFiles: ['src/__tests__/setup.ts'],
   },

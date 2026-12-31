@@ -1,8 +1,8 @@
 /**
  * FeeMatch Ops — Financial concurrency tests (Checkpoint 3).
  *
- * Real PostgreSQL concurrency tests, executed against the embedded cluster
- * on port 5434. Each test fires N concurrent commands against the same
+ * Real PostgreSQL concurrency tests, executed against the dedicated
+ * local PostgreSQL test database. Each test fires N concurrent commands against the same
  * payment / credit / refund and asserts that the financial invariants
  * hold after the dust settles.
  *
